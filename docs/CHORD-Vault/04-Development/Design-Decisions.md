@@ -951,7 +951,8 @@ Built on branch `church-setup-simplify`.
   disappear, and its pages are 404. It had no records. Its code, tables and
   tests stay (the tests run with the setting emptied); taking "members" out
   of the setting brings it back. Batch accounts from member records go
-  with it; Users › Add user still adds people.
+  with it; Users › Add user still adds people, and since 29 Nov Users ›
+  Add users in a batch ("Accounts in a batch, and the first sign-in").
 
 Tests: `apps/worship/tests/test_service_date.py`; in
 `apps/church/tests/test_views.py` `test_the_praise_team_sits_under_worship`,
@@ -1063,6 +1064,48 @@ directly. People who may request without approving keep both links. A
 permission, not a role name (`AGENTS.md`); the pages, routes and
 permissions are unchanged, so the pages still open by their address. Test:
 `test_app_shell.py`, `test_people_who_approve_requests_do_not_get_the_request_links`.
+
+#### Accounts in a batch, and the first sign-in (the owner, 29 Nov 2026)
+
+With the Member Directory retired, its batch accounts went too. A church's
+administrator now adds people in a batch from **Members > Users > Add
+users in a batch** (`accounts:user_batch`, needs `accounts.add_user`):
+
+- **The list:** one person per line, `email, first name, last name` (names
+  optional; commas or tabs, so spreadsheet columns paste in), at most 100,
+  and **one role** for the whole list (Church Member by default). A list
+  with any unusable line (not an email, a repeated email, too many parts)
+  is refused whole, naming each line.
+- **A new email:** a new account in this church with the role, its
+  username made from the email, and a **random Temporary Password per
+  person** (12 characters, no look-alikes), which CHORD **emails** to the
+  person with the sign-in link. The result page shows the passwords once
+  (with a CSV), as a backup for emails that didn't go, marked "Not sent";
+  the page is never cached, and passwords are never stored in plain text,
+  logged or audited.
+- **An email that already has an account:** that account **joins this
+  church** with the role and keeps its own password (no email, no code).
+  One already in this church, or an email several accounts share, is
+  skipped with the reason.
+- **First sign-in:** with the email and Temporary Password, the person is
+  sent to **Confirm your email**: a 6-digit code goes to their address
+  (`verification.py`: 10 minutes, 5 tries, a new code after 60 seconds, at
+  most 5 an hour; reloading the page sends no more). Nothing else opens
+  until it is typed; then **Change password**; then CHORD. The code is
+  asked once (`User.must_verify_email`, then `must_change_password`,
+  `PasswordChangeRequiredMiddleware`). A password reset by email proves the
+  email too.
+- **Every Temporary Password works this way:** a password an administrator
+  types in Add user, or sets for someone else in Set a new password, is
+  temporary too. An account with no email skips the code.
+- **Resend sign-in email** (`accounts:user_welcome`, on the edit page of
+  someone who hasn't chosen their password yet and whose account this
+  church manages): emails a new Temporary Password, for example after
+  their email was corrected; the old one stops working only once the email
+  has gone.
+- Migration `accounts.0013` adds `must_verify_email` (default off: accounts
+  that never had a Temporary Password are never asked). Tests:
+  `apps/accounts/tests/test_batch_accounts.py`.
 
 #### Bookings: one word for special events (the owner, 29 Nov 2026)
 

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}Users added{% endblock %}
+
+{% block content %}
+  {# The result of accounts in a batch (29 Nov 2026). The Temporary Passwords exist only on this page, which is never cached. #}
+  {% url 'accounts:user_list' as users_url %}{% include "includes/back_link.html" with url=users_url label="Users" %}
+  {% page_header "Users added" subtitle="New accounts get the role "|add:role.title|add:" in this church." %}{% endpage_header %}
+
+  {% if created %}
+    {% if not_emailed %}
+      <div class="alert alert-danger" role="alert">
+        <p class="fw-semibold mb-1">{{ not_emailed|length }} welcome email{{ not_emailed|length|pluralize }} couldn't be sent.</p>
+        <p class="mb-0">Give those people their temporary password yourself (below, marked “Not sent”), or open their page later and choose Resend sign-in email.</p>
+      </div>
+    {% endif %}
+    <div class="alert alert-warning" role="alert">
+      <p class="fw-semibold mb-1">The temporary passwords are shown only this once and aren't saved anywhere.</p>
+      <p class="mb-0">Each person was emailed theirs. Keep this list only if you may need to hand one out yourself. They sign in at <span class="font-monospace">{{ sign_in_url }}</span>.</p>
+    </div>
+    <p><a href="{{ csv_href }}" download="new-accounts.csv" class="btn btn-outline-primary">Download as CSV</a></p>
+
+    <div class="card shadow-sm mb-4">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <caption class="px-3">New accounts ({{ created|length }})</caption>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Temporary password</th>
+              <th scope="col">Welcome email</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in created %}
+              <tr>
+                <td>{{ row.user.get_full_name|default:"—" }}</td>
+                <td>{{ row.user.email }}</td>
+                <td class="font-monospace">{{ row.password }}</td>
+                <td>{% if row.emailed %}<span class="chord-pill chord-pill--success">Sent</span>{% else %}<span class="chord-pill chord-pill--danger">Not sent</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if added %}
+    <h2 class="h5">Existing accounts added ({{ added|length }})</h2>
+    <p class="small text-body-secondary">They already had a CHORD account, so they keep their own password and sign in as usual.</p>
+    <ul>
+      {% for row in added %}<li>{{ row.user.get_full_name|default:row.user.username }} ({{ row.person.email }})</li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if skipped %}
+    <h2 class="h5">Skipped ({{ skipped|length }})</h2>
+    <ul>
+      {% for row in skipped %}<li>{{ row.person.email }} {{ row.reason }}.</li>{% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if not created and not added and not skipped %}
+    <p class="text-body-secondary">Nobody was added.</p>
+  {% endif %}
+
+  <p class="d-flex gap-3 mt-3">
+    <a href="{{ users_url }}" class="btn btn-primary">Back to Users</a>
+    <a href="{% url 'accounts:user_batch' %}" class="btn btn-outline-secondary">Add more</a>
+  </p>
+{% endblock %}

@@ -42,6 +42,7 @@ urlpatterns = [
         views.PasswordChangeView.as_view(),
         name="password_change",
     ),
+    path("verify-email/", views.EmailVerifyView.as_view(), name="verify_email"),
     path("password/reset/", views.PasswordResetView.as_view(), name="password_reset"),
     path(
         "password/reset/sent/",
@@ -72,6 +73,7 @@ urlpatterns = [
     # Users
     path("users/", views.UserListView.as_view(), name="user_list"),
     path("users/new/", views.UserCreateView.as_view(), name="user_create"),
+    path("users/batch/", views.BatchAccountsView.as_view(), name="user_batch"),
     path(
         "users/add-existing/",
         views.AddExistingAccountView.as_view(),
@@ -92,6 +94,11 @@ urlpatterns = [
         "users/<int:pk>/password/",
         views.UserSetPasswordView.as_view(),
         name="user_password",
+    ),
+    path(
+        "users/<int:pk>/welcome/",
+        views.UserResendWelcomeView.as_view(),
+        name="user_welcome",
     ),
     # Roles
     path("roles/", views.RoleListView.as_view(), name="role_list"),

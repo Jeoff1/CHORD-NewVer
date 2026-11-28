@@ -8,6 +8,12 @@ development task.
 
 ## Current status
 
+**Accounts in a batch (29 Nov 2026):** a church's administrator adds
+people from Members > Users > Add users in a batch (emails, optional
+names, one role); each new person is emailed a temporary password, and at
+first sign-in confirms their email with a code before choosing their own
+password ([[Accounts]]).
+
 **UI/UX Phase 1 (28 Nov 2026), branch `joy-ui-ux-v3`, committed and
 pushed (`02b00ea`):** signed-in people get an account menu on the landing page
 (`/welcome/`); the sidebar logo opens the landing page and the church

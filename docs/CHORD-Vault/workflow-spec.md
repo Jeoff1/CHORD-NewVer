@@ -311,8 +311,13 @@ OCCASIONS (Occasions module; Phase 9A, built 2026-11-24; [[0013-occasions-module
 - The requester is notified in the app. No fees, requirements or records.
 
 ACCOUNTS, HISTORY AND REPORTS (Phase 9A, planned)
-- Batch accounts from the Members list: temporary passwords shown once,
-  never stored in plain text or logged, changed at first sign-in.
+- Batch accounts (29 Nov 2026, from Members > Users, since the Members
+  list is retired): the administrator pastes emails (names optional) and
+  picks one role; each new person is emailed a random temporary password,
+  and an email that already has an account joins the church with the role.
+  At first sign-in the person types a code emailed to them, then chooses
+  their own password. Temporary passwords are never stored in plain text
+  or logged.
 - The Audit Trail also records sign-in, sign-out and failed sign-in, and
   each user's page has a History tab.
 - A Members report with filters (status, age group, sex, household, date

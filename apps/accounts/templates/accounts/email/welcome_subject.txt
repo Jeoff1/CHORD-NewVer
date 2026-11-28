@@ -1,0 +1,1 @@
+Your CHORD account at {{ church.name }}

@@ -5,6 +5,10 @@ and a password; ``start`` emails them a code, and ``check`` returns what
 their account needs once they type it. Only a keyed hash of the code is
 stored, and the password only as Django's password hash.
 
+The same codes prove the email of an account made with a Temporary
+Password, at its first sign-in (``kind=FIRST_SIGN_IN``, 29 Nov 2026); the
+kind only chooses the email's wording.
+
 Limits: a code lasts ``CODE_MINUTES``; ``MAX_ATTEMPTS`` wrong tries end it;
 a new code can be sent ``RESEND_SECONDS`` after the last one, and at most
 ``MAX_SENDS_PER_HOUR`` codes go to one address in an hour. A new code ends
@@ -30,6 +34,20 @@ MAX_ATTEMPTS = 5
 RESEND_SECONDS = 60
 MAX_SENDS_PER_HOUR = 5
 _SALT = "chord.accounts.verification"
+
+SIGNUP = "signup"
+FIRST_SIGN_IN = "first_sign_in"
+# The subject and body templates of each kind's email.
+EMAILS = {
+    SIGNUP: (
+        "accounts/email/signup_code_subject.txt",
+        "accounts/email/signup_code_email.txt",
+    ),
+    FIRST_SIGN_IN: (
+        "accounts/email/first_sign_in_code_subject.txt",
+        "accounts/email/first_sign_in_code_email.txt",
+    ),
+}
 
 
 class CodeRefused(Exception):
@@ -68,7 +86,19 @@ def seconds_until_resend(email):
     return max(0, int(RESEND_SECONDS - passed + 0.999))
 
 
-def start(email, pending):
+def live_code(email):
+    """The code waiting for ``email`` that may still be typed, or None."""
+    latest = _latest(email)
+    if (
+        latest is None
+        or latest.expires_at <= timezone.now()
+        or latest.attempts >= MAX_ATTEMPTS
+    ):
+        return None
+    return latest
+
+
+def start(email, pending, kind=SIGNUP):
     """Email a new code to ``email``, keeping ``pending`` for the account.
     Raises ``CodeRefused`` when one was sent too recently or too often."""
     email = _normal(email)
@@ -91,10 +121,11 @@ def start(email, pending):
         expires_at=now + datetime.timedelta(minutes=CODE_MINUTES),
     )
     context = {"code": code, "minutes": CODE_MINUTES}
+    subject, body = EMAILS[kind]
     try:
         send_mail(
-            render_to_string("accounts/email/signup_code_subject.txt", context).strip(),
-            render_to_string("accounts/email/signup_code_email.txt", context),
+            render_to_string(subject, context).strip(),
+            render_to_string(body, context),
             settings.DEFAULT_FROM_EMAIL,
             [email],
         )
@@ -103,18 +134,18 @@ def start(email, pending):
         # in .env): the code is never usable, and doesn't count against the
         # person's limits.
         EmailCode.objects.filter(email=email, created_at__gte=now).delete()
-        logger.exception("Couldn't send a sign-up code email")
+        logger.exception("Couldn't send a code email")
         raise EmailNotSent(
             "We couldn't send the email just now. Please try again in a few minutes."
         ) from error
 
 
-def resend(email):
+def resend(email, kind=SIGNUP):
     """Send a new code for the same pending account."""
     latest = _latest(email)
     if latest is None:
         raise CodeRefused("Start again: fill in your details.")
-    start(email, latest.pending)
+    start(email, latest.pending, kind)
 
 
 def check(email, code):

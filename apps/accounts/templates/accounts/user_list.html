@@ -6,7 +6,7 @@
 {% block content %}
   {# UI/UX Phase 8: a people table with initials (no pictures), role chips and status pills; Active, Inactive and All as a segmented filter. #}
   {% page_header "Users" subtitle="Everyone with an account in this church, and the roles they hold here." %}
-    {% if perms.accounts.add_user %}<a href="{% url 'accounts:user_add_existing' %}" class="btn btn-outline-secondary">Add an existing account</a> <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">{% include "includes/icons/person-plus.html" with size=18 %}Add user</a>{% endif %}
+    {% if perms.accounts.add_user %}<a href="{% url 'accounts:user_add_existing' %}" class="btn btn-outline-secondary">Add an existing account</a> <a href="{% url 'accounts:user_batch' %}" class="btn btn-outline-secondary">Add users in a batch</a> <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">{% include "includes/icons/person-plus.html" with size=18 %}Add user</a>{% endif %}
   {% endpage_header %}
 
   <nav aria-label="Which users">

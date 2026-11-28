@@ -30,6 +30,18 @@
 {% endblock %}
 
 {% block after_form %}
+  {% if can_resend_welcome %}
+    <section class="card shadow-sm mt-4" aria-labelledby="resend-welcome">
+      <div class="card-body p-4">
+        <h2 class="h5" id="resend-welcome">Hasn't signed in yet</h2>
+        <p class="small text-body-secondary">{{ object|person_name }} still has a temporary password. If the email didn't arrive, or you corrected their email above (save first), send a new one to {{ object.email }}. The old temporary password then stops working.</p>
+        <form method="post" action="{% url 'accounts:user_welcome' pk=object.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-primary">Resend sign-in email</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
   {% if object.pk != user.pk %}
     <section class="card shadow-sm mt-4" aria-labelledby="leave-church">
       <div class="card-body p-4">

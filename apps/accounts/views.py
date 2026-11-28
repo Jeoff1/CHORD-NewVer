@@ -1,4 +1,6 @@
+import logging
 from itertools import groupby
+from urllib.parse import quote
 
 from django.apps import apps as django_apps
 from django.contrib import messages
@@ -11,10 +13,12 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Prefetch
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
+from django.views.decorators.cache import never_cache
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -29,10 +33,12 @@ from apps.audit.models import AuditEvent, SignInEvent
 from apps.audit.services import diff, record_change, snapshot
 from apps.core.views import FilteredListView, FormPageMixin
 
-from . import role_changes
+from . import batch, role_changes, verification
 from .forms import (
     AddExistingAccountForm,
     AppearanceForm,
+    BatchAccountsForm,
+    EmailCodeForm,
     PersonalInfoForm,
     ProfileForm,
     RoleForm,
@@ -42,6 +48,8 @@ from .forms import (
 from .memberships import is_last_administrator, may_manage_account
 from .models import Membership, Role, User
 from .roles import managed_permissions
+
+logger = logging.getLogger(__name__)
 
 
 def user_audit_fields(church):
@@ -266,8 +274,10 @@ class PasswordResetConfirmView(FormPageMixin, auth_views.PasswordResetConfirmVie
     success_url = reverse_lazy("accounts:password_reset_complete")
 
     def form_valid(self, form):
-        # The person chose this password, so a Temporary Password is gone.
+        # The person chose this password, so a Temporary Password is gone;
+        # the link reached their inbox, so their email is proven too.
         form.user.must_change_password = False
+        form.user.must_verify_email = False
         return super().form_valid(form)
 
 
@@ -316,6 +326,10 @@ class UserCreateView(StaffMixin, FormPageMixin, CreateView):
     permission_required = "accounts.add_user"
     form_class = UserCreateForm
     page_title = "Add user"
+    intro = (
+        "The password you set is temporary: at first sign-in they confirm "
+        "their email with a code we send them, then choose their own password."
+    )
     submit_label = "Add user"
     success_url = reverse_lazy("accounts:user_list")
     cancel_url = reverse_lazy("accounts:user_list")
@@ -327,6 +341,11 @@ class UserCreateView(StaffMixin, FormPageMixin, CreateView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
+        # The password the administrator typed is a Temporary Password
+        # (29 Nov 2026).
+        self.object.must_change_password = True
+        self.object.must_verify_email = bool(self.object.email)
+        self.object.save(update_fields=["must_change_password", "must_verify_email"])
         record_change(
             self.request.user,
             self.object,
@@ -404,6 +423,9 @@ class UserUpdateView(StaffMixin, FormPageMixin, UpdateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["role_history"] = role_history(self.object, self.request.church)
+        context["can_resend_welcome"] = may_resend_welcome(
+            self.object, self.request.church
+        )
         return context
 
     def form_valid(self, form):
@@ -501,6 +523,16 @@ class UserSetPasswordView(StaffMixin, FormPageMixin, FormView):
     def get_page_title(self):
         return f"Set a new password for {self.target.username}"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.target != self.request.user:
+            context["intro"] = (
+                "The password you set is temporary: at their next sign-in they "
+                "confirm their email with a code we send them, then choose "
+                "their own password."
+            )
+        return context
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["user"] = self.target
@@ -510,6 +542,12 @@ class UserSetPasswordView(StaffMixin, FormPageMixin, FormView):
         form.save()
         if self.target == self.request.user:
             update_session_auth_hash(self.request, self.target)
+        else:
+            # Someone else's password set here is a Temporary Password
+            # (29 Nov 2026).
+            batch.give_temporary_password(
+                self.target, form.cleaned_data["new_password1"]
+            )
         record_change(
             self.request.user, self.target, AuditEvent.Action.CHANGED, PASSWORD_CHANGE
         )
@@ -784,3 +822,195 @@ class RemoveMembershipView(StaffMixin, View):
         )
         messages.success(request, f"{person.username} was removed from this church.")
         return redirect("accounts:user_list")
+
+
+# --- First sign-in and accounts in a batch (29 Nov 2026) ----------------------
+
+
+class EmailVerifyView(LoginRequiredMixin, FormPageMixin, FormView):
+    """The first page after signing in with a Temporary Password: a 6-digit
+    code goes to the account's email, and nothing else opens until it is
+    typed (``PasswordChangeRequiredMiddleware``). Then Change password."""
+
+    form_class = EmailCodeForm
+    template_name = "accounts/verify_email.html"
+    page_title = "Confirm your email"
+    submit_label = "Confirm"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not request.user.must_verify_email:
+            return redirect(self.next_page())
+        return super().dispatch(request, *args, **kwargs)
+
+    def next_page(self):
+        if self.request.user.must_change_password:
+            return "accounts:password_change"
+        return "home"
+
+    def pending(self):
+        return {"user": self.request.user.pk}
+
+    def send(self):
+        """Email a new code; a refusal becomes a message on the page."""
+        try:
+            verification.start(
+                self.request.user.email, self.pending(), verification.FIRST_SIGN_IN
+            )
+        except verification.CodeRefused as refused:
+            messages.error(self.request, str(refused))
+            return False
+        return True
+
+    def get(self, request, *args, **kwargs):
+        # One code per visit at most: reloading the page doesn't send more
+        # while the last one can still be typed.
+        latest = verification.live_code(request.user.email)
+        if latest is None or latest.pending != self.pending():
+            if verification.seconds_until_resend(request.user.email) == 0:
+                self.send()
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if "resend" in request.POST:
+            if self.send():
+                messages.success(request, "A new code is on its way.")
+            return redirect("accounts:verify_email")
+        return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            intro=f"We sent a 6-digit code to {self.request.user.email}. Type it "
+            "here to show this address is yours. Then you'll choose your own "
+            "password.",
+            cancel_url=None,
+            minutes=verification.CODE_MINUTES,
+        )
+        return context
+
+    def form_valid(self, form):
+        user = self.request.user
+        try:
+            pending = verification.check(user.email, form.cleaned_data["code"])
+        except verification.CodeRefused as refused:
+            form.add_error("code", str(refused))
+            return self.form_invalid(form)
+        if pending != self.pending():
+            form.add_error(
+                "code", "That code isn't for this account. Ask for a new one."
+            )
+            return self.form_invalid(form)
+        user.must_verify_email = False
+        user.save(update_fields=["must_verify_email"])
+        record_change(user, user, AuditEvent.Action.CHANGED, EMAIL_CONFIRMED)
+        messages.success(self.request, "Your email is confirmed.")
+        return redirect(self.next_page())
+
+
+EMAIL_CONFIRMED = {"Email": ["", "(confirmed with a code)"]}
+WELCOME_RESENT = {"Password": ["", "(new temporary password emailed)"]}
+
+
+def may_resend_welcome(person, church):
+    """Whether ``church``'s administrators may email ``person`` a new
+    Temporary Password: they haven't chosen their own yet, have an email,
+    and the account is this church's to manage."""
+    return (
+        person.must_change_password
+        and bool(person.email)
+        and person.is_active
+        and may_manage_account(person, church)
+    )
+
+
+def sign_in_url(request):
+    return request.build_absolute_uri(reverse("accounts:login"))
+
+
+@method_decorator(never_cache, name="dispatch")
+class BatchAccountsView(StaffMixin, FormPageMixin, FormView):
+    """Accounts for a pasted list of people, with one role (``batch.py``).
+    The result shows the Temporary Passwords once, with a CSV built into the
+    page: never stored, logged or audited, and the page is never cached."""
+
+    permission_required = "accounts.add_user"
+    form_class = BatchAccountsForm
+    template_name = "accounts/batch_form.html"
+    page_title = "Add users in a batch"
+    intro = (
+        "Each new person gets an email with a temporary password. At first "
+        "sign-in they confirm their email with a code, then choose their own "
+        "password. Someone who already has a CHORD account joins this church "
+        "with the role and keeps their password."
+    )
+    submit_label = "Add users"
+    cancel_url = reverse_lazy("accounts:user_list")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["church"] = self.request.church
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["max_people"] = batch.MAX_PEOPLE
+        return context
+
+    def form_valid(self, form):
+        church = self.request.church
+        role = form.cleaned_data["role"]
+        created, added, skipped = batch.create_accounts(
+            form.cleaned_data["people"], role, self.request.user, church
+        )
+        url = sign_in_url(self.request)
+        batch.send_welcome(created, church, url)
+        csv_text = batch.accounts_csv(created, url)
+        return render(
+            self.request,
+            "accounts/batch_done.html",
+            {
+                "created": created,
+                "added": added,
+                "skipped": skipped,
+                "not_emailed": [row for row in created if not row.emailed],
+                "role": role,
+                "sign_in_url": url,
+                "csv_href": "data:text/csv;charset=utf-8," + quote(csv_text),
+            },
+        )
+
+
+class UserResendWelcomeView(StaffMixin, View):
+    """Email someone who hasn't signed in yet a new Temporary Password
+    (POST), for example after their email was corrected. The old one stops
+    working only once the email has gone."""
+
+    permission_required = "accounts.change_user"
+
+    def post(self, request, pk):
+        person = get_object_or_404(church_users(request), pk=pk)
+        back = redirect("accounts:user_update", pk=person.pk)
+        if not may_resend_welcome(person, request.church):
+            messages.error(request, "This account can't get a new sign-in email.")
+            return back
+        password = batch.temporary_password()
+        message = batch.welcome_message(
+            person, password, request.church, sign_in_url(request)
+        )
+        try:
+            message.send()
+        except Exception:
+            logger.exception("Couldn't resend a welcome email")
+            messages.error(
+                request,
+                "We couldn't send the email just now, so nothing changed. Try "
+                "again in a few minutes.",
+            )
+            return back
+        batch.give_temporary_password(person, password)
+        record_change(request.user, person, AuditEvent.Action.CHANGED, WELCOME_RESENT)
+        messages.success(
+            request,
+            f"A new sign-in email with a temporary password went to {person.email}.",
+        )
+        return back

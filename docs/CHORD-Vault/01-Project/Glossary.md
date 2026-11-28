@@ -119,9 +119,18 @@ a Member's birth date for reports (Phase 9A).
 _Avoid_: age bracket, category
 
 **Temporary Password**:
-The random password a batch-created account starts with. Shown once, never
-stored in plain text or logged, and changed at first sign-in (Phase 9A).
+The password an account starts with when an administrator makes it, in a
+batch (random, emailed to the person) or in Add user, or sets it for
+someone else. Never stored in plain text or logged. At first sign-in the
+person confirms their email with a code, then changes it (Phase 9A; 29 Nov
+2026).
 _Avoid_: default password
+
+**Email Code**:
+A 6-digit code emailed to prove an address is the person's: when a visitor
+makes an account while requesting a booking, and at the first sign-in with
+a Temporary Password. It lasts 10 minutes and works once.
+_Avoid_: OTP, PIN
 
 **Archive**:
 To take a record out of everyday lists without deleting it. Archiving can

@@ -1,0 +1,21 @@
+{% extends "form_page.html" %}
+
+{% block after_form %}
+  {# First sign-in with a Temporary Password (29 Nov 2026): the code step, before Change password. #}
+  <div class="card shadow-sm mt-3">
+    <div class="card-body p-4">
+      <p class="small text-body-secondary">The code works for {{ minutes }} minutes. Didn't get it? Check your spam folder, or ask for a new one.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" name="resend" value="1" class="btn btn-outline-primary">Send a new code</button>
+        </form>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-secondary">Sign out</button>
+        </form>
+      </div>
+      <p class="small text-body-secondary mt-3 mb-0">Wrong email address? Ask your church's administrator to correct it.</p>
+    </div>
+  </div>
+{% endblock %}

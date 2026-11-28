@@ -2,6 +2,30 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-11-29: Accounts in a batch, and the first sign-in (branch `batch-accounts`)
+
+- **Why:** the owner: a church's administrator adds people in a batch with
+  their email and a temporary password; at first sign-in they confirm the
+  email with a code, then change the password ([[Design-Decisions]],
+  "Accounts in a batch, and the first sign-in").
+- **What changed:** `apps/accounts/batch.py` (parse the list, make or add
+  accounts under the `chord.accounts` lock, welcome emails over one
+  connection, the CSV); `BatchAccountsForm`; views `BatchAccountsView`
+  (`/accounts/users/batch/`), `EmailVerifyView` (`/accounts/verify-email/`)
+  and `UserResendWelcomeView` (`/accounts/users/<id>/welcome/`); Add user
+  and an administrator's Set a new password now give a Temporary Password;
+  a reset by email clears both flags; `PasswordChangeRequiredMiddleware`
+  sends people to Confirm your email before Change password;
+  `verification.py` gained a first-sign-in email (`kind`) and `live_code`;
+  new email templates (welcome, first-sign-in code); the Users page's "Add
+  users in a batch" button and the edit page's "Resend sign-in email".
+  Migration `accounts.0013` (`User.must_verify_email`, default off).
+  Glossary (Temporary Password, Email Code), [[Accounts]],
+  `workflow-spec.md` and [[00-Home]] updated.
+- **Checks:** `scripts/check.ps1` (full): lint, format, Django checks,
+  migrations, 1552 tests passed (20 new in `test_batch_accounts.py`; the
+  isolation test now covers `accounts:user_welcome`), 97% coverage.
+
 ## 2026-11-29: Bookings: one word for special events (branch `booking-wording`)
 
 - **Why:** the owner: "Services" beside "Worship Services" and "Bookings"

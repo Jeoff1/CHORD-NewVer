@@ -1,0 +1,14 @@
+{% autoescape off %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
+
+{{ church.name }} made a CHORD account for you.
+
+Sign in at: {{ sign_in_url }}
+Email: {{ user.email }}
+Temporary password: {{ password }}
+
+When you first sign in, we'll email you a 6-digit code to confirm this
+address. Then you'll choose your own password; the temporary one stops
+working.
+
+If you weren't expecting this, you can ignore this email.
+{% endautoescape %}

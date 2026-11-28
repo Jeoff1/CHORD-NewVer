@@ -1,0 +1,12 @@
+{% autoescape off %}Hello,
+
+Your code to confirm your email for CHORD is:
+
+    {{ code }}
+
+Type it on the page that asked for it. It works for {{ minutes }} minutes, once.
+After that, you'll choose your own password.
+
+If you didn't just sign in to CHORD, someone may have your temporary
+password: tell your church's administrator.
+{% endautoescape %}

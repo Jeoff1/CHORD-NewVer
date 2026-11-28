@@ -12,6 +12,11 @@ class User(AbstractUser):
     # A4): until the person chooses their own password, every page sends
     # them to Change password (``middleware.PasswordChangeRequiredMiddleware``).
     must_change_password = models.BooleanField(default=False, editable=False)
+    # Set with a Temporary Password on an account that has an email (29 Nov
+    # 2026): at first sign-in the person types a code emailed to that
+    # address before choosing their password, proving the address is
+    # theirs. Accounts that never had a Temporary Password are never asked.
+    must_verify_email = models.BooleanField(default=False, editable=False)
 
     # Optional parts of the person's name (owner, 27 Nov 2026), asked when
     # they register a church; the same lengths as a Member's.

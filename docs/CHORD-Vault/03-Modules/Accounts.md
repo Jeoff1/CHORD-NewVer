@@ -48,8 +48,8 @@ the core; it can't be switched off. App: `apps/accounts`.
   `/accounts/signup/` (`SignUpRedirectView`, still named
   `accounts:signup`) redirects to `/churches/register/`, keeping its query
   string; a form sent to it makes nothing. People joining a church that
-  already uses CHORD are added by its administrator: Add user, batch
-  accounts from the Members list, or Add an existing account. An account
+  already uses CHORD are added by its administrator: Add user, Add users
+  in a batch (Members > Users), or Add an existing account. An account
   with no church (removed from its last one) still sees the no-church
   home, which offers "Sign in your church".
 - **Add an existing account** (`/accounts/users/add-existing/`, needs
@@ -164,11 +164,23 @@ the core; it can't be switched off. App: `apps/accounts`.
     recorded from Django's sign-in signals in `apps/audit/signins.py`; a
     failed one keeps only the username tried, never the password) and the
     latest 50 changes they made;
-  - **Temporary Passwords** (Phase 9A, A4): accounts made in a batch from
-    the Members list ([[Members]]) have `must_change_password`; until the
-    person sets their own password (Change password, or a reset by email),
-    `PasswordChangeRequiredMiddleware` sends every other page to Change
-    password (Sign out, static files and the logo still work);
+  - **Add users in a batch** (`/accounts/users/batch/`, 29 Nov 2026,
+    `batch.py`; needs `accounts.add_user`): one person per line (email,
+    optional first and last name, at most 100) and one role. A new email
+    gets an account with a random Temporary Password emailed to it
+    (`send_welcome`); an email with an account joins this church with the
+    role; the result shows the passwords once (CSV), marking emails that
+    weren't sent. **Resend sign-in email** (`/accounts/users/<id>/welcome/`,
+    POST) emails a new Temporary Password to someone who hasn't chosen
+    their own yet;
+  - **Temporary Passwords** (Phase 9A, A4; 29 Nov 2026): accounts made in a
+    batch, in Add user, or given a password by an administrator in Set a
+    new password have `must_change_password`, and `must_verify_email` when
+    they have an email. `PasswordChangeRequiredMiddleware` sends every
+    other page first to **Confirm your email** (`/accounts/verify-email/`:
+    a 6-digit code from `verification.py`, sent once per visit, with Send
+    a new code), then to Change password (Sign out, static files and the
+    logo still work). A reset by email clears both;
   - **What a change takes away** (`role_changes.py`): before saving a
     change of roles or active status, the page asks each registered Module
     what the user would lose (Teams: their coming assignments, when they
@@ -184,7 +196,7 @@ the core; it can't be switched off. App: `apps/accounts`.
   Passwords are recorded only as "(new password set)".
 - Tests: `apps/accounts/tests/` (sign in and its page, the old sign-up address and the account step, own account, password reset,
   users, roles, matrix, default-role syncing, the Church Member role, role
-  history); leaving the team in `apps/teams/tests/test_leaving_team.py`.
+  history, accounts in a batch and the first sign-in); leaving the team in `apps/teams/tests/test_leaving_team.py`.
 
 ### Notifications (core, `apps/notifications`)
 

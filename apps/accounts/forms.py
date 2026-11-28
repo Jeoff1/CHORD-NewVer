@@ -278,6 +278,47 @@ class AddExistingAccountForm(forms.Form):
         return membership
 
 
+class BatchAccountsForm(forms.Form):
+    """Accounts for a list of people, with one role (29 Nov 2026;
+    ``batch.py``). A list with any line that can't be used is refused whole,
+    naming each such line."""
+
+    people = forms.CharField(
+        label="People",
+        widget=forms.Textarea(
+            attrs={
+                "rows": 10,
+                "placeholder": "rosa.lim@gmail.com, Rosa, Lim\nben@example.com",
+                "spellcheck": "false",
+            }
+        ),
+        help_text="One person per line: email, first name, last name. The names "
+        "are optional. You can paste columns from a spreadsheet.",
+    )
+    role = forms.ModelChoiceField(
+        queryset=Role.objects.none(),
+        empty_label=None,
+        help_text="Everyone in this list gets this role here. You can change it "
+        "later on each user's page.",
+    )
+
+    def __init__(self, *args, church, **kwargs):
+        super().__init__(*args, **kwargs)
+        roles = Role.objects.filter(church=church).order_by("title")
+        self.fields["role"].queryset = roles
+        default = roles.filter(key="church_member").first()
+        if default:
+            self.fields["role"].initial = default.pk
+
+    def clean_people(self):
+        from .batch import ListProblems, parse
+
+        try:
+            return parse(self.cleaned_data["people"])
+        except ListProblems as error:
+            raise forms.ValidationError(error.problems) from error
+
+
 class VisitorAccountForm(forms.Form):
     """A visitor's account, asked in the pop-up when they request a service
     without one (28 Nov 2026): their name, email and a password. Nothing is
