@@ -7,6 +7,7 @@ import re
 import smtplib
 
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.mail.backends.base import BaseEmailBackend
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -72,6 +73,15 @@ class ParseTests(TestCase):
                 "Line 3: ROSA@example.com is already on line 1.",
                 "Line 4: too many parts. Use email, first name, last name.",
             ],
+        )
+
+    def test_a_header_row_and_quoted_names_are_understood(self):
+        people = batch.parse(
+            'Email,First name,Last name\nrosa@example.com,"Rosa Mae","Lim, Jr."\n'
+        )
+        self.assertEqual(
+            [(p.line, p.email, p.first_name, p.last_name) for p in people],
+            [(2, "rosa@example.com", "Rosa Mae", "Lim, Jr.")],
         )
 
     def test_an_empty_or_too_long_list_is_refused(self):
@@ -164,6 +174,68 @@ class BatchPageTests(TestCase):
         self.assertContains(page, "1 welcome email couldn't be sent.")
         self.assertContains(page, "Not sent")
         self.assertTrue(rosa.must_change_password)
+
+
+class CsvUploadTests(TestCase):
+    def setUp(self):
+        complete_setup()
+        self.client.force_login(make_user(roles=["administrator"]))
+        self.role = Role.objects.get(church=first_church(), key="team_member")
+
+    def upload(self, content, name="people.csv", people=""):
+        data = content if isinstance(content, bytes) else content.encode("utf-8")
+        return self.client.post(
+            BATCH,
+            {
+                "people": people,
+                "csv_file": SimpleUploadedFile(name, data, "text/csv"),
+                "role": self.role.pk,
+            },
+        )
+
+    def test_a_csv_file_from_excel_adds_its_people(self):
+        self.assertContains(self.client.get(BATCH), 'enctype="multipart/form-data"')
+        page = self.upload(
+            "\ufeffEmail,First name,Last name\r\nrosa@example.com,Rosa,Lim\r\n"
+            "ben@example.com,,\r\n"
+        )
+        self.assertContains(page, "New accounts (2)")
+        rosa = User.objects.get(email="rosa@example.com")
+        self.assertEqual((rosa.first_name, rosa.last_name), ("Rosa", "Lim"))
+        self.assertEqual(list(rosa.roles_in(first_church())), [self.role])
+        self.assertTrue(User.objects.filter(email="ben@example.com").exists())
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_a_file_in_windows_encoding_keeps_accented_names(self):
+        self.upload("jose@example.com,José,Peña\n".encode("cp1252"))
+        jose = User.objects.get(email="jose@example.com")
+        self.assertEqual((jose.first_name, jose.last_name), ("José", "Peña"))
+
+    def test_a_mistake_in_the_file_names_its_line_and_makes_nothing(self):
+        page = self.upload("Email\nrosa@example.com\nnot-an-email\n")
+        self.assertContains(page, "Line 3: “not-an-email” isn&#x27;t an email.")
+        self.assertFalse(User.objects.filter(email="rosa@example.com").exists())
+
+    def test_files_that_cant_be_used_are_refused(self):
+        for content, name, message in (
+            ("rosa@example.com", "people.xlsx", "Choose a .csv file"),
+            ("x" * (batch.MAX_FILE_BYTES + 1), "big.csv", "That file is too big"),
+            ("Email,First name\n", "empty.csv", "Add at least one email."),
+        ):
+            with self.subTest(name):
+                self.assertContains(self.upload(content, name), message)
+        self.assertEqual(User.objects.filter(email="rosa@example.com").count(), 0)
+
+    def test_the_box_or_a_file_not_both_and_not_neither(self):
+        page = self.upload("rosa@example.com", people="ben@example.com")
+        self.assertContains(page, "Paste a list or upload a file, not both.")
+        page = self.client.post(BATCH, {"people": "", "role": self.role.pk})
+        self.assertContains(page, "Paste a list, or upload a CSV file.")
+        self.assertFalse(
+            User.objects.filter(email__endswith="@example.com")
+            .exclude(memberships__roles__key="administrator")
+            .exists()
+        )
 
 
 class FirstSignInTests(TestCase):

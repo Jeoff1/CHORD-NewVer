@@ -166,7 +166,9 @@ the core; it can't be switched off. App: `apps/accounts`.
     latest 50 changes they made;
   - **Add users in a batch** (`/accounts/users/batch/`, 29 Nov 2026,
     `batch.py`; needs `accounts.add_user`): one person per line (email,
-    optional first and last name, at most 100) and one role. A new email
+    optional first and last name, at most 100), pasted or uploaded as a
+    CSV file (`read_csv_file`: up to 1 MB, a header row skipped), and one
+    role. A new email
     gets an account with a random Temporary Password emailed to it
     (`send_welcome`); an email with an account joins this church with the
     role; the result shows the passwords once (CSV), marking emails that

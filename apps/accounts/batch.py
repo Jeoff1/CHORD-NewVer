@@ -1,7 +1,8 @@
 """Accounts made in a batch from a list of emails (the owner, 29 Nov 2026).
 
 A church's administrator pastes one person per line, ``email, first name,
-last name`` (the names are optional), and picks one role. For each line:
+last name`` (the names are optional), or uploads the same as a CSV file
+(``read_csv_file``), and picks one role. For each line:
 
 - **No account has the email:** a new account, a member of this church with
   the role, and a random **Temporary Password** emailed to the person
@@ -21,7 +22,6 @@ pressing twice never makes two accounts for one email.
 import csv
 import io
 import logging
-import re
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -42,6 +42,8 @@ from .models import Membership, User
 logger = logging.getLogger(__name__)
 
 MAX_PEOPLE = 100
+MAX_FILE_BYTES = 1024 * 1024
+FILE_TYPES = (".csv", ".txt")
 ACCOUNTS = "chord.accounts"
 # No look-alike characters (0/O, 1/l/I), so a password read from an email
 # or from paper is typed right.
@@ -83,18 +85,58 @@ class ListProblems(Exception):
         self.problems = problems
 
 
+def read_csv_file(upload):
+    """The text of an uploaded CSV file: at most ``MAX_FILE_BYTES``, read as
+    UTF-8 (with or without Excel's byte-order mark), else as Windows'
+    Western encoding, which Excel uses for "CSV" on many computers. Raises
+    ``ListProblems`` when the file can't be used."""
+    name = (upload.name or "").lower()
+    if not name.endswith(FILE_TYPES):
+        raise ListProblems(["Choose a .csv file (or a .txt file)."])
+    if upload.size > MAX_FILE_BYTES:
+        raise ListProblems(["That file is too big: at most 1 MB."])
+    data = upload.read()
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ListProblems(["That file can't be read. Save it as CSV (UTF-8)."])
+
+
+def split_line(raw):
+    """The parts of one line, split by tabs (pasted spreadsheet columns) or
+    else commas; a part in double quotes may hold a comma ("Lim, Jr.")."""
+    delimiter = "\t" if "\t" in raw else ","
+    parts = next(csv.reader([raw], delimiter=delimiter, skipinitialspace=True), [])
+    parts = [" ".join(part.split()) for part in parts] or [""]
+    while len(parts) > 1 and not parts[-1]:
+        parts.pop()
+    return parts
+
+
+def is_header(parts):
+    """Whether a first line names its columns ("Email, First name, ...")."""
+    return "@" not in parts[0] and "email" in parts[0].lower().replace("-", "")
+
+
 def parse(text):
     """The people in ``text``, one per line: ``email, first, last``, split by
-    commas or tabs (a pasted spreadsheet). Raises ``ListProblems`` naming
-    every line that can't be used, so nothing is made from a list with a
-    mistake in it."""
+    commas or tabs (a pasted spreadsheet), with an optional first line naming
+    the columns. Raises ``ListProblems`` naming every line that can't be
+    used, so nothing is made from a list with a mistake in it."""
     people, problems, seen = [], [], {}
+    first = True
     for number, raw in enumerate(text.splitlines(), start=1):
         if not raw.strip():
             continue
-        parts = [" ".join(part.split()) for part in re.split(r"[,\t]", raw)]
-        while len(parts) > 1 and not parts[-1]:
-            parts.pop()
+        parts = split_line(raw)
+        if first and is_header(parts):
+            first = False
+            continue
+        first = False
+        if not any(parts):
+            continue
         email = parts[0]
         if len(parts) > 3:
             problems.append(

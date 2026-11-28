@@ -280,11 +280,13 @@ class AddExistingAccountForm(forms.Form):
 
 class BatchAccountsForm(forms.Form):
     """Accounts for a list of people, with one role (29 Nov 2026;
-    ``batch.py``). A list with any line that can't be used is refused whole,
-    naming each such line."""
+    ``batch.py``), pasted in the box or uploaded as a CSV file, never both.
+    A list with any line that can't be used is refused whole, naming each
+    such line. ``cleaned_data["people"]`` is the list of people."""
 
     people = forms.CharField(
         label="People",
+        required=False,
         widget=forms.Textarea(
             attrs={
                 "rows": 10,
@@ -294,6 +296,13 @@ class BatchAccountsForm(forms.Form):
         ),
         help_text="One person per line: email, first name, last name. The names "
         "are optional. You can paste columns from a spreadsheet.",
+    )
+    csv_file = forms.FileField(
+        label="Or upload a CSV file",
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": ".csv,.txt,text/csv"}),
+        help_text="The same columns: email, first name, last name. A first row "
+        "with the column names is fine. Up to 1 MB.",
     )
     role = forms.ModelChoiceField(
         queryset=Role.objects.none(),
@@ -310,13 +319,25 @@ class BatchAccountsForm(forms.Form):
         if default:
             self.fields["role"].initial = default.pk
 
-    def clean_people(self):
-        from .batch import ListProblems, parse
+    def clean(self):
+        from .batch import ListProblems, parse, read_csv_file
 
+        cleaned = super().clean()
+        text, upload = cleaned.get("people", "").strip(), cleaned.get("csv_file")
+        if text and upload:
+            self.add_error(
+                "csv_file", "Paste a list or upload a file, not both. Clear one."
+            )
+            return cleaned
+        if not text and not upload:
+            self.add_error("people", "Paste a list, or upload a CSV file.")
+            return cleaned
+        field = "csv_file" if upload else "people"
         try:
-            return parse(self.cleaned_data["people"])
+            cleaned["people"] = parse(read_csv_file(upload) if upload else text)
         except ListProblems as error:
-            raise forms.ValidationError(error.problems) from error
+            self.add_error(field, error.problems)
+        return cleaned
 
 
 class VisitorAccountForm(forms.Form):

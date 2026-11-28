@@ -1072,8 +1072,12 @@ administrator now adds people in a batch from **Members > Users > Add
 users in a batch** (`accounts:user_batch`, needs `accounts.add_user`):
 
 - **The list:** one person per line, `email, first name, last name` (names
-  optional; commas or tabs, so spreadsheet columns paste in), at most 100,
-  and **one role** for the whole list (Church Member by default). A list
+  optional; commas or tabs, so spreadsheet columns paste in; a part in
+  double quotes may hold a comma), at most 100, and **one role** for the
+  whole list (Church Member by default). **Or a CSV file** with the same
+  columns (the owner, 29 Nov 2026): the box or a file, never both; a first
+  row naming the columns is skipped; up to 1 MB, `.csv` or `.txt`, read as
+  UTF-8 (Excel's byte-order mark too) or else Windows' Western encoding. A list
   with any unusable line (not an email, a repeated email, too many parts)
   is refused whole, naming each line.
 - **A new email:** a new account in this church with the role, its

@@ -312,8 +312,8 @@ OCCASIONS (Occasions module; Phase 9A, built 2026-11-24; [[0013-occasions-module
 
 ACCOUNTS, HISTORY AND REPORTS (Phase 9A, planned)
 - Batch accounts (29 Nov 2026, from Members > Users, since the Members
-  list is retired): the administrator pastes emails (names optional) and
-  picks one role; each new person is emailed a random temporary password,
+  list is retired): the administrator pastes emails (names optional) or
+  uploads them as a CSV file, and picks one role; each new person is emailed a random temporary password,
   and an email that already has an account joins the church with the role.
   At first sign-in the person types a code emailed to them, then chooses
   their own password. Temporary passwords are never stored in plain text

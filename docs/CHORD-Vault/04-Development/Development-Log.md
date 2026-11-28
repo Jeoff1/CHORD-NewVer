@@ -2,6 +2,21 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-11-29: A CSV file for accounts in a batch (branch `batch-csv-upload`)
+
+- **Why:** the owner: the administrator may upload a CSV file of emails
+  and optional names instead of pasting them ([[Design-Decisions]],
+  "Accounts in a batch, and the first sign-in").
+- **What changed:** `BatchAccountsForm` gained an optional CSV file
+  (the box or a file, never both); `batch.read_csv_file` (up to 1 MB,
+  `.csv` or `.txt`, UTF-8 or Windows' Western encoding); lines are now
+  split with Python's CSV reader, so a quoted part may hold a comma, and a
+  first row naming the columns is skipped (pasted or uploaded). No
+  migration. [[Accounts]] and `workflow-spec.md` updated.
+- **Checks:** `scripts/check.ps1` (full): lint, format, Django checks,
+  migrations, 1558 tests passed, 97% coverage;
+  6 new tests in `test_batch_accounts.py` (26 there).
+
 ## 2026-11-29: Accounts in a batch, and the first sign-in (branch `batch-accounts`)
 
 - **Why:** the owner: a church's administrator adds people in a batch with
