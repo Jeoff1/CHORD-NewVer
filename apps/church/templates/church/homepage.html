@@ -166,7 +166,7 @@
           {% comment %}The existing pages that manage what shows here; nothing is duplicated on this page.{% endcomment %}
           <div class="pf-manage pf-edit">
             {% if perms.announcements.add_announcement %}<a class="pf-btn pf-btn--ghost pf-btn--sm" href="{% url 'announcements:create' %}">{% include "includes/icons/megaphone.html" with size=16 %}New announcement</a>{% endif %}
-            {% if perms.occasions.view_occasiontype %}<a class="pf-btn pf-btn--ghost pf-btn--sm" href="{% url 'occasions:types_list' %}">{% include "includes/icons/gear.html" with size=16 %}Manage services</a>{% endif %}
+            {% if perms.occasions.view_occasiontype %}<a class="pf-btn pf-btn--ghost pf-btn--sm" href="{% url 'occasions:types_list' %}">{% include "includes/icons/gear.html" with size=16 %}Manage booking types</a>{% endif %}
           </div>
         {% endif %}
         {% if tab_sections %}

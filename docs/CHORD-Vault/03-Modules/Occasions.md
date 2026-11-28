@@ -79,8 +79,8 @@ Built in Phase 9A, A5 (2026-11-24):
   - **Requests** (for approvers, with the Pending count on the tab):
     Pending, then the latest 50 decided; each request's page with Approve
     and Decline, showing any clash;
-  - **My requests**: Request an occasion; Withdraw while Pending;
-  - **Settings**: Occasion types.
+  - **My requests**: Request a booking; Withdraw while Pending;
+  - **Settings**: Booking types.
 - Tests: `apps/occasions/tests/test_occasions.py` (42: setup and default
   permissions, booking and clashes with services and occasions,
   back-to-back and cancelled times, moving, the clash message, requests,
@@ -88,8 +88,16 @@ Built in Phase 9A, A5 (2026-11-24):
   notifications with Teams off, every page and who may open it, the
   settings list, switching Occasions or Worship off, the calendar).
 
-Phase 9A, A7 part 3: Occasion types is in the Settings hub's "Teams and
-occasions" category; the dashboard shows waiting requests to approvers
+On screen the Module is called **Bookings** (the owner, 29 Nov 2026;
+[[Design-Decisions]], "Bookings: one word for special events"): one
+sidebar group, Management > Bookings, holds All Bookings, New Booking,
+Booking Requests, Request a Booking and My Requests; an Occasion Type is a
+"booking type" and a request a "booking request". The church page keeps
+its "Available services" heading. Code, routes and data keep the name
+Occasions.
+
+Phase 9A, A7 part 3: Booking types is in the Settings hub's "Teams and
+bookings" category; the dashboard shows waiting requests to approvers
 and the coming occasions to people who may see them (`dashboard.py`).
 
 ### Screens (UI/UX Phase 4, 28 Nov 2026)

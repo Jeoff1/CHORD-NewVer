@@ -1,4 +1,4 @@
-"""UI/UX Phase 4 (28 Nov 2026): the Services and Bookings screens. UI-UX-Master-Plan.md §10."""
+"""UI/UX Phase 4 (28 Nov 2026): the Bookings screens. UI-UX-Master-Plan.md §10."""
 
 from django.test import TestCase
 from django.urls import reverse
@@ -35,7 +35,7 @@ class BookingScreenTests(TestCase):
     def test_an_empty_list_offers_to_book(self):
         page = self.client.get(reverse("occasions:list"))
         self.assertContains(page, "chord-empty")
-        self.assertContains(page, "No occasions are booked")
+        self.assertContains(page, "Nothing is booked yet")
         if self.pastor.has_perm("occasions.add_occasion"):
             self.assertContains(page, f'href="{reverse("occasions:create")}"')
 

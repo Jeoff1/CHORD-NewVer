@@ -10,9 +10,9 @@ app_name = "occasions"
 TYPES_LIST = SettingList(
     model=OccasionType,
     url_prefix="types",
-    title="Occasion types",
-    item_name="Occasion type",
-    intro="The special services the church holds, such as a wedding, a baptism "
+    title="Booking types",
+    item_name="Booking type",
+    intro="The special events the church holds, such as a wedding, a baptism "
     "or a funeral, each with how long it usually takes. People may request the "
     "active ones.",
     module="occasions",

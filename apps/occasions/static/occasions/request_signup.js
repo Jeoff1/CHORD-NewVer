@@ -1,4 +1,4 @@
-// The sign-up pop-up on a public service request (occasions/includes/signup_modal.html; 28 Nov
+// The sign-up pop-up on a public booking request (occasions/includes/signup_modal.html; 28 Nov
 // 2026): open it as the page loads, put the cursor in its first box, and count down "Send a new
 // code" until another code may be sent.
 document.addEventListener("DOMContentLoaded", function () {

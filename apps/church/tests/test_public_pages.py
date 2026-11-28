@@ -1,6 +1,6 @@
 """Phase 9B, slice e (decision 0014): the public pages.
 
-The Directory, a Church Homepage, Request this service and My requests,
+The Directory, a Church Homepage, Request booking and My requests,
 each seen by a visitor who isn't signed in, someone from another church,
 one of the church's own people, and for a hidden church. No public page
 ever shows lyrics, chord sheets, songs, lineups, members or teams.
@@ -351,7 +351,7 @@ class HomepageTests(PublicPagesTestCase):
     def test_a_switched_off_module_adds_nothing(self):
         self.set_church(disabled_modules=["occasions", "announcements"])
         page = self.client.get(home_url(self.church))
-        self.assertNotContains(page, "Request this service")
+        self.assertNotContains(page, "Request booking")
         self.assertNotContains(page, "Picnic on Sunday")
         self.set_church(disabled_modules=["worship"])
         self.assertNotContains(
@@ -360,17 +360,13 @@ class HomepageTests(PublicPagesTestCase):
 
     def test_request_buttons_follow_the_outside_requests_setting(self):
         self.visit_as(self.outsider)
-        self.assertContains(
-            self.client.get(home_url(self.church)), "Request this service"
-        )
+        self.assertContains(self.client.get(home_url(self.church)), "Request booking")
         self.set_church(accept_outside_requests=False)
         page = self.client.get(home_url(self.church))
-        self.assertNotContains(page, "Request this service")
+        self.assertNotContains(page, "Request booking")
         self.assertContains(page, "its own people only")
         self.visit_as(self.member)
-        self.assertContains(
-            self.client.get(home_url(self.church)), "Request this service"
-        )
+        self.assertContains(self.client.get(home_url(self.church)), "Request booking")
 
 
 class ProfileRedesignTests(PublicPagesTestCase):
@@ -461,7 +457,7 @@ class ProfileRedesignTests(PublicPagesTestCase):
     def test_a_visitor_is_offered_to_sign_in_only_to_request(self):
         self.set_church(accept_outside_requests=False)
         page = self.client.get(home_url(self.church))
-        self.assertNotContains(page, "Request this service")
+        self.assertNotContains(page, "Request booking")
         self.assertContains(page, "If you belong to it")
         self.assertContains(page, "Wedding")  # still visible to everyone
 

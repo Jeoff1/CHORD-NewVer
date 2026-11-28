@@ -177,7 +177,7 @@
             <li class="lp-feature"><span class="lp-feature__icon">{% include "includes/icons/people.html" %}</span><h3>Team roster</h3><p>Assign each part for a {{ labels.worship_service|lower }}. People accept, mark when they're away, and ask for a swap.</p></li>
           {% endif %}
           {% if "occasions" in enabled_modules %}
-            <li class="lp-feature"><span class="lp-feature__icon">{% include "includes/icons/calendar.html" %}</span><h3>Calendar and occasions</h3><p>Weddings, baptisms and funerals go on the same calendar as each {{ labels.worship_service|lower }}, so nothing gets double-booked.</p></li>
+            <li class="lp-feature"><span class="lp-feature__icon">{% include "includes/icons/calendar.html" %}</span><h3>Calendar and bookings</h3><p>Weddings, baptisms and funerals go on the same calendar as each {{ labels.worship_service|lower }}, so nothing gets double-booked.</p></li>
           {% endif %}
           {% if "announcements" in enabled_modules %}
             <li class="lp-feature"><span class="lp-feature__icon">{% include "includes/icons/megaphone.html" %}</span><h3>Announcements</h3><p>Send a note to everyone, or only to the team serving at one {{ labels.worship_service|lower }}.</p></li>
@@ -264,7 +264,7 @@ Was blind, but now I see</pre>
           <li class="lp-role"><span class="lp-role__icon">{% include "includes/icons/check-circle.html" %}</span><h3>{{ labels.pastor }}</h3><p>Posts the theme and has the final say on the {{ labels.lineup|lower }}.</p></li>
           <li class="lp-role"><span class="lp-role__icon">{% include "includes/icons/music-note.html" %}</span><h3>Worship leader</h3><p>Builds the {{ labels.lineup|lower }}, sets the keys and approves chord sheets.</p></li>
           <li class="lp-role"><span class="lp-role__icon">{% include "includes/icons/people.html" %}</span><h3>{{ labels.team }}</h3><p>Sees the confirmed {{ labels.lineup|lower }}, rehearses, and marks when they're away.</p></li>
-          <li class="lp-role"><span class="lp-role__icon">{% include "includes/icons/calendar.html" %}</span><h3>{{ members_label }}</h3><p>See the schedule and announcements, and request occasions.</p></li>
+          <li class="lp-role"><span class="lp-role__icon">{% include "includes/icons/calendar.html" %}</span><h3>{{ members_label }}</h3><p>See the schedule and announcements, and request bookings.</p></li>
         </ul>
       </div>
     </section>

@@ -158,13 +158,15 @@ _Avoid_: occasion template, service type
 A signed-in person's request for an Occasion on a date and time: Pending,
 then Approved (which books the Occasion) or Declined, or withdrawn while
 Pending. Approving is the permission `occasions.approve_occasion`.
-_Avoid_: service request, booking
+_Avoid_: service request (on screen it is a "booking request")
 
-**Services and Bookings (on screen)**:
-The names the sidebar and dashboard give the Occasions Module (the lead
-developer's naming, 27 Nov 2026): an Occasion Request is a "service
-request" and an Occasion a "booked service". The code, routes and data keep
-the name Occasion.
+**Booking (on screen)**:
+The word the screens use for an Occasion (the owner, 29 Nov 2026): an
+Occasion is a "booking", an Occasion Type a "booking type" and an
+Occasion Request a "booking request"; the Module is called Bookings. On
+screen "service" means only a Worship Service, except the church page's
+"Available services" heading. The code, routes and data keep the name
+Occasion.
 
 **Booked Time**:
 The time a Worship Service takes, from its start for its template's length.

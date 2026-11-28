@@ -230,7 +230,7 @@ status, destination, subtle chevron).
 Sidebar: persistent, collapsible, categories and nested groups, active
 page, remembered scroll, mobile off-canvas, CHORD logo, church panel,
 Settings and Sign Out at the foot; the real navigation tree and
-permissions. Request a Service and My Requests stay out of the regular
+permissions. Request a Booking and My Requests stay out of the regular
 administrator sidebar; eligible members keep theirs.
 
 ## 10. Phase 4: Management — Services and Bookings

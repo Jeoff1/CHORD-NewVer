@@ -22,7 +22,7 @@ CATEGORIES = (
     # category (28 Nov 2026): they are records to manage, not settings.
     ("members", "Members"),
     ("worship", "Worship"),
-    ("teams_occasions", "Teams and occasions"),
+    ("teams_occasions", "Teams and bookings"),
     ("integrations", "Integrations"),
     # Last, so the gear still opens the church's own settings first.
     ("personal", "Personal"),

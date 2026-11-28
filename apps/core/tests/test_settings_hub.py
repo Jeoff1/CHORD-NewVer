@@ -37,7 +37,7 @@ class MenuTests(TestCase):
             [
                 "General",
                 "Worship",
-                "Teams and occasions",
+                "Teams and bookings",
                 "Integrations",
                 "Personal",
             ],
@@ -51,7 +51,7 @@ class MenuTests(TestCase):
         every_page = [label for pages in found.values() for label in pages]
         for page in ("Users", "Roles and permissions", "Audit log"):
             self.assertNotIn(page, every_page)
-        self.assertEqual(found["Teams and occasions"], ["Team parts", "Occasion types"])
+        self.assertEqual(found["Teams and bookings"], ["Team parts", "Booking types"])
         self.assertEqual(found["Integrations"], ["Spotify"])
 
     def test_worship_pages_sit_in_two_groups(self):
@@ -62,9 +62,9 @@ class MenuTests(TestCase):
         self.assertEqual(
             groups,
             [
-                ("Services", "Service templates"),
-                ("Services", "Seasons"),
-                ("Services", "Bible"),
+                ("Worship services", "Service templates"),
+                ("Worship services", "Seasons"),
+                ("Worship services", "Bible"),
                 ("Songs and suggestions", "Theme tags"),
                 ("Songs and suggestions", "Trusted artists"),
                 ("Songs and suggestions", "Worship check"),
@@ -79,11 +79,11 @@ class MenuTests(TestCase):
         self.assertNotIn("Integrations", found)
         self.assertIn("Service templates", found["Worship"])
         self.assertNotIn("Trusted artists", found["Worship"])
-        self.assertEqual(found["Teams and occasions"], ["Team parts", "Occasion types"])
+        self.assertEqual(found["Teams and bookings"], ["Team parts", "Booking types"])
         self.assertNotIn(
             "Team parts",
             labels(menu_for(make_user(roles=["office_staff"]))).get(
-                "Teams and occasions", []
+                "Teams and bookings", []
             ),
         )
 
@@ -98,19 +98,19 @@ class MenuTests(TestCase):
         complete_setup(disabled_modules=["teams", "members"])
         found = labels(menu_for(make_administrator()))
         self.assertNotIn("Members", found)
-        self.assertEqual(found["Teams and occasions"], ["Occasion types"])
+        self.assertEqual(found["Teams and bookings"], ["Booking types"])
         complete_setup(disabled_modules=["worship"])
         found = labels(menu_for(make_administrator()))
         # Occasions and Teams need Worship; the Spotify page is Worship's.
         self.assertNotIn("Worship", found)
-        self.assertNotIn("Teams and occasions", found)
+        self.assertNotIn("Teams and bookings", found)
         self.assertNotIn("Integrations", found)
 
     def test_the_current_page_includes_its_add_and_edit_pages(self):
         admin = make_administrator()
         menu = menu_for(admin, reverse("worship:template_create"))
         self.assertEqual(menu.current.label, "Service templates")
-        self.assertEqual(menu.current.group, "Services")
+        self.assertEqual(menu.current.group, "Worship services")
         self.assertIsNone(menu_for(admin, reverse("worship:home")).current)
 
 
@@ -143,7 +143,7 @@ class HubPageTests(TestCase):
         self.assertContains(
             page, '<nav class="chord-settings-menu" aria-label="Settings">'
         )
-        self.assertContains(page, "Worship · Services")
+        self.assertContains(page, "Worship · Worship services")
         self.assertContains(
             page,
             f'<a href="{reverse("worship:template_list")}" aria-current="page">'
@@ -171,8 +171,8 @@ class HubPageTests(TestCase):
     def test_a_settings_list_form_sits_in_the_hub(self):
         self.client.force_login(make_administrator())
         page = self.client.get(reverse("occasions:types_create"))
-        self.assertContains(page, "Teams and occasions")
-        self.assertContains(page, '<h2 class="h3 mb-3">Add occasion type</h2>')
+        self.assertContains(page, "Teams and bookings")
+        self.assertContains(page, '<h2 class="h3 mb-3">Add booking type</h2>')
 
     def test_the_setup_wizard_stays_outside_the_hub(self):
         from apps.church.models import ChurchProfile

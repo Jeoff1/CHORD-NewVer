@@ -139,11 +139,11 @@ class OccasionFormMixin(
 
 class OccasionCreateView(OccasionFormMixin, CreateView):
     permission_required = "occasions.add_occasion"
-    page_title = "Add an occasion"
+    page_title = "New booking"
     intro = (
-        "A special service such as a wedding, a baptism or a funeral. It books "
+        "A special event such as a wedding, a baptism or a funeral. It books "
         "its time on the calendar; a time that overlaps a worship service or "
-        "another occasion is refused."
+        "another booking is refused."
     )
     cancel_url = reverse_lazy("occasions:list")
     before = None
@@ -172,9 +172,9 @@ class OccasionUpdateView(OccasionFormMixin, UpdateView):
 class RequestCreateView(ChurchFormKwargsMixin, OccasionsMixin, FormPageMixin, FormView):
     permission_required = rules.REQUEST
     form_class = OccasionRequestForm
-    page_title = "Request an occasion"
+    page_title = "Request a booking"
     intro = (
-        "Ask the church for a special service, such as a wedding, a baptism or a "
+        "Ask the church for a special event, such as a wedding, a baptism or a "
         "funeral. It stays Pending until someone approves or declines it, and "
         "you get a notification either way."
     )
@@ -183,7 +183,7 @@ class RequestCreateView(ChurchFormKwargsMixin, OccasionsMixin, FormPageMixin, Fo
 
     def get(self, request, *args, **kwargs):
         if not rules.requestable_types(request.church).exists():
-            messages.info(request, "The church hasn't set up any occasions yet.")
+            messages.info(request, "The church hasn't set up any booking types yet.")
             return redirect(MY_REQUESTS)
         return super().get(request, *args, **kwargs)
 

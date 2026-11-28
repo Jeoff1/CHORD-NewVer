@@ -65,8 +65,8 @@ class DashboardScreenTests(TestCase):
         self.assertContains(self.page(self.pastor), "Post the theme for Midweek prayer")
         self.assertNotContains(self.page(self.leader), "Post the theme")
 
-    def test_service_requests_are_for_approvers(self):
-        # On screen the Occasions Module is "Services" (owner, 27 Nov 2026).
+    def test_booking_requests_are_for_approvers(self):
+        # On screen the Occasions Module is "Bookings" (owner, 29 Nov 2026).
         OccasionRequest.objects.create(
             church=first_church(),
             requester=self.church_member,
@@ -75,9 +75,9 @@ class DashboardScreenTests(TestCase):
             occasion_for="Ana and Ben",
         )
         page = self.page(self.pastor)
-        self.assertContains(page, "1 service request is waiting")
+        self.assertContains(page, "1 booking request is waiting")
         self.assertContains(page, ">Open requests</a>")
-        self.assertNotContains(self.page(self.leader), "service request")
+        self.assertNotContains(self.page(self.leader), "booking request")
 
     def test_chord_sheets_waiting_are_for_people_who_approve_them(self):
         ChordSheet.objects.create(
@@ -105,9 +105,7 @@ class DashboardScreenTests(TestCase):
         page = self.page(self.pastor)
         self.assertContains(page, "Sunday gathering")
         self.assertContains(page, "Garden wedding: Ana and Ben")
-        self.assertContains(
-            page, 'class="chord-pill chord-pill--accent">Booked service'
-        )
+        self.assertContains(page, 'class="chord-pill chord-pill--accent">Booking')
         self.assertContains(
             page,
             f'href="{reverse("worship:calendar")}" class="chord-dash-card__link">View calendar</a>',

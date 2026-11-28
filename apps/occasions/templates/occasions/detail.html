@@ -24,7 +24,7 @@
         <div class="card-header-plain"><h2 id="booking-details">Details</h2></div>
         <div class="card-body">
           <dl class="chord-dl">
-            <dt>Occasion</dt><dd>{{ occasion.occasion_type.name }}</dd>
+            <dt>Booking type</dt><dd>{{ occasion.occasion_type.name }}</dd>
             <dt>For</dt><dd>{{ occasion.occasion_for }}</dd>
             <dt>Officiant</dt><dd>{% if occasion.officiant %}{{ occasion.officiant|person_name }}{% else %}Not set{% endif %}</dd>
             <dt>Venue</dt><dd>{{ occasion.venue|default:"The usual place" }}</dd>

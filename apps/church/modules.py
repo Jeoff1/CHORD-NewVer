@@ -81,8 +81,8 @@ MODULES = (
     ),
     Module(
         "occasions",
-        "Occasions",
-        "Weddings, baptisms, funerals and other special services: requests, "
+        "Bookings",
+        "Weddings, baptisms, funerals and other special events: requests, "
         "approval and booked times on the calendar.",
         ("occasions",),
         url_name="occasions:home",

@@ -26,9 +26,9 @@ SETTINGS_PAGES = [
 ]
 # Their groups in the Settings hub's Worship category (Phase 9A, A7).
 SETTINGS_GROUPS = {
-    "worship:template_list": "Services",
-    "worship:seasons_list": "Services",
-    "worship:bible_settings": "Services",
+    "worship:template_list": "Worship services",
+    "worship:seasons_list": "Worship services",
+    "worship:bible_settings": "Worship services",
     "songs:theme_tags_list": "Songs and suggestions",
     "songs:trusted_artists_list": "Songs and suggestions",
     "songs:check_settings": "Songs and suggestions",

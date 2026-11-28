@@ -47,7 +47,7 @@ class OccasionType(ChurchChoiceItem):
     )
 
     class Meta(ChurchChoiceItem.Meta):
-        pass
+        verbose_name = "booking type"
 
 
 class Occasion(PublicIdModel, TimeStampedModel):
@@ -59,12 +59,12 @@ class Occasion(PublicIdModel, TimeStampedModel):
         OccasionType,
         on_delete=models.PROTECT,
         related_name="occasions",
-        verbose_name="Occasion",
+        verbose_name="Booking type",
     )
     starts_at = models.DateTimeField("Date and time")
     length_minutes = length_field(
         blank=True,
-        help_text="Leave blank to use the occasion's usual length.",
+        help_text="Leave blank to use the booking type's usual length.",
     )
     occasion_for = models.CharField(
         "For",
@@ -84,7 +84,7 @@ class Occasion(PublicIdModel, TimeStampedModel):
     )
     notes = models.TextField(blank=True)
     is_cancelled = models.BooleanField(
-        "Cancelled", default=False, help_text="A cancelled occasion frees its time."
+        "Cancelled", default=False, help_text="A cancelled booking frees its time."
     )
 
     objects = church_scoped_manager()
@@ -93,6 +93,7 @@ class Occasion(PublicIdModel, TimeStampedModel):
     class Meta:
         ordering = ["starts_at", "pk"]
         default_permissions = ("add", "change", "view")
+        verbose_name = "booking"
 
     def __str__(self):
         local = timezone.localtime(self.starts_at)
@@ -131,7 +132,7 @@ class OccasionRequest(PublicIdModel, TimeStampedModel):
         OccasionType,
         on_delete=models.PROTECT,
         related_name="requests",
-        verbose_name="Occasion",
+        verbose_name="Booking type",
     )
     starts_at = models.DateTimeField("Preferred date and start time")
     occasion_for = models.CharField(
@@ -171,9 +172,10 @@ class OccasionRequest(PublicIdModel, TimeStampedModel):
     class Meta:
         ordering = ["-created_at", "-pk"]
         default_permissions = ()
+        verbose_name = "booking request"
         permissions = [
-            ("request_occasion", "Can request an occasion"),
-            ("approve_occasion", "Can approve or decline occasion requests"),
+            ("request_occasion", "Can request a booking"),
+            ("approve_occasion", "Can approve or decline booking requests"),
         ]
 
     def __str__(self):

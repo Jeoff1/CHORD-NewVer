@@ -289,6 +289,10 @@ ANNOUNCEMENTS (Announcements module)
 OCCASIONS (Occasions module; Phase 9A, built 2026-11-24; [[0013-occasions-module]])
 - Weddings, baptisms, funerals and the like are not worship services: they
   have their own module, form and list, and no theme, lineup or team.
+- On screen they are bookings (the owner, 29 Nov 2026): the Bookings group
+  under Management, booking types and booking requests. "Service" means
+  only a worship service, except the church page's "Available services"
+  heading.
 - The church keeps a list of occasion types (Wedding, Baptism, Funeral,
   ... come as examples, switched off), each with a usual length.
 - The pastor adds an occasion directly: its type, date and time, length,

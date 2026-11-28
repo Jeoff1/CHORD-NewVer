@@ -180,8 +180,8 @@ of the core and can't be switched off. App: `apps/church`.
   (`apps/church/navigation.py`, `templates/includes/app_sidebar.html`):
   the CHORD logo, the church panel (its logo or initials, its name, and
   "Church Administration" for its administrators or the person's role
-  titles), and the menu: Dashboard, Management (Services and Bookings, the
-  on-screen names of the Occasions Module), Planning, Songs, Members,
+  titles), and the menu: Dashboard, Management (Bookings, the on-screen
+  name of the Occasions Module), Planning, Songs, Members,
   Announcements, Settings, Sign Out. A link shows only when its Module is
   switched on and the person may open its page. The account menu keeps
   the church switcher for people with more than one church. The sidebar

@@ -100,12 +100,12 @@
                         <span class="chord-event__title">{{ row.title }}</span>
                         <span class="chord-event__desc">
                           <span class="chord-event__time">{% include "includes/icons/clock.html" with size=13 %}{{ row.starts_at|date:"g:i A" }}</span>
-                          {% if row.is_occasion %}<span>Booked church service</span>{% elif row.theme %}<span>{{ row.theme }}{% if row.passage %} · {{ row.passage }}{% endif %}</span>{% else %}<span class="chord-event__missing">Theme not posted</span>{% endif %}
+                          {% if row.is_occasion %}<span>Booking</span>{% elif row.theme %}<span>{{ row.theme }}{% if row.passage %} · {{ row.passage }}{% endif %}</span>{% else %}<span class="chord-event__missing">Theme not posted</span>{% endif %}
                         </span>
                         <span class="chord-event__status">
                           {% if row.is_cancelled %}{% include "includes/status_pill.html" with status="cancelled" %}{% endif %}
                           {% if row.is_occasion %}
-                            {% include "includes/status_pill.html" with status="occasion" pill_text="Booked service" %}
+                            {% include "includes/status_pill.html" with status="occasion" pill_text="Booking" %}
                           {% else %}
                             {% if perms.worship.view_lineup and row.lineup %}
                               {% if row.lineup == "none" %}{% with word=lineup_word|lower %}{% include "includes/status_pill.html" with status="none" pill_text="No "|add:word %}{% endwith %}{% else %}{% include "includes/status_pill.html" with status=row.lineup %}{% endif %}

@@ -5,7 +5,7 @@
 {% block content %}
   {# A person's own Occasion Requests at every church (Phase 9B; UI/UX Phase 4 rows). #}
   {% load ui %}
-  {% page_header "My requests" subtitle="Your requests for special services, at every church." %}{% endpage_header %}
+  {% page_header "My requests" subtitle="Your booking requests, at every church." %}{% endpage_header %}
   <div class="card shadow-sm">
     <ul class="chord-rows">
       {% for record in object_list %}
@@ -26,7 +26,7 @@
           </div>
         </li>
       {% empty %}
-        <li>{% url 'churches:directory' as directory_url %}{% include "includes/empty_state.html" with icon="inbox" title="You haven't requested anything yet." text="Find a church and ask for a special service from its page." %}<p class="text-center pb-4 mb-0"><a href="{{ directory_url }}">Find a church</a>.</p></li>
+        <li>{% url 'churches:directory' as directory_url %}{% include "includes/empty_state.html" with icon="inbox" title="You haven't requested anything yet." text="Find a church and ask for a booking from its page." %}<p class="text-center pb-4 mb-0"><a href="{{ directory_url }}">Find a church</a>.</p></li>
       {% endfor %}
     </ul>
   </div>

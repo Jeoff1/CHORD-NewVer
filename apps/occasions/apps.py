@@ -7,7 +7,7 @@ class OccasionsConfig(AppConfig):
 
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.occasions"
-    verbose_name = "Occasions"
+    verbose_name = "Bookings"
 
     def ready(self):
         from apps.church import homepage
@@ -40,7 +40,7 @@ class OccasionsConfig(AppConfig):
         register(
             SettingsPage(
                 "teams_occasions",
-                "Occasion types",
+                "Booking types",
                 "occasions:types_list",
                 "occasions.view_occasiontype",
                 "occasions",

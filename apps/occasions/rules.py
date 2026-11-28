@@ -39,7 +39,7 @@ APPROVE = "occasions.approve_occasion"
 Status = OccasionRequest.Status
 
 OCCASION_AUDIT_FIELDS = {
-    "Occasion": "occasion_type",
+    "Booking type": "occasion_type",
     "Date and time": lambda occasion: format_moment(
         occasion.starts_at, occasion.church
     ),
@@ -53,7 +53,7 @@ OCCASION_AUDIT_FIELDS = {
     "Cancelled": "is_cancelled",
 }
 REQUEST_AUDIT_FIELDS = {
-    "Occasion": "occasion_type",
+    "Booking type": "occasion_type",
     "Date and time": lambda request: format_moment(request.starts_at, request.church),
     "For": "occasion_for",
     "Note": "note",
@@ -223,7 +223,7 @@ def calendar_source(start, end, church, user):
 def request_occasion(requester, occasion_type, starts_at, occasion_for, note=""):
     """Send an Occasion Request; it is Pending until someone decides."""
     if not occasion_type.is_active:
-        raise OccasionRefused("That occasion can't be requested.")
+        raise OccasionRefused("That booking type can't be requested.")
     if starts_at <= timezone.now():
         raise OccasionRefused("Choose a date and time that hasn't passed yet.")
     church = occasion_type.church

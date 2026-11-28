@@ -59,8 +59,8 @@ location picker (current location or a map pin) for the church address.
 `joy-ui-ux-v3`: built and checked, not committed yet** (the UI/UX owner
 reviews the running site first). Every signed-in page now has a green
 sidebar with the CHORD logo, the church's own panel and a menu limited to
-what the person may open (Management holds Services and Bookings, the
-on-screen names of the Occasions Module); the dashboard shows figures for
+what the person may open (Management holds Bookings, the on-screen name
+of the Occasions Module); the dashboard shows figures for
 the next 30 days, the lineup status, Action required, Upcoming and Quick
 actions ([[Design-System]], "The app sidebar and dashboard";
 [[Design-Decisions]], "Dashboard and sidebar redesign").

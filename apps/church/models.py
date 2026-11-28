@@ -135,7 +135,7 @@ class ChurchProfile(TimeStampedModel):
     accept_outside_requests = models.BooleanField(
         "Accept requests from people outside the church",
         default=True,
-        help_text="Anyone signed in may request an occasion type you offer "
+        help_text="Anyone signed in may request a booking type you offer "
         "publicly, from your homepage.",
     )
     # The Members and Teams Modules aren't separated per church yet, so only

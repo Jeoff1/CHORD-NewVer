@@ -153,7 +153,7 @@ EXEMPT = {
     "church:setup": "A step of the Current Church's own setup.",
     "churches:home": "A church's public homepage: public by design "
     "(apps/church/tests/test_public_pages.py).",
-    "public_requests:request": "Request this service from a public homepage: "
+    "public_requests:request": "Request booking from a public homepage: "
     "public by design (apps/church/tests/test_public_pages.py).",
     "members": "Members is locked to the church from before Phase 9B (§5).",
     None: "Media files (the media URL).",

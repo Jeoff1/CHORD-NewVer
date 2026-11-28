@@ -89,7 +89,7 @@ class StatusPillTests(SimpleTestCase):
             "confirmed": ("chord-pill--success", "Confirmed"),
             "none": ("chord-pill--neutral", "None yet"),
             "cancelled": ("chord-pill--danger", "Cancelled"),
-            "occasion": ("chord-pill--accent", "Occasion"),
+            "occasion": ("chord-pill--accent", "Booking"),
         }
         for status, (css, text) in expected.items():
             with self.subTest(status):

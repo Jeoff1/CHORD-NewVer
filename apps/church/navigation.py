@@ -5,10 +5,11 @@ is switched on (``is_enabled``) and the person holds the permission its
 page needs; a group or category with nothing left in it disappears. Labels
 come from the church (decision 0001).
 
-On screen the Occasions Module is called "Services" under Management, with
-"Bookings" beside it (the lead developer's naming, 27 Nov 2026); its code,
-routes and data keep the name Occasions. Detailed configuration stays in
-the Settings hub.
+On screen the Occasions Module is called "Bookings": one group under
+Management holds everything about special events (the owner, 29 Nov 2026,
+replacing the separate "Services" group of 27 Nov); its code, routes and
+data keep the name Occasions. Detailed configuration stays in the Settings
+hub.
 """
 
 from dataclasses import dataclass, field
@@ -20,13 +21,13 @@ from .modules import is_enabled
 # The Occasions Module's permissions (apps/occasions/rules.py), named here
 # because Church Setup never imports a Module.
 VIEW_BOOKINGS = "occasions.view_occasion"
-REQUEST_SERVICE = "occasions.request_occasion"
+REQUEST_BOOKING = "occasions.request_occasion"
 APPROVE_REQUESTS = "occasions.approve_occasion"
 
 # The sidebar's remembered state, written by sidebar.js and read here so the
 # page arrives drawn the way the person left it (no jump on load):
 # "icons" or "full", and which categories and groups are open, as
-# "planning:1.songs:0.management-services:0".
+# "planning:1.songs:0.management-bookings:0".
 MODE_COOKIE = "chord_sidebar"
 OPEN_COOKIE = "chord_sidebar_open"
 
@@ -141,43 +142,14 @@ def build(request, settings_menu=None):
 
     management = NavCategory("management", "Management", "inbox")
     if on["occasions"]:
+        # One Bookings group holds everything about special events (the
+        # owner, 29 Nov 2026; it replaced the separate Services group).
         # People who approve requests manage the incoming ones; asking their
-        # own church for a service has no use for them, so Request a Service
+        # own church for a booking has no use for them, so Request a Booking
         # and My Requests are only for people who request without approving
         # (UI/UX owner, 28 Nov 2026). Only the menu changes: the pages and
         # their permissions are as before.
         requests_only = not user.has_perm(APPROVE_REQUESTS)
-        services = NavGroup(
-            "services",
-            "Services",
-            _kept(
-                _link(
-                    user,
-                    APPROVE_REQUESTS,
-                    "Service Requests",
-                    "occasions:requests",
-                    exact=("occasions:requests", "occasions:decide"),
-                ),
-                _link(
-                    user,
-                    REQUEST_SERVICE,
-                    "Request a Service",
-                    "occasions:request",
-                    exact=("occasions:request",),
-                )
-                if requests_only
-                else None,
-                _link(
-                    user,
-                    REQUEST_SERVICE,
-                    "My Requests",
-                    "occasions:my_requests",
-                    exact=("occasions:my_requests", "occasions:withdraw"),
-                )
-                if requests_only
-                else None,
-            ),
-        )
         bookings = NavGroup(
             "bookings",
             "Bookings",
@@ -197,13 +169,38 @@ def build(request, settings_menu=None):
                 _link(
                     user,
                     "occasions.add_occasion",
-                    "Book a Service",
+                    "New Booking",
                     "occasions:create",
                     exact=("occasions:create",),
                 ),
+                _link(
+                    user,
+                    APPROVE_REQUESTS,
+                    "Booking Requests",
+                    "occasions:requests",
+                    exact=("occasions:requests", "occasions:decide"),
+                ),
+                _link(
+                    user,
+                    REQUEST_BOOKING,
+                    "Request a Booking",
+                    "occasions:request",
+                    exact=("occasions:request",),
+                )
+                if requests_only
+                else None,
+                _link(
+                    user,
+                    REQUEST_BOOKING,
+                    "My Requests",
+                    "occasions:my_requests",
+                    exact=("occasions:my_requests", "occasions:withdraw"),
+                )
+                if requests_only
+                else None,
             ),
         )
-        management.groups = [group for group in (services, bookings) if group.links]
+        management.groups = [bookings] if bookings.links else []
 
     planning = NavCategory("planning", "Planning", "calendar")
     songs = NavCategory("songs", "Songs", "music-note")

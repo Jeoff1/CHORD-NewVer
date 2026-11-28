@@ -2,6 +2,26 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-11-29: Bookings: one word for special events (branch `booking-wording`)
+
+- **Why:** the owner: "Services" beside "Worship Services" and "Bookings"
+  confused people ([[Design-Decisions]], "Bookings: one word for special
+  events").
+- **What changed:** the sidebar's Services group is gone; Management >
+  Bookings holds All Bookings, New Booking, Booking Requests, Request a
+  Booking and My Requests (`apps/church/navigation.py`). Screens, the
+  dashboard, Settings, the public pages and the Permission matrix say
+  booking, booking type and booking request; the church page keeps its
+  "Available services" heading. The Settings hub's Worship group is
+  "Worship services". Migrations `occasions.0006` and `church.0006` change
+  only labels and help texts and rename the stored permission names (no
+  table changes; reversible). Code, routes and data keep the name
+  Occasions. Glossary, [[Occasions]], [[Church-Setup]], `workflow-spec.md`
+  and [[00-Home]] updated.
+- **Checks:** `scripts/check.ps1` (full): lint, format, Django checks,
+  migrations, 1532 tests passed (new `test_booking_wording.py`), 97%
+  coverage.
+
 ## 2026-11-28: UI/UX Phases 2–11 merged into master
 
 - **Why:** the owner approved merging the UI/UX branch `joy-ui-ux-v3`

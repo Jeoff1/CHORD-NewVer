@@ -4,8 +4,8 @@
 {% block title %}{{ record }}{% endblock %}
 
 {% block content %}
-  {# Deciding a service request (UI/UX Phase 4): the record header, the request, then Approve and Decline. #}
-  {% url 'occasions:requests' as back_url %}{% include "includes/back_link.html" with url=back_url label="Service requests" %}
+  {# Deciding a booking request (UI/UX Phase 4): the record header, the request, then Approve and Decline. #}
+  {% url 'occasions:requests' as back_url %}{% include "includes/back_link.html" with url=back_url label="Booking requests" %}
   <div class="chord-record">
     <span class="chord-date chord-date--gold" aria-hidden="true"><span class="chord-date__month">{{ record.starts_at|date:"M" }}</span><span class="chord-date__day">{{ record.starts_at|date:"j" }}</span></span>
     <div class="chord-record__main">
@@ -41,7 +41,7 @@
         <section class="card shadow-sm mb-3" aria-labelledby="approve-title">
           <div class="card-header-plain"><h2 id="approve-title">Approve</h2></div>
           <div class="card-body">
-            <p class="small text-body-secondary">Approving books the occasion. You may change the date and time first; a time that overlaps another booking is refused.</p>
+            <p class="small text-body-secondary">Approving books it on the calendar. You may change the date and time first; a time that overlaps another booking is refused.</p>
             <form method="post" novalidate>
               {% csrf_token %}
               <input type="hidden" name="action" value="approve">

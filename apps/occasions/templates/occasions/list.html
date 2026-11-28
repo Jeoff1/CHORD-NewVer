@@ -5,8 +5,8 @@
 
 {% block content %}
   {% load ui %}
-  {% page_header "Bookings" subtitle="Weddings, baptisms, funerals and other special services. They share the calendar with worship services: the same time can't be booked twice." %}
-    {% if perms.occasions.add_occasion %}<a href="{% url 'occasions:create' %}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}Book a service</a>{% endif %}
+  {% page_header "Bookings" subtitle="Weddings, baptisms, funerals and other special events. They share the calendar with worship services: the same time can't be booked twice." %}
+    {% if perms.occasions.add_occasion %}<a href="{% url 'occasions:create' %}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}New booking</a>{% endif %}
   {% endpage_header %}
   {# The Module's tabs are gone: the sidebar holds these pages (UI/UX owner, 28 Nov 2026). UI/UX Phase 4: a segmented filter and a list of booking rows. #}
 
@@ -18,7 +18,7 @@
     </ul>
   </nav>
 
-  {% include "includes/list_toolbar.html" with placeholder="Search by name, occasion or venue" %}
+  {% include "includes/list_toolbar.html" with placeholder="Search by name, type or venue" %}
 
   <div class="card shadow-sm">
     <ul class="chord-rows">
@@ -37,10 +37,10 @@
         </li>
       {% empty %}
         <li>
-          {% if q %}{% include "includes/empty_state.html" with icon="search" title="Nothing matches your search" text="Try another name, occasion or venue." %}
-          {% elif when == "past" %}{% include "includes/empty_state.html" with icon="calendar" title="No past occasions yet" %}
-          {% elif perms.occasions.add_occasion %}{% url 'occasions:create' as create_url %}{% include "includes/empty_state.html" with icon="calendar" title="No occasions are booked" text="Book a wedding, baptism, funeral or another special service; it takes its time on the calendar." action_url=create_url action_label="Book a service" %}
-          {% else %}{% include "includes/empty_state.html" with icon="calendar" title="No occasions are booked" %}{% endif %}
+          {% if q %}{% include "includes/empty_state.html" with icon="search" title="Nothing matches your search" text="Try another name, type or venue." %}
+          {% elif when == "past" %}{% include "includes/empty_state.html" with icon="calendar" title="No past bookings yet" %}
+          {% elif perms.occasions.add_occasion %}{% url 'occasions:create' as create_url %}{% include "includes/empty_state.html" with icon="calendar" title="Nothing is booked yet" text="Book a wedding, baptism, funeral or another special event; it takes its time on the calendar." action_url=create_url action_label="New booking" %}
+          {% else %}{% include "includes/empty_state.html" with icon="calendar" title="Nothing is booked yet" %}{% endif %}
         </li>
       {% endfor %}
     </ul>

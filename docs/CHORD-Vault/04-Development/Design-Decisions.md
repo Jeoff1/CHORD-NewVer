@@ -797,18 +797,20 @@ with the lead developer's menu layout. Built on branch `joy-ui-ux-v3`.
   the current page. It shrinks to icons from 768 px (the choice is kept in
   the browser; a tablet starts with icons) and is an offcanvas panel on
   phones. Public pages, sign-in and registration keep their own layouts.
-- **The menu:** Dashboard; Management (Services: Service Requests, Request
-  a Service, My Requests; Bookings: All Bookings, Book a Service); Planning
+- **The menu:** Dashboard; Management (Bookings: All Bookings, New
+  Booking, Booking Requests, Request a Booking, My Requests; see "Bookings:
+  one word for special events", 29 Nov 2026); Planning
   (worship services, Calendar, My Schedule, Team Roster, Reports); Songs
   (Song Pool, Find Songs); Members (the church's word: directory,
   Households, Users, Roles and Permissions, Audit Log); Announcements; Settings;
   Sign Out. A link shows only when its Module is switched on and the
   person may open its page; an empty group or category disappears.
-  Configuration (Occasion Types, the worship check) stays in Settings.
-- **"Services" and "Bookings" are on-screen names** for the Occasions
-  Module (the lead developer's naming). Its code, routes, models and data
-  keep the name Occasions; the dashboard's reminder reads "service
-  requests" (`apps/occasions/dashboard.py`, the owner's approval).
+  Configuration (Booking types, the worship check) stays in Settings.
+- **"Bookings" is the on-screen name** for the Occasions Module (the
+  owner, 29 Nov 2026, replacing the lead developer's "Services" and
+  "Bookings"). Its code, routes, models and data keep the name Occasions;
+  the dashboard's reminder reads "booking requests"
+  (`apps/occasions/dashboard.py`).
 - **The church panel** shows the church's own logo (its initials without
   one) and name, and below it "Church Administration" for its
   administrators, the person's role titles for others, or nothing.
@@ -1053,14 +1055,44 @@ Wedding (no account made).
 
 #### Request links only for people who request (UI/UX owner, 28 Nov 2026)
 
-The sidebar leaves out Request a Service and My Requests for anyone who may
-approve service requests (`occasions.approve_occasion`: every
+The sidebar leaves out Request a Booking and My Requests for anyone who may
+approve booking requests (`occasions.approve_occasion`: every
 administrator, and any role the church gives that power, such as the
 pastoral staff by default). They manage the incoming requests and book
 directly. People who may request without approving keep both links. A
 permission, not a role name (`AGENTS.md`); the pages, routes and
 permissions are unchanged, so the pages still open by their address. Test:
 `test_app_shell.py`, `test_people_who_approve_requests_do_not_get_the_request_links`.
+
+#### Bookings: one word for special events (the owner, 29 Nov 2026)
+
+"Services" beside "Worship Services" and "Bookings" confused people. On
+screen, everything about a special event (a wedding, a baptism, a funeral
+and the like) now says **booking**, and "service" means only a worship
+service. This replaces the lead developer's "Services" and "Bookings"
+naming of 27 Nov.
+
+- **One sidebar group:** Management > Bookings: All Bookings, New Booking,
+  Booking Requests (for people who approve), and Request a Booking and My
+  Requests (for people who may request without approving). The Services
+  group is gone. My Requests keeps its name: the page lists every request
+  with its status, not only pending ones.
+- **The words:** a booking request (was "service request"), a booking type
+  (was "occasion type"; Settings > Teams and bookings > Booking types), a
+  special event (was "special service"), New booking (was "Book a
+  service"). The Module is called Bookings in Settings and in the
+  Permission matrix, whose permission names say "booking".
+- **The exception:** the church page's **Available services** heading
+  stays; the rest of the public pages say booking ("Request booking",
+  "takes booking requests").
+- **Worship services in Settings:** the Settings hub's Worship group for
+  service templates, seasons and the Bible is called "Worship services"
+  (was "Services").
+- **Labels only:** the code, routes, models and data keep the name
+  Occasions. Migrations `occasions.0006` and `church.0006` change only
+  labels and help texts (no table changes) and rename the stored
+  permission names; reversible. Tests: `test_app_shell.py`,
+  `test_settings_hub.py`, `test_booking_wording.py` and the screens' tests.
 
 #### Signed-in website access and the Church CMS (UI/UX owner, 28 Nov 2026)
 

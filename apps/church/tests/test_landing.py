@@ -44,14 +44,14 @@ class LandingPageTests(TestCase):
         complete_setup(disabled_modules=["teams", "occasions", "announcements"])
         response = self.client.get(HOME)
         self.assertContains(response, "Team roster")
-        self.assertContains(response, "Calendar and occasions")
+        self.assertContains(response, "Calendar and bookings")
         self.assertContains(response, "Chord sheets in any key")
 
     def test_switched_on_modules_are_offered(self):
         complete_setup()
         response = self.client.get(HOME)
         self.assertContains(response, "Team roster")
-        self.assertContains(response, "Calendar and occasions")
+        self.assertContains(response, "Calendar and bookings")
         self.assertContains(response, "<h3>Announcements</h3>", html=False)
 
 

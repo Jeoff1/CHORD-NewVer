@@ -106,8 +106,12 @@ class ShellTests(TestCase):
         request_one = f'href="{reverse("occasions:request")}"'
         page = self.page(make_user(roles=["pastoral_staff"]))
         self.assertContains(page, requests)
-        self.assertContains(page, ">Services<", html=False)
+        # One Bookings group holds every special-event link; the separate
+        # Services group is gone (the owner, 29 Nov 2026).
         self.assertContains(page, ">Bookings<", html=False)
+        self.assertNotContains(page, ">Services<", html=False)
+        self.assertContains(page, ">Booking Requests<", html=False)
+        self.assertContains(page, ">New Booking<", html=False)
         page = self.page(make_user(roles=["church_member"]))
         self.assertNotContains(page, requests)
         self.assertContains(page, request_one)
@@ -115,7 +119,7 @@ class ShellTests(TestCase):
 
     def test_people_who_approve_requests_do_not_get_the_request_links(self):
         # Administrators manage incoming requests (UI/UX owner, 28 Nov 2026):
-        # the menu leaves out Request a Service and My Requests for anyone
+        # the menu leaves out Request a Booking and My Requests for anyone
         # who may approve, while the pages themselves stay open to them.
         request_one = f'href="{reverse("occasions:request")}"'
         mine = f'href="{reverse("occasions:my_requests")}"'
@@ -263,12 +267,14 @@ class SidebarStateTests(TestCase):
         self.client.force_login(make_user(roles=["administrator"]))
 
     def test_categories_and_groups_open_as_left(self):
-        self.client.cookies["chord_sidebar_open"] = "songs:1.management-services:0"
+        self.client.cookies["chord_sidebar_open"] = "songs:1.management-bookings:0"
         page = self.client.get(HOME)
         self.assertContains(page, 'class="collapse show" id="chord-sb-songs"')
         self.assertContains(page, 'class="collapse" id="chord-sb-planning"')
-        self.assertContains(page, 'class="collapse" id="chord-sb-management-services"')
+        self.assertContains(page, 'class="collapse" id="chord-sb-management-bookings"')
         # A group nobody closed starts open.
+        self.client.cookies["chord_sidebar_open"] = "songs:1"
+        page = self.client.get(HOME)
         self.assertContains(
             page, 'class="collapse show" id="chord-sb-management-bookings"'
         )
@@ -335,7 +341,7 @@ class DashboardFigureTests(TestCase):
             overview, r"(?s)Confirmed lineups</span>.*?__value\">1<small> of 2</small>"
         )
         self.assertRegex(
-            overview, r"(?s)Pending service requests</span>.*?__value\">1<"
+            overview, r"(?s)Pending booking requests</span>.*?__value\">1<"
         )
         self.assertRegex(overview, r"(?s)Songs in song pool</span>.*?__value\">1<")
         self.assertIn("Next 30 days · ", overview)
@@ -344,7 +350,7 @@ class DashboardFigureTests(TestCase):
 
     def test_figures_follow_permissions(self):
         page = self.page(make_user(roles=["team_member"]))
-        self.assertNotContains(page, "Pending service requests")
+        self.assertNotContains(page, "Pending booking requests")
         page = self.page(make_user())
         self.assertNotContains(page, 'aria-label="Overview"')
 
@@ -359,7 +365,7 @@ class DashboardFigureTests(TestCase):
         page = self.page(self.admin)
         # The Member Directory is retired, so no member count.
         self.assertNotContains(page, "active members")
-        self.assertContains(page, "<b>1</b> booked services")
+        self.assertContains(page, "<b>1</b> bookings")
         self.assertContains(page, "<b>1</b> upcoming assignment for you")
 
     def test_lineup_status_for_planners(self):

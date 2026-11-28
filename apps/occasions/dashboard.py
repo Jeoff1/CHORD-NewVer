@@ -1,9 +1,9 @@
 """What Occasions adds to the dashboard (Phase 9A, A7, part 3): waiting
 requests for people who approve them, and the coming occasions for people
 who may see them (decision 0013: everyone else sees none here); and the
-pending requests and booked services among the overview figures. On screen
-the Module is called Services: requests are "service requests" and
-occasions "booked services"; its code keeps the name Occasions."""
+pending requests and bookings among the overview figures. On screen the
+Module is called Bookings: requests are "booking requests" and occasions
+"bookings"; its code keeps the name Occasions (29 Nov 2026)."""
 
 from django.urls import reverse
 from django.utils import timezone
@@ -40,7 +40,7 @@ def attention(request):
     kinds = sorted({record.occasion_type.name.lower() for record in pending})
     return [
         Attention(
-            text=f"{count} service request{'s are' if count != 1 else ' is'} waiting",
+            text=f"{count} booking request{'s are' if count != 1 else ' is'} waiting",
             detail=", ".join(kinds).capitalize(),
             url=reverse("occasions:requests"),
             button="Open requests",
@@ -84,7 +84,7 @@ def stats(request):
     if user.has_perm(rules.APPROVE):
         found.append(
             Stat(
-                label="Pending service requests",
+                label="Pending booking requests",
                 value=OccasionRequest.objects.for_church(request.church)
                 .filter(status=OccasionRequest.Status.PENDING)
                 .count(),
@@ -98,7 +98,7 @@ def stats(request):
         start, end = stat_window()
         found.append(
             Stat(
-                label="booked services",
+                label="bookings",
                 value=Occasion.objects.for_church(request.church)
                 .filter(is_cancelled=False, starts_at__gte=start, starts_at__lt=end)
                 .count(),

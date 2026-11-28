@@ -4,8 +4,8 @@
 
 {% block content %}
   {% load ui %}
-  {% page_header "My requests" subtitle="Special services you asked for, such as a wedding, a baptism or a funeral. You get a notification when one is approved or declined." %}
-    {% if can_request %}<a href="{% url 'occasions:request' %}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}Request a service</a>{% endif %}
+  {% page_header "My requests" subtitle="Bookings you asked for, such as a wedding, a baptism or a funeral. You get a notification when one is approved or declined." %}
+    {% if can_request %}<a href="{% url 'occasions:request' %}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}Request a booking</a>{% endif %}
   {% endpage_header %}
   {# The Module's tabs are gone: the sidebar holds these pages (UI/UX owner, 28 Nov 2026). UI/UX Phase 4: request rows with status pills. #}
 
@@ -30,7 +30,7 @@
           </div>
         </li>
       {% empty %}
-        <li>{% if can_request %}{% url 'occasions:request' as request_url %}{% include "includes/empty_state.html" with icon="inbox" title="You haven't requested an occasion yet." text="Ask your church for a wedding, baptism, funeral or another special service." action_url=request_url action_label="Request a service" %}{% else %}{% include "includes/empty_state.html" with icon="inbox" title="The church hasn't set up any occasions yet." %}{% endif %}</li>
+        <li>{% if can_request %}{% url 'occasions:request' as request_url %}{% include "includes/empty_state.html" with icon="inbox" title="You haven't requested a booking yet." text="Ask your church for a wedding, baptism, funeral or another special event." action_url=request_url action_label="Request a service" %}{% else %}{% include "includes/empty_state.html" with icon="inbox" title="The church hasn't set up any occasions yet." %}{% endif %}</li>
       {% endfor %}
     </ul>
   </div>
