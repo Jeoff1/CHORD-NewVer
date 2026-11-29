@@ -2,10 +2,11 @@
  * who manage the church (church/homepage.html):
  * - the camera menus on the cover and logo: choosing a picture shows it at once and uploads it (the
  *   page shows "Uploading…" while the real request runs); Remove posts straight away;
- * - the editor modal (church/includes/profile_editor.html): live preview of the name, logo and cover,
- *   "Remove" for each picture, a prompt before closing with unsaved changes, and the Save button's
- *   spinner while the form is sent; it reopens on its own when saving failed;
- * - View as visitor, which hides every editing tool until Exit preview;
+ * - the editor modal (church/includes/profile_editor.html): a prompt before closing with unsaved
+ *   changes, and the Save button's spinner while the form is sent; it reopens on its own when saving
+ *   failed (the cover and logo are changed on the page, not in the modal: 29 Nov 2026);
+ * - the ••• menu (Edit Profile, View as Visitor); View as Visitor hides every editing tool until Exit
+ *   preview (a floating pill);
  * - toasts for a picture that can't be used (profile.js times the page's own messages).
  * Nothing here decides what is saved: church:profile_edit checks everything on the server. */
 (function () {
@@ -83,53 +84,9 @@
     var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
     var dirty = false, sending = false, discarding = false;
     var discard = form.querySelector("[data-discard]");
-    var imageError = form.querySelector("[data-image-error]");
 
-    form.addEventListener("input", function (event) {
-      dirty = true;
-      if (event.target.name === "details-name") {
-        form.querySelector("[data-prev-name]").textContent = event.target.value || " ";
-        var initials = form.querySelector(".pf-prev__initials");
-        if (initials) initials.textContent = (event.target.value || "?").charAt(0).toUpperCase();
-      }
-    });
+    form.addEventListener("input", function () { dirty = true; });
     form.addEventListener("change", function () { dirty = true; });
-
-    form.querySelectorAll("[data-preview]").forEach(function (input) {
-      input.addEventListener("change", function () {
-        var kind = input.getAttribute("data-preview"), file = input.files[0];
-        if (!file) return;
-        var error = problem(file, kind);
-        imageError.hidden = !error; imageError.textContent = error;
-        if (error) { input.value = ""; return; }
-        var url = URL.createObjectURL(file);
-        var holder = form.querySelector(kind === "banner" ? "[data-prev-cover]" : "[data-prev-logo]");
-        var img = holder.querySelector("img");
-        if (!img) {
-          img = document.createElement("img"); img.alt = "";
-          var initials = holder.querySelector(".pf-prev__initials"); if (initials) initials.remove();
-          holder.prepend(img);
-        }
-        img.src = url; img.classList.remove("pf-fade-in"); void img.offsetWidth; img.classList.add("pf-fade-in");
-        form.querySelector('[data-clear="' + kind + '"]').checked = false;
-        var remove = form.querySelector('[data-remove="' + kind + '"]'); if (remove) remove.hidden = false;
-      });
-    });
-    form.querySelectorAll("[data-remove]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        var kind = button.getAttribute("data-remove");
-        var holder = form.querySelector(kind === "banner" ? "[data-prev-cover]" : "[data-prev-logo]");
-        var img = holder.querySelector("img"); if (img) img.remove();
-        if (kind === "logo") {
-          var span = document.createElement("span"); span.className = "pf-prev__initials";
-          span.textContent = (form.querySelector('[name="details-name"]').value || "?").charAt(0).toUpperCase();
-          holder.prepend(span);
-        }
-        form.querySelector('[data-preview="' + kind + '"]').value = "";
-        form.querySelector('[data-clear="' + kind + '"]').checked = true;
-        button.hidden = true; dirty = true;
-      });
-    });
 
     modalEl.addEventListener("hide.bs.modal", function (event) {
       if (dirty && !sending && !discarding) {
@@ -162,6 +119,14 @@
     var start = document.querySelector("[data-visitor-preview]");
     var bar = document.querySelector("[data-preview-bar]");
     if (!start || !bar) return;
+    // The ••• menu closes once an item is chosen (UI/UX owner, 29 Nov 2026).
+    document.querySelectorAll("[data-more-menu] [role='menuitem']").forEach(function (item) {
+      item.addEventListener("click", function () {
+        var box = item.closest("[data-more-menu]");
+        box.querySelector('[role="menu"]').hidden = true;
+        box.querySelector("[data-pic-toggle]").setAttribute("aria-expanded", "false");
+      });
+    });
     start.addEventListener("click", function () {
       document.body.classList.add("pf-previewing");
       bar.hidden = false;
@@ -170,7 +135,8 @@
     bar.querySelector("[data-visitor-exit]").addEventListener("click", function () {
       document.body.classList.remove("pf-previewing");
       bar.hidden = true;
-      start.focus();
+      var toggle = document.querySelector("[data-more-menu] [data-pic-toggle]");
+      (toggle || start).focus();
     });
   }
 

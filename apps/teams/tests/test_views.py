@@ -424,7 +424,12 @@ class RosterAndPartsTests(TeamsViewTestCase):
         self.client.force_login(self.leader)
         page = self.client.get(MY_SCHEDULE)
         self.assertContains(page, f'href="{ROSTER}"')
-        self.assertNotContains(page, f'href="{PARTS}"')
+        # Team parts are a settings page: in the Settings modal, not the sidebar.
+        content = page.content.decode()
+        sidebar = content[
+            content.index('id="chord-sidebar"') : content.index("</aside>")
+        ]
+        self.assertNotIn(f'href="{PARTS}"', sidebar)
 
 
 class DefaultRoleTests(TestCase):

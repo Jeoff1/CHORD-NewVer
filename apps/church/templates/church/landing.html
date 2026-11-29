@@ -42,7 +42,7 @@
 
   <nav class="lp-nav" aria-label="Main" id="top">
     <div class="lp-wrap lp-nav__row">
-      <a class="lp-brand chord-home-tip" href="{% homepage_url %}" aria-label="CHORD, go to the homepage" data-home-tip="Go to Homepage"><span class="lp-logo-plate">{% include "church/includes/landing_logo.html" with variant="gold" %}</span></a>
+      {% include "includes/chord_logo.html" with class="lp-brand" plate=True %}
       <ul class="lp-nav__links">
         <li><a href="#how-it-works">How it works</a></li>
         <li><a href="#features">Features</a></li>
@@ -324,7 +324,7 @@ Was blind, but now I see</pre>
   <footer class="lp-footer">
     <div class="lp-wrap lp-footer__grid">
       <div class="lp-footer__about">
-        <a class="lp-brand" href="#top" aria-label="CHORD, back to top"><span class="lp-logo-plate">{% include "church/includes/landing_logo.html" with variant="gold" %}</span></a>
+        {% include "includes/chord_logo.html" with class="lp-brand" plate=True to_top=True %}
         <p>Worship planning for any church: from a {{ labels.worship_service|lower }}'s theme to a confirmed song {{ labels.lineup|lower }}, with chord sheets, keys and playback for the whole team.</p>
       </div>
       <div>

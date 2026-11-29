@@ -44,6 +44,8 @@
   }
 
   function setUp(root) {
+    if (root.hasAttribute("data-loc-ready")) return;
+    root.setAttribute("data-loc-ready", "");
     var target = document.getElementById(root.getAttribute("data-target"));
     if (!target || !window.L || !window.fetch) return;
     var mapBox = root.querySelector("[data-loc-map]");
@@ -166,7 +168,10 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function start() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-location-picker]"), setUp);
-  });
+  }
+  // Also when the Settings modal shows a page holding a picker (UI/UX owner, 29 Nov 2026).
+  document.addEventListener("chord:content", start);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

@@ -23,6 +23,12 @@ page in place (cover, logo, Edit profile modal, View as visitor)
 Church CMS"). Opening a private church's page for its managers awaits the
 lead developer's approval ([[Design-Decisions]], "Remaining UI/UX tasks").
 
+**UI/UX refinements (29 Nov 2026), branch `joy-ui-ux-v3`:** Settings as
+a modal over the current page, kept navigation state, one CHORD logo
+component everywhere, and a simpler church page for its managers (•••
+menu, Private pill, Edit Profile with only the church's information)
+([[Design-System]], "The Settings modal" and "The CHORD logo").
+
 **UI/UX plan:** [[UI-UX-Master-Plan]] (phases 1 to 11, rules, backend
 restrictions, workflow) and [[Animation-Plan]], both holding the UI/UX
 owner's full written handoff (28 Nov 2026). Phases 3 to 11 are built from

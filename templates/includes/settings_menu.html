@@ -12,4 +12,15 @@
     </div>
   {% endfor %}
 </nav>
-<script>(function () { var menu = document.querySelector(".chord-settings-menu"); var current = menu && menu.querySelector('[aria-current="page"]'); if (current && menu.scrollHeight > menu.clientHeight) { menu.scrollTop = current.offsetTop - menu.clientHeight / 2; } })();</script>
+<script>(function () {
+  /* The menu keeps where it was scrolled, across pages and reloads (sessionStorage), before it is drawn;
+     the first time, the current page is brought into view. UI/UX owner, 29 Nov 2026. */
+  var menu = document.querySelector(".chord-settings-menu"); if (!menu) return;
+  var current = menu.querySelector('[aria-current="page"]'), saved = null;
+  try { saved = sessionStorage.getItem("chord-settings-scroll"); } catch (e) {}
+  if (saved !== null) menu.scrollTop = +saved;
+  if (current) { var a = current.getBoundingClientRect(), b = menu.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) menu.scrollTop += a.top - b.top - b.height / 3; }
+  var timer = null;
+  menu.addEventListener("scroll", function () { window.clearTimeout(timer); timer = window.setTimeout(function () { try { sessionStorage.setItem("chord-settings-scroll", String(menu.scrollTop)); } catch (e) {} }, 80); }, { passive: true });
+  window.addEventListener("pagehide", function () { try { sessionStorage.setItem("chord-settings-scroll", String(menu.scrollTop)); } catch (e) {} });
+})();</script>

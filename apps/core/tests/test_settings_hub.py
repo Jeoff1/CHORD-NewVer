@@ -154,7 +154,8 @@ class HubPageTests(TestCase):
         self.assertNotIn("<details", content)
         self.assertIn('class="chord-settings-menu__title"', content)
         self.assertIn('id="settings-category-worship">Worship</p>', content)
-        self.assertIn(f'href="{reverse("home")}" class="chord-back-link"', content)
+        # No Dashboard button above Settings: the sidebar has it (29 Nov 2026).
+        self.assertNotIn(f'href="{reverse("home")}" class="chord-back-link"', content)
         self.assertIn('<h1 class="h3 mb-3">Settings</h1>', content)
         self.assertIn('<h2 class="h3 mb-0">Service templates</h2>', content)
 

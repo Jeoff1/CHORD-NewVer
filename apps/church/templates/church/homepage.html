@@ -9,8 +9,8 @@
     profile"; Facebook-style header and Church CMS, 28 Nov 2026): only what it chose to publish, the
     same for visitors, signed-in people and its own members, with no sign-in needed to view it. The
     people who manage the church (its Current Church and the permission church.change_churchprofile)
-    also get the editing tools: the camera buttons on the cover and logo, Edit profile, and View as
-    visitor. Saving goes to church:profile_edit, which checks the permission again.
+    also get the editing tools: the camera buttons on the cover and logo, and the ••• menu with Edit Profile and View as
+    Visitor. Saving goes to church:profile_edit, which checks the permission again.
   {% endcomment %}
   <script>(function () { var choice = "{{ user.theme|default:'device'|escapejs }}"; var dark = window.matchMedia("(prefers-color-scheme: dark)"); function apply() { document.documentElement.setAttribute("data-bs-theme", choice === "light" || choice === "dark" ? choice : (dark.matches ? "dark" : "light")); } apply(); dark.addEventListener("change", apply); window.chordSetTheme = function (next) { choice = next; apply(); }; })();</script>
   <title>{{ public_church.name }} · CHORD</title>
@@ -31,7 +31,7 @@
 
   <nav class="lp-nav" aria-label="Main">
     <div class="lp-wrap pf-nav__row">
-      <a class="lp-brand chord-home-tip" href="{% homepage_url %}" aria-label="CHORD, go to the homepage" data-home-tip="Go to Homepage"><span class="lp-logo-plate">{% include "church/includes/landing_logo.html" with variant="gold" %}</span></a>
+      {% include "includes/chord_logo.html" with class="lp-brand" plate=True %}
       {% if user.is_authenticated %}{% include "includes/public_account.html" %}{% endif %}
     </div>
   </nav>
@@ -51,13 +51,10 @@
 
   <main class="lp-wrap" id="pf-main">
     {% if can_edit %}
-      <div class="pf-adminbar pf-edit" role="region" aria-label="Editing">
-        <span class="pf-adminbar__text">{% include "includes/icons/pencil.html" with size=18 %}{% if public_church.show_in_directory %}You manage this page. Visitors don't see the editing tools.{% else %}Only your church's managers can see this page: it isn't public yet.{% endif %}</span>
-        <button type="button" class="pf-btn pf-btn--ghost pf-btn--sm" data-visitor-preview>{% include "includes/icons/eye.html" with size=16 %}View as visitor</button>
-      </div>
-      <div class="pf-adminbar pf-adminbar--preview" role="region" aria-label="Preview" hidden data-preview-bar>
-        <span class="pf-adminbar__text">{% include "includes/icons/eye.html" with size=18 %}Previewing as a visitor</span>
-        <button type="button" class="pf-btn pf-btn--ghost pf-btn--sm" data-visitor-exit>Exit preview</button>
+      {# Previewing as a visitor (from the ••• menu): a floating pill with Exit preview; nothing else to say while editing (UI/UX owner, 29 Nov 2026). #}
+      <div class="pf-preview-pill" role="region" aria-label="Preview" hidden data-preview-bar>
+        <span class="pf-preview-pill__text">{% include "includes/icons/eye.html" with size=18 %}Previewing as a visitor</span>
+        <button type="button" class="pf-preview-pill__exit" data-visitor-exit>Exit preview</button>
       </div>
     {% endif %}
 
@@ -121,12 +118,19 @@
     {% comment %}The name beside the logo, Facebook-style (28 Nov 2026).{% endcomment %}
     <div class="pf-head">
       <div class="pf-head__text">
-        <p class="lp-eyebrow">Church</p>
+        <p class="lp-eyebrow">Church{% if can_edit and not public_church.show_in_directory %} <span class="pf-private pf-edit" tabindex="0" data-tip="Only your church's managers can see this page: it isn't public yet.">{% include "includes/icons/lock.html" with size=12 %}Private<span class="visually-hidden">: only your church's managers can see this page: it isn't public yet.</span></span>{% endif %}</p>
         <h1 class="pf-name" id="pf-name">{{ public_church.name }}</h1>
       </div>
       {% if can_edit %}
+        {# The managers' menu (UI/UX owner, 29 Nov 2026): Edit Profile and View as Visitor behind •••. #}
         <div class="pf-head__actions pf-edit">
-          <button type="button" class="pf-btn pf-btn--primary" data-bs-toggle="modal" data-bs-target="#pf-editor">{% include "includes/icons/pencil.html" with size=17 %}Edit profile</button>
+          <div class="pf-pic-menu pf-more" data-pic-menu data-more-menu>
+            <button type="button" class="pf-more__btn" aria-haspopup="menu" aria-expanded="false" aria-label="Page options" title="Page options" data-pic-toggle>{% include "includes/icons/dots.html" with size=20 %}</button>
+            <div class="pf-pic-menu__list" role="menu" aria-label="Page options" hidden>
+              <button type="button" class="pf-pic-menu__item" role="menuitem" data-bs-toggle="modal" data-bs-target="#pf-editor">Edit Profile</button>
+              <button type="button" class="pf-pic-menu__item" role="menuitem" data-visitor-preview>View as Visitor</button>
+            </div>
+          </div>
         </div>
       {% endif %}
     </div>

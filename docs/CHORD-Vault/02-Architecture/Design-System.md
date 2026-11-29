@@ -244,15 +244,20 @@ Designed as an interactive mockup and approved by the UI/UX owner on
 - **Icons added:** `map-pin`, `phone`, `mail` and `globe` (the contact
   rows), solid like the rest; on 28 Nov 2026 `camera`, `pencil`, `upload`
   and `arrow-up-right`.
-- **Editing tools (Church CMS, 28 Nov 2026),** only for the people who
-  manage the church: a pale admin bar ("You manage this page", View as
-  visitor); a camera button on the cover and a camera badge on the logo,
-  each opening a small menu (Upload, Remove) and showing the required size;
-  a picture shows at once with an "Uploading…" overlay while it is sent;
-  the **Edit profile** modal (`.pf-modal`): a preview card (cover, logo,
-  name, live while typing), then fieldsets Church information, Contact and
-  Public page, with Cancel and a Save button that spins while saving, and
-  an inline "Discard your changes?" prompt. Messages appear as toasts at
+- **Editing tools (Church CMS, 28 Nov 2026; refined 29 Nov 2026),** only
+  for the people who manage the church: a camera button on the cover and a
+  camera badge on the logo, each opening a small menu (Upload, Remove) and
+  showing the required size; a picture shows at once with an "Uploading…"
+  overlay while it is sent; a 44 px **•••** button on the right of the name
+  row (`.pf-more`) opening a menu with Edit Profile and View as Visitor
+  (no banner above the cover any more); a **Private** pill with a lock
+  (`.pf-private`, the explanation as a tooltip) on a church that isn't
+  public; View as Visitor shows a floating green pill with a gold Exit
+  preview (`.pf-preview-pill`); the **Edit Profile** modal (`.pf-modal`):
+  fieldsets Church information, Contact and Public page only (no picture
+  preview), with Cancel and a Save button that spins while saving, and an
+  inline "Discard your changes?" prompt. Edit Profile buttons carry no
+  pencil icon anywhere. Messages appear as toasts at
   the top (`.pf-toast`, a timer bar, gone after 5 s or on dismiss). Motion
   follows the Animation Plan (150–250 ms) and stops under
   `prefers-reduced-motion`.
@@ -273,6 +278,63 @@ Designed as an interactive mockup and approved by the UI/UX owner on
 - **The CHORD logo goes home** on every page that shows it: `/welcome/`
   signed in, `/` for a guest (`{% homepage_url %}`), with a "Go to
   Homepage" tooltip (`.chord-home-tip` in `chord.css`).
+
+## The CHORD logo (29 Nov 2026)
+
+One component, `templates/includes/chord_logo.html`, for every page that
+shows the official logo: the app sidebar (and its phone panel), the landing
+page's nav and footer, the directory, public church pages, sign-in, church
+registration, and the plain top bar used signed out or without a church
+(notices, password reset, errors), which showed the church's name before.
+Arguments: `variant` (`gold` on green, `light` on light grounds, `auto`:
+the original in light mode, the gold copy in dark mode), `class` (the
+place's own width: `lp-brand`, `au-logo`, `au-rg__logo`, `chord-sb__logo`,
+`chord-logo--bar`), `plate`, `sidebar` (its own tooltip) and `to_top` (the
+landing footer, which scrolls back to the top). Styles in `chord.css`
+(`.chord-logo`): never stretched or cropped, one hover (opacity .88).
+Church logos never use it. Tests:
+`apps/core/tests/test_navigation_branding.py`.
+
+## The Settings modal (29 Nov 2026)
+
+`templates/includes/settings_modal.html`, `static/css/settings_modal.css`,
+`static/js/settings_modal.js`; layout and scrolling after Discord's
+settings, in CHORD's colours and type. The sidebar's Settings link
+(`data-settings-open`) opens a modal over the current page (dimmed, unable
+to scroll): 1240 × 860 px at most, radius 20 px.
+
+- **Left** (300 px; 240 px on tablets): the person (initials, name, Edit
+  Profile) and a search box stay at the top; only the category list below
+  scrolls. Categories in Raleway small caps, groups in small caps, the
+  current setting gold-tinted with a green (gold in dark mode) edge.
+- **Right:** a header with the category, the page's title and the X stays
+  put; the content scrolls on its own (max 860 px wide). A thin gold bar
+  under the header while a page loads.
+- **Behaviour:** each setting is fetched in the background and only its
+  content (`[data-settings-content]`, marked in `base.html`) is shown; the
+  left list keeps its scroll and the right side starts at the top; links
+  and forms inside stay in the modal (the server still checks CSRF,
+  permissions and validation; messages arrive as toasts); unsaved changes
+  ask before switching or closing; Escape, the X, the backdrop and the
+  browser's Back close it; Tab stays inside; focus returns to the Settings
+  link; reopening shows the last setting. A page that isn't a settings
+  page opens normally. Direct settings addresses still show the full page
+  (no Dashboard button above Settings any more), as does everything without
+  JavaScript.
+- **Phones:** full screen, the list first, a page with a back arrow; the X
+  on both.
+- **Motion:** backdrop fade (220 ms), panel scale and fade (260 ms) once per
+  opening, content cross-fade (200 ms) on switching; none with reduced
+  motion. Thin rounded scrollbars on both sides.
+- Tests: `apps/core/tests/test_settings_modal.py`.
+
+## Navigation state (29 Nov 2026)
+
+The sidebar remembers its open categories (cookie) and scroll (session
+storage); the Settings hub's side menu now does too (`chord-settings-scroll`,
+across pages and reloads) and sits under the sticky header with room to
+reach its last item. A page seen before in the browser session doesn't
+replay its entrance animations (`html.chord-seen`, set in `base.html`).
 
 ## The sign-in page (redesign, 27 Nov 2026)
 

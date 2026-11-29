@@ -254,10 +254,16 @@ it, with a notice that it isn't public yet (awaiting the lead developer's approv
 
 - **Church CMS** (UI/UX owner, 28 Nov 2026): on its own Church Homepage,
   someone who manages the church gets camera menus on the cover and logo
-  (change or remove at once), **Edit profile** (a modal with a live
-  preview: name, About, address with the location picker, phone, email and
-  the three Public page switches), **View as visitor**, and shortcuts to a
-  new announcement and the services offered. Everything posts to
+  (change or remove at once), a **•••** menu beside the name (since 29 Nov
+  2026, replacing the Edit profile button and the "You manage this page"
+  banner) with **Edit Profile** (a modal with only the church's
+  information: name, About, address with the location picker, phone, email
+  and the three Public page switches; no picture preview, the pictures are
+  changed on the page) and **View as Visitor** (every editing tool hides; a
+  floating "Previewing as a visitor · Exit preview" pill), a small **Private**
+  pill with a lock beside "Church" when the church isn't public (managers
+  only, the explanation as a tooltip, hidden while previewing), and
+  shortcuts to a new announcement and the services offered. Everything posts to
   `church:profile_edit` (`ChurchProfileEditView`), which uses the Settings
   forms `ChurchDetailsForm` and `ChurchHomepageForm` (prefixes `details`
   and `homepage`), edits only the Current Church and records the audit

@@ -39,9 +39,10 @@ class PopoverTests(TestCase):
             )
         )
         page = self.client.get(reverse("home"))
-        self.assertContains(page, "data-account-initials>MS</span>", count=2)
+        # The button, the popover card and the Settings modal's header (29 Nov 2026).
+        self.assertContains(page, "data-account-initials>MS</span>", count=3)
         self.assertContains(
-            page, "data-account-name>Maria Luz Santos Jr.</span>", count=2
+            page, "data-account-name>Maria Luz Santos Jr.</span>", count=3
         )
         self.assertContains(
             page, '<span class="acct__role">Church Administration</span>'

@@ -1183,3 +1183,17 @@ a {
 /* A light or dark switch from the account popover cross-fades the page (account_menu.js adds the class
  * for 300 ms; never with reduced motion). */
 html.chord-theme-fade, html.chord-theme-fade *, html.chord-theme-fade *::before, html.chord-theme-fade *::after { transition: background-color .3s ease, color .3s ease, border-color .3s ease, fill .3s ease !important; }
+
+/* The official CHORD logo (includes/chord_logo.html; UI/UX owner, 29 Nov 2026): the same asset on every
+ * page, never stretched, one hover. "auto" shows the original on light grounds and the gold copy in dark
+ * mode. Each place sets only its width (lp-brand, au-logo, au-rg__logo, chord-sb__logo, chord-logo--bar). */
+.chord-logo { display: inline-flex; align-items: center; flex: none; text-decoration: none; transition: opacity .2s ease; }
+.chord-logo:hover { opacity: .88; }
+.chord-logo img { display: block; height: auto; max-width: 100%; object-fit: contain; }
+.chord-logo__dark { display: none; }
+[data-bs-theme=dark] .chord-logo__light { display: none; }
+[data-bs-theme=dark] .chord-logo__dark { display: inline; }
+.chord-logo--bar { padding: 0; margin-right: 1rem; }
+.chord-logo--bar img { width: 112px; }
+
+@media (prefers-reduced-motion: reduce) { .chord-logo { transition: none; } }

@@ -1244,6 +1244,29 @@ system rather than a social profile:
   person's own Appearance choice; a guest's follows the device.
 - Tests: `apps/accounts/tests/test_account_popover.py`.
 
+#### Refinements after the whole-site review (UI/UX owner, 29 Nov 2026)
+
+Approved by the UI/UX owner after reviewing the running site:
+
+- **Settings is a modal** over the current page (Discord's settings as the
+  layout and scrolling reference, CHORD's branding): independent scrolling
+  of the list and the content, search, unsaved-changes guard, keyboard and
+  phone behaviour as in [[Design-System]], "The Settings modal". It reuses
+  the existing settings pages; no endpoint, field or migration. Direct
+  settings addresses keep working as full pages, without the Dashboard
+  button.
+- **Navigation state** is kept: the Settings menu's scroll across pages and
+  reloads, the sidebar's open sections and scroll, no replayed entrance
+  animations on pages already seen.
+- **One CHORD logo component** on every page that shows the official logo
+  ([[Design-System]], "The CHORD logo"); the plain top bar shows the logo
+  instead of the church's name; church logos untouched.
+- **Church page:** no "You manage this page" banner; a ••• menu with Edit
+  Profile and View as Visitor; a Private pill with a lock and a tooltip for
+  a church that isn't public; a floating Exit preview pill; the Edit
+  Profile modal holds only the church's information (pictures are changed
+  on the page). No pencil icon on any Edit Profile button.
+
 #### Remaining UI/UX tasks (28 Nov 2026)
 
 The full plan, phase by phase, is [[UI-UX-Master-Plan]]; motion follows

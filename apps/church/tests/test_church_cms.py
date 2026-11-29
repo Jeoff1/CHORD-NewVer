@@ -87,7 +87,7 @@ class SidebarLinkTests(TestCase):
     def test_the_logo_opens_the_landing_page_with_a_tooltip(self):
         self.client.force_login(make_user(roles=["administrator"]))
         page = self.client.get(reverse("home"))
-        self.assertContains(page, f'class="chord-sb__logo" href="{LANDING}"')
+        self.assertContains(page, f'class="chord-logo chord-sb__logo" href="{LANDING}"')
         self.assertContains(page, 'data-tip="Go to Homepage"')
         self.assertNotContains(page, "View Website")
 
@@ -136,7 +136,17 @@ class ChurchPageTests(TestCase):
         self.assertContains(page, 'id="pf-editor"')
         self.assertContains(page, "Edit cover photo")
         self.assertContains(page, "Change the church logo")
-        self.assertContains(page, "View as visitor")
+        # Behind the ••• menu since 29 Nov 2026; the editing banner is gone.
+        self.assertContains(page, "View as Visitor")
+        self.assertContains(page, ">Edit Profile</button>")
+        self.assertContains(page, 'aria-label="Page options"')
+        self.assertNotContains(page, "You manage this page")
+        # The editor is only the church's information; pictures change on the page (29 Nov 2026).
+        editor = page.content.decode()
+        editor = editor[editor.index('id="pf-editor"') :]
+        self.assertNotIn('class="pf-prev"', editor)
+        self.assertNotIn("Change cover", editor)
+        self.assertIn('name="details-name"', editor)
         self.assertContains(page, "1920 × 640 px")
         self.assertContains(page, "512 × 512 px")
         self.assertContains(page, "data-location-picker")
@@ -246,6 +256,8 @@ class ProfileEditTests(MediaMixin, TestCase):
     def test_a_private_church_is_still_editable_by_its_administrator(self):
         ChurchProfile.objects.filter(pk=self.church.pk).update(show_in_directory=False)
         self.client.force_login(self.admin)
-        self.assertContains(
-            self.client.get(page_url(self.church)), "it isn't public yet"
-        )
+        page = self.client.get(page_url(self.church))
+        self.assertContains(page, "it isn't public yet")
+        # A small "Private" pill (managers only, hidden in View as Visitor), the explanation as a tooltip.
+        self.assertContains(page, 'class="pf-private pf-edit" tabindex="0"')
+        self.assertContains(page, "Private<span")

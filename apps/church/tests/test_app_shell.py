@@ -151,8 +151,13 @@ class ShellTests(TestCase):
 
     def test_settings_pages_stay_in_settings(self):
         page = self.page(make_user(roles=["administrator"]))
-        self.assertNotContains(page, f'href="{reverse("songs:check_settings")}"')
-        self.assertNotContains(page, "Occasion Types")
+        # The sidebar itself; the Settings modal lists settings pages (29 Nov 2026).
+        content = page.content.decode()
+        sidebar = content[
+            content.index('id="chord-sidebar"') : content.index("</aside>")
+        ]
+        self.assertNotIn(f'href="{reverse("songs:check_settings")}"', sidebar)
+        self.assertNotIn("Occasion Types", sidebar)
 
     def test_the_current_page_is_marked_and_its_category_open(self):
         page = self.page(

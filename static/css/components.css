@@ -358,3 +358,23 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px 
   .chord-page-header__actions { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .chord-error { animation: none; } }
+
+/* --- Navigation and branding fixes (UI/UX owner, 29 Nov 2026) ----------------------------------------
+ * The official CHORD logo (includes/chord_logo.html): the same asset everywhere, never stretched, one
+ * hover. "auto" shows the original on light grounds and the gold copy in dark mode. */
+/* The Settings menu: stays in view under the sticky header, as tall as the window allows, every item
+ * reachable (padding at the end), its own quiet scrollbar; the page scrolls on its own beside it. */
+.chord-settings-menu { padding-bottom: 1rem; scrollbar-width: thin; scrollbar-color: var(--chord-border-strong) transparent; }
+.chord-settings-menu::-webkit-scrollbar { width: 6px; }
+.chord-settings-menu::-webkit-scrollbar-track { background: transparent; }
+.chord-settings-menu::-webkit-scrollbar-thumb { border-radius: 6px; background: var(--bs-border-color); }
+.chord-settings-menu:hover::-webkit-scrollbar-thumb { background: var(--chord-border-strong); }
+@media (min-width: 992px) {
+  .chord-settings-menu { top: calc(var(--chord-hd-height, 0px) + 1rem); max-height: calc(100vh - var(--chord-hd-height, 0px) - 2rem); max-height: calc(100dvh - var(--chord-hd-height, 0px) - 2rem); }
+}
+
+/* A page seen before in this session doesn't replay its entrance animations (base.html adds .chord-seen). */
+.chord-seen .chord-reveal, .chord-seen .chord-empty, .chord-seen .chord-error, .chord-seen .chord-next-step,
+.chord-seen .chord-cal-title, .chord-seen .chord-cal__day, .chord-seen .invalid-feedback,
+.chord-seen .chord-steps__step.is-done .chord-steps__mark svg, .chord-seen .chord-steps__step.is-current .chord-steps__mark,
+.chord-seen .chord-in-lineup { animation: none !important; }

@@ -2,6 +2,25 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-11-29: Settings modal, navigation, CHORD branding and church page refinements (branch `joy-ui-ux-v3`)
+
+- **Why:** the UI/UX owner's review of the whole site ([[Design-Decisions]],
+  "Refinements after the whole-site review").
+- **What changed:** the Settings modal (`includes/settings_modal.html`,
+  `settings_modal.css`, `settings_modal.js`; `base.html` marks each settings
+  page's content; the location picker also starts on content loaded later;
+  messages loaded later join the toast stack); the Settings hub without the
+  Dashboard button, its menu remembering its scroll and fitting under the
+  header; no replayed entrance animations on pages already seen; one logo
+  component (`includes/chord_logo.html`) on every page with the official
+  logo; the church page's ••• menu, Private pill, floating preview pill and
+  a simpler Edit Profile modal; pencil icons gone from Edit Profile
+  buttons. Removed as unused: the editor's picture preview (markup, its
+  script and its `.pf-prev*` styles) and the editing banner's `.pf-adminbar`
+  styles. No model, form, route, permission or rule changed; no migration;
+  image uploads on the page unchanged.
+- **Checks:** the full `scripts/check.ps1`: lint, format, Django checks, migrations (none), 1571 tests passed, 97% coverage; run again by the pre-commit hook. The UI/UX owner reviewed the running site before approving.
+
 ## 2026-11-29: A CSV file for accounts in a batch (branch `batch-csv-upload`)
 
 - **Why:** the owner: the administrator may upload a CSV file of emails

@@ -1,0 +1,56 @@
+{% load church %}{% comment %}
+  The Settings modal (UI/UX owner, 29 Nov 2026; layout and scrolling after Discord's settings, in CHORD's own
+  branding; Design-System.md, "The Settings modal"). Opened by the sidebar's Settings link
+  (data-settings-open); static/js/settings_modal.js loads each settings page in the background and shows its
+  content on the right, so the page behind stays as it was. The left panel: the person (fixed), a search
+  (fixed), then the categories (only this list scrolls). The right panel: a fixed header with the close X,
+  then the page's content (scrolls on its own). Every settings page still opens at its own address too
+  (base.html's Settings hub), which is also what happens without JavaScript.
+{% endcomment %}
+<div class="chord-set" id="chord-settings" role="dialog" aria-modal="true" aria-labelledby="chord-set-title" hidden data-settings-modal>
+  <div class="chord-set__backdrop" data-settings-close></div>
+  <div class="chord-set__panel">
+    <aside class="chord-set__side" aria-label="Settings">
+      <button type="button" class="chord-set__close chord-set__side-close" data-settings-close aria-label="Close settings">{% include "includes/icons/x.html" with size=20 %}</button>
+      <div class="chord-set__me">
+        <span class="chord-set__avatar" aria-hidden="true" data-account-initials>{{ user.initials }}</span>
+        <span class="chord-set__who">
+          <span class="chord-set__name" data-account-name>{{ user.display_name }}</span>
+          <button type="button" class="chord-set__edit" data-profile-open>Edit Profile</button>
+        </span>
+      </div>
+      <div class="chord-set__search">
+        {% include "includes/icons/search.html" with size=16 %}
+        <input type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" data-settings-search>
+      </div>
+      <nav class="chord-set__nav" data-settings-nav>
+        {% for category in settings_menu.categories %}
+          <div class="chord-set__group" data-settings-group>
+            <p class="chord-set__cat" id="set-cat-{{ category.key }}">{{ category.title }}</p>
+            <ul aria-labelledby="set-cat-{{ category.key }}">
+              {% for page in category.pages %}
+                {% ifchanged page.group %}{% if page.group %}<li class="chord-set__sub" aria-hidden="true">{{ page.group }}</li>{% endif %}{% endifchanged %}
+                <li><a href="{{ page.url }}" class="chord-set__link" data-settings-link data-category="{{ category.title }}" data-group="{{ page.group }}">{{ page.label }}</a></li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+        <p class="chord-set__none" data-settings-none hidden>No settings match.</p>
+      </nav>
+    </aside>
+    <section class="chord-set__main" aria-labelledby="chord-set-title">
+      <header class="chord-set__head">
+        <button type="button" class="chord-set__back" data-settings-back aria-label="Back to the settings list">{% include "includes/icons/chevron-left.html" with size=20 %}</button>
+        <div class="chord-set__heading">
+          <p class="chord-set__eyebrow" data-settings-eyebrow></p>
+          <h2 class="chord-set__title" id="chord-set-title" data-settings-title>Settings</h2>
+        </div>
+        <button type="button" class="chord-set__close" data-settings-close aria-label="Close settings" title="Close (Esc)">{% include "includes/icons/x.html" with size=20 %}</button>
+        <span class="chord-set__progress" aria-hidden="true" data-settings-progress></span>
+      </header>
+      <div class="chord-set__scroll" data-settings-scroll>
+        <div class="chord-set__content" data-settings-body aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+</div>

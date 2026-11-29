@@ -1,0 +1,15 @@
+{% load church %}{% comment %}
+  The official CHORD logo as a link: one component for every page that shows it (UI/UX owner, 29 Nov 2026;
+  Design-System.md, "The CHORD logo"). Never stretched, cropped or replaced; each place sets only its size
+  through `class`. Church logos are separate and never use this.
+
+  - variant: "gold" (the gold copy, for green grounds: the default), "light" (the original, for light
+    grounds) or "auto" (the original in light mode, the gold copy in dark mode).
+  - class: the place's own class for its size (lp-brand, au-logo, au-rg__logo, chord-sb__logo, …).
+  - plate: wrap it in the landing's .lp-logo-plate.
+  - sidebar: the app sidebar's own tooltip (data-tip) instead of the shared one.
+  - to_top: the landing footer's logo, which goes back to the top of the page (kept as approved).
+
+  It goes to the landing page: /welcome/ for a signed-in person (who stays signed in), / for a guest
+  ({% homepage_url %}), with a "Go to Homepage" tooltip.
+{% endcomment %}<a class="chord-logo{% if class %} {{ class }}{% endif %}{% if not sidebar and not to_top %} chord-home-tip{% endif %}" href="{% if to_top %}#top{% else %}{% homepage_url %}{% endif %}" aria-label="{% if to_top %}CHORD, back to top{% else %}CHORD, go to the homepage{% endif %}"{% if to_top %}{% elif sidebar %} data-tip="Go to Homepage"{% else %} data-home-tip="Go to Homepage"{% endif %}>{% if plate %}<span class="lp-logo-plate">{% endif %}{% if variant == "auto" %}<span class="chord-logo__light">{% include "church/includes/landing_logo.html" %}</span><span class="chord-logo__dark">{% include "church/includes/landing_logo.html" with variant="gold" %}</span>{% elif variant == "light" %}{% include "church/includes/landing_logo.html" %}{% else %}{% include "church/includes/landing_logo.html" with variant="gold" %}{% endif %}{% if plate %}</span>{% endif %}</a>

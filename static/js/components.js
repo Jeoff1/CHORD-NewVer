@@ -22,11 +22,7 @@
     toast.classList.add("is-leaving");
     later(function () { toast.remove(); }, 220);
   }
-  function setUpToasts() {
-    var region = document.querySelector("[data-chord-msgs]");
-    if (!region) return;
-    region.classList.add("is-floating");
-    region.querySelectorAll(".chord-msg").forEach(function (toast) {
+  function wireToast(toast) {
       var close = toast.querySelector("[data-msg-close]");
       if (close) close.hidden = false;
       if (close) close.addEventListener("click", function () { dismiss(toast); });
@@ -40,11 +36,31 @@
       toast.addEventListener("focusin", pause);
       toast.addEventListener("focusout", resume);
       run();
+  }
+  /* Messages that arrive later (the Settings modal's saves) join the same floating stack. */
+  window.chordShowMessages = function (source) {
+    if (!source) return;
+    var region = document.querySelector("[data-chord-msgs]");
+    if (!region) {
+      region = document.createElement("div");
+      region.className = "chord-msgs is-floating";
+      region.setAttribute("data-chord-msgs", "");
+      document.body.appendChild(region);
+    }
+    Array.prototype.slice.call(source.querySelectorAll(".chord-msg")).forEach(function (toast) {
+      region.appendChild(toast);
+      wireToast(toast);
     });
+  };
+  function setUpToasts() {
+    var region = document.querySelector("[data-chord-msgs]");
+    if (!region) return;
+    region.classList.add("is-floating");
+    region.querySelectorAll(".chord-msg").forEach(wireToast);
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
       var last = region.querySelector(".chord-msg:last-child");
-      if (last && !document.querySelector("dialog[open], .modal.show")) dismiss(last);
+      if (last && !document.querySelector("dialog[open], .modal.show, .chord-set.is-open")) dismiss(last);
     });
   }
 

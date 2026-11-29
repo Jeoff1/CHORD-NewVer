@@ -19,9 +19,13 @@
     <link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
     <link rel="stylesheet" href="{% static 'css/account.css' %}">
     <script src="{% static 'js/account_menu.js' %}" defer></script>
+    {% if settings_menu.home_url %}<link rel="stylesheet" href="{% static 'css/settings_modal.css' %}">
+    <script src="{% static 'js/settings_modal.js' %}" defer></script>{% endif %}
     {% if not request.COOKIES.chord_sidebar %}<script>(function () { if (window.innerWidth >= 768 && window.innerWidth < 1200) { document.documentElement.classList.add("chord-sb-icons"); } })();</script>{% endif %}
     <script src="{% static 'church/sidebar.js' %}" defer></script>
   {% endif %}
+  {# A page seen before in this browser session doesn't replay its entrance animations (UI/UX owner, 29 Nov 2026; components.css, "chord-seen"). #}
+  <script>(function () { try { var key = "chord-seen:" + location.pathname; if (sessionStorage.getItem(key)) document.documentElement.classList.add("chord-seen"); else sessionStorage.setItem(key, "1"); } catch (e) {} })();</script>
   {% block extra_head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -35,10 +39,7 @@
   {% else %}
   <nav class="navbar navbar-expand-lg border-bottom">
     <div class="container">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'home' %}">
-        {% if church.logo %}<img src="{{ church.logo.url }}" alt="" height="32" class="rounded">{% endif %}
-        {{ church.name|default:"CHORD" }}
-      </a>
+      {% include "includes/chord_logo.html" with class="navbar-brand chord-logo--bar" variant="auto" %}
       {% if user.is_authenticated %}
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#main-nav" aria-controls="main-nav"
@@ -110,11 +111,12 @@
     {% include "includes/messages.html" %}
     {% if settings_menu.current %}
       {% comment %}The Settings hub (Phase 9A A7): every registered settings page, and its add and edit pages, sits beside the side menu.{% endcomment %}
-      {% url 'home' as dashboard_url %}{% include "includes/back_link.html" with url=dashboard_url label="Dashboard" %}
+      {# No Dashboard button: the sidebar already has it (UI/UX owner, 29 Nov 2026). #}
       <h1 class="h3 mb-3">Settings</h1>
       <div class="chord-columns">
         {% include "includes/settings_menu.html" %}
-        <div class="chord-main" style="gap: 0">
+        {# data-settings-content: what the Settings modal shows of this page (settings_modal.js). #}
+        <div class="chord-main" style="gap: 0" data-settings-content>
           <p class="chord-eyebrow">{{ settings_menu.current.category_title }}{% if settings_menu.current.group %} · {{ settings_menu.current.group }}{% endif %}</p>
     {% endif %}
     {% block content %}{% endblock %}
@@ -126,6 +128,7 @@
   {% if user.is_authenticated and church %}
     </div>
   </div>
+  {% if settings_menu.home_url %}{% include "includes/settings_modal.html" %}{% endif %}
   {% endif %}
 </body>
 </html>
