@@ -21,9 +21,9 @@
         <tbody>
           {% for item, cells, edit_url in rows %}
             <tr>
-              {% for cell, switch_url in cells %}
+              {% for cell, switch_url, field in cells %}
                 <td>
-                  {% if switch_url %}{% include "core/includes/active_switch.html" with value=cell %}
+                  {% if switch_url %}{% include "core/includes/active_switch.html" with value=cell field=field %}
                   {% elif cell is True %}<span class="chord-pill chord-pill--success">Yes</span>
                   {% elif cell is False %}<span class="chord-pill chord-pill--neutral">No</span>
                   {% elif cell is None or cell == "" %}—

@@ -21,7 +21,9 @@ Built in Phase 9A, A5 (2026-11-24):
   **switched off** (migration `0002_seed_occasion_types`). Switched off,
   never deleted; the list's Active switch turns a type on or off without
   opening it. **Offered publicly** (Phase 9B, off for every type until the
-  church chooses) shows an active type on the church's homepage.
+  church chooses) shows an active type on the church's homepage; since
+  2026-11-29 it is a Yes/No switch in the list too (`switches` on its
+  `SettingList`).
 - **Request this service** (Phase 9B, `public_views.py`,
   `/churches/<slug>/request/<type>/`): for a public church's active,
   publicly offered type while Occasions is on; anything else is 404 to

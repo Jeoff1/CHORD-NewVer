@@ -2,6 +2,22 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-11-29: "Offered publicly" is a switch in the Booking types list (branch `master`)
+
+- **Why:** the owner asked for a Yes/No switch instead of plain text, so a
+  type can be offered publicly without opening it.
+- **What changed:** `SettingList` gains `switches` (default `("is_active",)`):
+  each named yes-or-no field's column is a switch for people who may change
+  items. The switch view takes the field from the post (`field`, default
+  `is_active`), refuses any field not in `switches` (404) and audits it under
+  its verbose name. The switch template shows On/Off for Active and Yes/No
+  for other fields. Booking types switch `offered_publicly` and `is_active`.
+  No model, route or permission changed; no migration.
+- **Checks:** `scripts/check.ps1 -Quick`: lint, format, Django checks,
+  migrations (none), 1573 tests passed (2 new in
+  `apps/core/tests/test_setting_switch.py`); the full `scripts/check.ps1`
+  run by the pre-commit hook.
+
 ## 2026-11-29: Settings modal, navigation, CHORD branding and church page refinements (branch `joy-ui-ux-v3`)
 
 - **Why:** the UI/UX owner's review of the whole site ([[Design-Decisions]],

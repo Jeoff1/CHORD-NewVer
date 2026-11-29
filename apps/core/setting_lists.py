@@ -4,7 +4,8 @@ Examples: Membership Statuses, relationship types, and later Event Types,
 Funds and Payment Methods. A Module defines a model on ``ChoiceItem`` (or any
 model) and gets list, add and edit pages from ``setting_list_urls``. Items
 are switched off rather than deleted, so records that use them keep them;
-the list's Active column is a switch for people who may change items.
+the list's Active column, and any other yes-or-no column named in
+``switches``, is a switch for people who may change items.
 """
 
 from dataclasses import dataclass, field
@@ -124,6 +125,9 @@ class SettingList:
             ("Active", "is_active"),
         ]
     )
+    # Yes-or-no fields whose column is a switch for people who may change
+    # items; ticking it saves at once.
+    switches: tuple = ("is_active",)
 
     def permission(self, action):
         opts = self.model._meta
@@ -142,10 +146,10 @@ class SettingList:
             for name in self.fields
         }
 
-    @property
-    def can_switch(self):
-        """Whether items can be switched on and off from the list."""
-        return "is_active" in self.fields
+    def can_switch(self, name="is_active"):
+        """Whether the yes-or-no field ``name`` can be switched from the
+        list: it is one of ``switches`` and the form edits it."""
+        return name in self.switches and name in self.fields
 
 
 class SettingListMixin(LoginRequiredMixin, PermissionRequiredMixin):
@@ -209,14 +213,17 @@ class SettingListView(SettingListMixin, ListView):
         return context
 
     def _cell(self, item, attribute, can_change):
-        """``(value, switch_url)``: the Active column of a list whose items
-        can be switched gets a switch for people who may change them."""
+        """``(value, switch_url, field)``: a column of one of the list's
+        ``switches`` gets a switch for people who may change items."""
         switch = (
-            attribute == "is_active" and can_change and self.setting_list.can_switch
+            isinstance(attribute, str)
+            and can_change
+            and self.setting_list.can_switch(attribute)
         )
         return (
             self._value(item, attribute),
             self.url("switch", pk=item.pk) if switch else None,
+            attribute if switch else None,
         )
 
     @staticmethod
@@ -228,10 +235,11 @@ class SettingListView(SettingListMixin, ListView):
 
 
 class SettingSwitchView(SettingListMixin, View):
-    """Switches one item on or off from the list (POST only).
+    """Switches one yes-or-no field of an item from the list (POST only).
 
-    The post carries the state wanted (``is_active`` present means on), so
-    a page left open, or a second click, never flips an item the wrong way.
+    ``field`` names the field (``is_active`` when left out), and the post
+    carries the state wanted (the field's name present means yes), so a
+    page left open, or a second click, never flips an item the wrong way.
     """
 
     action = "change"
@@ -239,18 +247,20 @@ class SettingSwitchView(SettingListMixin, View):
 
     def post(self, request, pk):
         config = self.setting_list
-        if not config.can_switch:
-            raise Http404("This list has no Active switch.")
+        name = request.POST.get("field", "is_active")
+        if not config.can_switch(name):
+            raise Http404("This list has no such switch.")
         item = get_object_or_404(self.items(), pk=pk)
-        fields = {"Active": "is_active"}
+        label = str(config.model._meta.get_field(name).verbose_name).capitalize()
+        fields = {label: name}
         before = snapshot(item, fields)
-        wanted = "is_active" in request.POST
-        if item.is_active == wanted:
-            return self._respond(request, item)
-        item.is_active = wanted
+        wanted = name in request.POST
+        if getattr(item, name) == wanted:
+            return self._respond(request, item, name)
+        setattr(item, name, wanted)
         item.save(
             update_fields=[
-                name for name in ("is_active", "updated_at") if hasattr(item, name)
+                field for field in (name, "updated_at") if hasattr(item, field)
             ]
         )
         record_change(
@@ -259,14 +269,19 @@ class SettingSwitchView(SettingListMixin, View):
             AuditEvent.Action.CHANGED,
             diff(before, snapshot(item, fields)),
         )
-        return self._respond(request, item)
+        return self._respond(request, item, name)
 
-    def _respond(self, request, item):
+    def _respond(self, request, item, name):
         if request.headers.get("HX-Request"):
             return render(
                 request,
                 self.template_name,
-                {"item": item, "value": item.is_active, "switch_url": request.path},
+                {
+                    "item": item,
+                    "value": getattr(item, name),
+                    "field": name,
+                    "switch_url": request.path,
+                },
             )
         return redirect(self.url("list"))
 

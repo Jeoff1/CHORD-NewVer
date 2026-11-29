@@ -28,9 +28,10 @@ TYPES_LIST = SettingList(
         ("Name", "name"),
         ("Usual length", lambda item: f"{item.length_minutes} min"),
         ("Description", "description"),
-        ("Offered publicly", lambda item: "Yes" if item.offered_publicly else "No"),
+        ("Offered publicly", "offered_publicly"),
         ("Active", "is_active"),
     ],
+    switches=("offered_publicly", "is_active"),
 )
 
 urlpatterns = [

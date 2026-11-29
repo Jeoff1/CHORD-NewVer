@@ -103,7 +103,10 @@ description, sort order and active switch, plus `.active()` and
   switch for people with the change permission: ticking it saves at once
   (HTMX; a Save button without JavaScript) through `<url_prefix>_switch`,
   which posts the state wanted, so a second click or a page left open
-  never flips an item the wrong way. The change is audited.
+  never flips an item the wrong way. The change is audited. Another
+  yes-or-no field gets the same switch (Yes/No) when the list names it in
+  `switches`, e.g. Booking types' "Offered publicly"; the post carries the
+  field's name, and a field not in `switches` is refused.
 - Register the list page with the Settings hub (`SettingsPage` in
   `apps/core/settings_menu.py`, from the app's `AppConfig.ready()`); the
   hub's side menu is what links it to the other settings pages.
