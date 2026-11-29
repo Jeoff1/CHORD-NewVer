@@ -254,7 +254,11 @@ it, with a notice that it isn't public yet (awaiting the lead developer's approv
 
 - **Church CMS** (UI/UX owner, 28 Nov 2026): on its own Church Homepage,
   someone who manages the church gets camera menus on the cover and logo
-  (change or remove at once), a **•••** menu beside the name (since 29 Nov
+  (change or remove at once; since 29 Nov 2026 a chosen picture first opens
+  the crop dialog: a circle guide for the logo, saved at 512 × 512 px, a 3:1
+  guide for the cover, saved at 1920 × 640 px; drag, zoom, Reset, Cancel or
+  Use photo; GIFs skip it; the same upload, endpoint and checks), a round
+  **•••** button centred beside the name (since 29 Nov
   2026, replacing the Edit profile button and the "You manage this page"
   banner) with **Edit Profile** (a modal with only the church's
   information: name, About, address with the location picker, phone, email
@@ -305,6 +309,21 @@ it, with a notice that it isn't public yet (awaiting the lead developer's approv
   "Explore all churches", "Find a church") and shows up to 12 public
   churches that finished setup; the user menu and the home of people with
   no church link the Directory too.
+
+### Visual corrections (lead developer's review, 29 Nov 2026)
+
+- **Location picker** (`church/includes/location_picker.html`, used by
+  registration, Church details and the Edit Profile modal): full-size
+  buttons with more padding and space, stacked on phones.
+- **File uploads** in Church details (logo) and Public homepage (banner)
+  use CHORD's upload component and open the crop dialog
+  ([[Design-System]], "File upload and crop").
+- **Registration** crops the logo and cover too (`data-crop` on its inputs;
+  dragging a cover onto its drop area skips cropping); its upload areas
+  and, in light mode, its header follow the design system.
+- **Public pages in light mode:** the nav, footer and the church page's
+  footer are light in light mode ([[Design-System]], "The landing page in
+  light mode").
 
 ## Church settings this module depends on
 

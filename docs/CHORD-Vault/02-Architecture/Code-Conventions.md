@@ -283,3 +283,15 @@ permission, add it to `DEFAULT_ROLE_PERMISSIONS` in
   files or seed data. Third-party files in `static/vendor/` are not scanned.
 - Coverage is measured by `scripts/check.ps1`. Migrations and tests are
   excluded from the figure.
+
+
+## File inputs (29 Nov 2026)
+
+`ChordFormRenderer.get_template` (`apps/core/forms.py`, `WIDGET_TEMPLATES`)
+draws Django's `ClearableFileInput` and `FileInput` with
+`core/widgets/file_input.html`: same inputs and names (including the
+`<name>-clear` checkbox), shown as CHORD's upload component. Don't give a
+form its own file-input styling. The form renderer only sees app template
+folders, so that template inlines its icons. An image field whose name
+holds `logo` or `banner` opens the crop dialog (`data-crop`); filters
+`filename` and `is_image_accept` are in `apps/core/templatetags/ui.py`.

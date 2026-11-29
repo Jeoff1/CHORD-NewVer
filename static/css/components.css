@@ -378,3 +378,16 @@ a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px 
 .chord-seen .chord-cal-title, .chord-seen .chord-cal__day, .chord-seen .invalid-feedback,
 .chord-seen .chord-steps__step.is-done .chord-steps__mark svg, .chord-seen .chord-steps__step.is-current .chord-steps__mark,
 .chord-seen .chord-in-lineup { animation: none !important; }
+
+/* --- Switches that save themselves (UI/UX owner, 29 Nov 2026; components.js) ------------------------------ */
+form.form-switch[hx-post] { position: relative; }
+form.form-switch[hx-post]::after { content: ""; display: inline-block; flex: none; width: 1rem; height: 1rem; opacity: 0; transition: opacity .15s ease; }
+form.form-switch[hx-post].is-saving::after { opacity: 1; border: 2px solid var(--chord-gold); border-right-color: transparent; border-radius: 50%; animation: chord-spin .7s linear infinite; }
+form.form-switch[hx-post].is-saved::after { content: "✓ Saved"; width: auto; height: auto; opacity: 1; color: var(--chord-success-text); font-size: .78rem; font-weight: 700; animation: chord-fade-up .2s ease both; }
+form.form-switch[hx-post].is-failed .form-check-input { animation: chord-shake .32s ease; border-color: var(--chord-danger-text); }
+form.form-switch[hx-post].is-saving .form-check-input { cursor: progress; }
+@keyframes chord-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) {
+  form.form-switch[hx-post].is-saving::after { animation-duration: 1.6s; }
+  form.form-switch[hx-post].is-saved::after, form.form-switch[hx-post].is-failed .form-check-input { animation: none; }
+}

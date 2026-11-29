@@ -28,10 +28,10 @@
   <script src="{% static 'church/landing.js' %}" defer></script>
 </head>
 <body class="chord-landing">
-  {% comment %}The intro: decorative, so hidden from screen readers. The logo's gold copy, for the green ground.{% endcomment %}
+  {% comment %}The intro: decorative, so hidden from screen readers. The logo's gold copy on the dark ground, the original on the light one (29 Nov 2026).{% endcomment %}
   <div class="lp-intro" id="lp-intro" aria-hidden="true">
     <div class="lp-intro__inner">
-      <span class="lp-logo-plate lp-intro__plate">{% include "church/includes/landing_logo.html" with variant="gold" %}</span>
+      <span class="lp-logo-plate lp-intro__plate"><span class="chord-logo__light">{% include "church/includes/landing_logo.html" %}</span><span class="chord-logo__dark">{% include "church/includes/landing_logo.html" with variant="gold" %}</span></span>
       <span class="lp-intro__eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
       <p class="lp-intro__tag">Bringing worship together</p>
       <span class="lp-intro__progress"><span></span></span>
@@ -42,7 +42,7 @@
 
   <nav class="lp-nav" aria-label="Main" id="top">
     <div class="lp-wrap lp-nav__row">
-      {% include "includes/chord_logo.html" with class="lp-brand" plate=True %}
+      {% include "includes/chord_logo.html" with class="lp-brand" plate=True variant="auto" %}
       <ul class="lp-nav__links">
         <li><a href="#how-it-works">How it works</a></li>
         <li><a href="#features">Features</a></li>
@@ -324,7 +324,7 @@ Was blind, but now I see</pre>
   <footer class="lp-footer">
     <div class="lp-wrap lp-footer__grid">
       <div class="lp-footer__about">
-        {% include "includes/chord_logo.html" with class="lp-brand" plate=True to_top=True %}
+        {% include "includes/chord_logo.html" with class="lp-brand" plate=True to_top=True variant="auto" %}
         <p>Worship planning for any church: from a {{ labels.worship_service|lower }}'s theme to a confirmed song {{ labels.lineup|lower }}, with chord sheets, keys and playback for the whole team.</p>
       </div>
       <div>

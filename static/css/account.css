@@ -184,3 +184,7 @@
 @media (prefers-reduced-motion: reduce) { .acct__seg-thumb, .acct__seg button { transition: none; } }
 .acct-toast.is-error { background: #B02A37; }
 .acct-toast.is-error .chord-icon { color: #FFFFFF; }
+
+/* The public nav is light in light mode (29 Nov 2026): the account button follows. */
+[data-bs-theme="light"] .acct--public .acct__btn { border-color: rgba(23, 54, 48, .25); background: rgba(23, 54, 48, .04); color: #173630; }
+[data-bs-theme="light"] .acct--public .acct__btn:hover { border-color: #173630; background: rgba(23, 54, 48, .08); }

@@ -24,6 +24,7 @@
   {% if can_edit %}
     <script src="{% static 'vendor/bootstrap-5.3.3/bootstrap.bundle.min.js' %}" defer></script>
     <script src="{% static 'church/profile_edit.js' %}" defer></script>
+    <script src="{% static 'js/image_crop.js' %}" defer></script>
   {% endif %}
 </head>
 <body class="chord-landing chord-profile{% if can_edit %} pf-can-edit{% endif %}">
@@ -31,7 +32,7 @@
 
   <nav class="lp-nav" aria-label="Main">
     <div class="lp-wrap pf-nav__row">
-      {% include "includes/chord_logo.html" with class="lp-brand" plate=True %}
+      {% include "includes/chord_logo.html" with class="lp-brand" plate=True variant="auto" %}
       {% if user.is_authenticated %}{% include "includes/public_account.html" %}{% endif %}
     </div>
   </nav>
@@ -76,7 +77,7 @@
             <p class="pf-pic-menu__note">1920 × 640 px recommended (3:1). JPG, PNG or WebP, 5 MB at most.</p>
             <form method="post" action="{% url 'church:profile_edit' %}" enctype="multipart/form-data" data-pic-upload>
               {% csrf_token %}<input type="hidden" name="part" value="banner">
-              <label class="pf-pic-menu__item" role="menuitem" tabindex="0">{% include "includes/icons/upload.html" with size=18 %}Upload photo<input type="file" name="homepage-banner" accept="image/jpeg,image/png,image/webp" class="visually-hidden" data-pic-input="banner"></label>
+              <label class="pf-pic-menu__item" role="menuitem" tabindex="0">{% include "includes/icons/upload.html" with size=18 %}Upload photo<input type="file" name="homepage-banner" accept="image/jpeg,image/png,image/webp" class="visually-hidden" data-pic-input="banner" data-crop="banner"></label>
             </form>
             {% if public_church.banner %}
               <form method="post" action="{% url 'church:profile_edit' %}">
@@ -98,7 +99,7 @@
             <p class="pf-pic-menu__note">512 × 512 px recommended (1:1). PNG, JPEG, GIF or WebP, 2 MB at most.</p>
             <form method="post" action="{% url 'church:profile_edit' %}" enctype="multipart/form-data" data-pic-upload>
               {% csrf_token %}<input type="hidden" name="part" value="logo">
-              <label class="pf-pic-menu__item" role="menuitem" tabindex="0">{% include "includes/icons/upload.html" with size=18 %}Upload logo<input type="file" name="details-logo" accept="image/png,image/jpeg,image/gif,image/webp" class="visually-hidden" data-pic-input="logo"></label>
+              <label class="pf-pic-menu__item" role="menuitem" tabindex="0">{% include "includes/icons/upload.html" with size=18 %}Upload logo<input type="file" name="details-logo" accept="image/png,image/jpeg,image/gif,image/webp" class="visually-hidden" data-pic-input="logo" data-crop="logo"></label>
             </form>
             {% if public_church.logo %}
               <form method="post" action="{% url 'church:profile_edit' %}">
@@ -124,7 +125,7 @@
       {% if can_edit %}
         {# The managers' menu (UI/UX owner, 29 Nov 2026): Edit Profile and View as Visitor behind •••. #}
         <div class="pf-head__actions pf-edit">
-          <div class="pf-pic-menu pf-more" data-pic-menu data-more-menu>
+          <div class="pf-pic-menu pf-options" data-pic-menu data-more-menu>
             <button type="button" class="pf-more__btn" aria-haspopup="menu" aria-expanded="false" aria-label="Page options" title="Page options" data-pic-toggle>{% include "includes/icons/dots.html" with size=20 %}</button>
             <div class="pf-pic-menu__list" role="menu" aria-label="Page options" hidden>
               <button type="button" class="pf-pic-menu__item" role="menuitem" data-bs-toggle="modal" data-bs-target="#pf-editor">Edit Profile</button>

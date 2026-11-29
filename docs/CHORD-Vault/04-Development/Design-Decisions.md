@@ -1244,6 +1244,27 @@ system rather than a social profile:
   person's own Appearance choice; a guest's follows the device.
 - Tests: `apps/accounts/tests/test_account_popover.py`.
 
+#### The lead developer's visual corrections (UI/UX owner, approved 29 Nov 2026)
+
+On branch `joy-ui-ux-v4`; no endpoint, field, migration or rule changed:
+
+- No dashed borders: Song Lineup's empty slots are soft rounded panels;
+  the calendar's hidden bookings and registration's upload areas use
+  solid borders.
+- The church page's ••• button sits beside the name, round, readable in
+  both modes (its wrapper had reused two existing class names, which made
+  it float).
+- Roomier location-picker buttons everywhere the picker appears.
+- One upload component for every form file field (no browser control, no
+  storage paths, a styled Remove), drawn by the form renderer.
+- Crop before upload for church logos (circle, 512 × 512 px) and covers
+  (3:1, 1920 × 640 px), in the browser with a canvas; the existing
+  endpoints, size limits and checks are unchanged. GIFs skip it.
+- Switches that save themselves never count as unsaved changes; they show
+  saving, saved and failed states, and a failed save puts them back.
+- The public pages have a real light mode; guests follow the device and
+  signed-in people their Appearance, with no toggle added.
+
 #### Refinements after the whole-site review (UI/UX owner, 29 Nov 2026)
 
 Approved by the UI/UX owner after reviewing the running site:

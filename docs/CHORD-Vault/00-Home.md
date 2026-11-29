@@ -23,6 +23,13 @@ page in place (cover, logo, Edit profile modal, View as visitor)
 Church CMS"). Opening a private church's page for its managers awaits the
 lead developer's approval ([[Design-Decisions]], "Remaining UI/UX tasks").
 
+**Visual corrections (29 Nov 2026), branch `joy-ui-ux-v4`:** no dashed
+borders in Song Lineup, a fixed ••• menu on the church page, roomier
+location-picker buttons, one upload component with crop before upload for
+church logos and covers, self-saving switches with clear feedback, and a
+real light mode on the public pages ([[Design-System]], "File upload and
+crop" and "The landing page in light mode").
+
 **UI/UX refinements (29 Nov 2026), branch `joy-ui-ux-v3`:** Settings as
 a modal over the current page, kept navigation state, one CHORD logo
 component everywhere, and a simpler church page for its managers (•••

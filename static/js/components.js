@@ -240,6 +240,62 @@
     root.addEventListener("keydown", function (event) { if (event.key === "Escape") close(true); });
   }
 
+  /* ---- Switches that save themselves (UI/UX owner, 29 Nov 2026; core/includes/active_switch.html) ----
+   * While the save runs the switch shows a spinner and can't be flipped again; when the server confirms,
+   * its fresh switch flashes "Saved"; when it fails, the switch goes back to where it was and an error
+   * toast says so. These are never "unsaved changes" (settings_modal.js ignores hx-post forms). */
+  function autoSwitch(elt) {
+    var form = elt && elt.closest ? elt.closest("form.form-switch[hx-post]") : null;
+    return form && form.querySelector('input[type="checkbox"][role="switch"]') ? form : null;
+  }
+  function switchFailed(form, message) {
+    var box = form.querySelector('input[type="checkbox"][role="switch"]');
+    if (box && form._chordBefore !== undefined) box.checked = form._chordBefore;
+    form.classList.remove("is-saving");
+    if (box) box.disabled = false;
+    form.classList.add("is-failed");
+    window.setTimeout(function () { form.classList.remove("is-failed"); }, 1600);
+    var note = document.createElement("div");
+    note.innerHTML = '<div class="chord-msg chord-msg--danger" role="alert"><span class="chord-msg__icon" aria-hidden="true">!</span><p class="chord-msg__text"></p><button type="button" class="chord-msg__close" data-msg-close aria-label="Dismiss" hidden>×</button></div>';
+    note.querySelector(".chord-msg__text").textContent = message;
+    if (window.chordShowMessages) window.chordShowMessages(note);
+  }
+  document.addEventListener("htmx:beforeRequest", function (event) {
+    var form = autoSwitch(event.detail.elt);
+    if (!form) return;
+    var box = form.querySelector('input[type="checkbox"][role="switch"]');
+    // The switch has already moved: where it was is the other way.
+    form._chordBefore = !box.checked;
+    form.classList.add("is-saving");
+    form.setAttribute("aria-busy", "true");
+  });
+  document.addEventListener("htmx:configRequest", function (event) {
+    // Disable only after htmx has read the form, so the wanted state is still sent.
+    var form = autoSwitch(event.detail.elt);
+    if (!form) return;
+    window.setTimeout(function () { var box = form.querySelector('input[role="switch"]'); if (box && form.isConnected) box.disabled = true; }, 0);
+  });
+  document.addEventListener("htmx:afterRequest", function (event) {
+    var form = autoSwitch(event.detail.elt);
+    if (!form) return;
+    if (event.detail.successful) {
+      // The server sent the switch back fresh (outerHTML): find it by its input's id and confirm.
+      var id = (form.querySelector('input[role="switch"]') || {}).id;
+      window.setTimeout(function () {
+        var input = id && document.getElementById(id), fresh = input && input.closest("form");
+        if (!fresh) return;
+        fresh.classList.add("is-saved");
+        window.setTimeout(function () { fresh.classList.remove("is-saved"); }, 1400);
+      }, 30);
+      return;
+    }
+    var status = event.detail.xhr && event.detail.xhr.status;
+    switchFailed(form, status === 403 ? "You don't have permission to change this." : status === 404 ? "This item can't be switched any more. Reload the page." : "That change couldn't be saved. It was put back as it was.");
+  });
+  document.addEventListener("htmx:sendError", function (event) {
+    var form = autoSwitch(event.detail.elt);
+    if (form) switchFailed(form, "That change couldn't be saved: check your connection. It was put back as it was.");
+  });
   /* ---- Clickable rows ---- */
   document.addEventListener("click", function (event) {
     var row = event.target.closest("tr[data-href]");

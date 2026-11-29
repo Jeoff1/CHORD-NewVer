@@ -254,14 +254,21 @@
 .chord-profile .pf-banner--image { aspect-ratio: auto; height: clamp(150px, 28vw, 360px); max-height: none; }
 
 /* The managers' ••• menu, the private-page mark and the preview pill (UI/UX owner, 29 Nov 2026). */
-.pf-more { position: relative; }
-.pf-more__btn { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--lp-border); border-radius: 12px; background: var(--lp-surface); color: var(--lp-text); cursor: pointer; transition: background-color .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease; }
-.pf-more__btn:hover { background: var(--lp-tint); border-color: var(--lp-muted); }
-.pf-more__btn:active { transform: scale(.95); }
-.pf-more__btn[aria-expanded="true"] { background: var(--lp-tint); box-shadow: 0 0 0 3px rgba(229, 198, 144, .35); }
+.pf-options { position: relative; }
+/* The ••• button (refined 29 Nov 2026): a compact round control that belongs to the name row, with a clear
+ * icon in both modes; it lifts on hover, presses in, and rings while its menu is open. */
+.pf-head__actions { align-self: center; }
+.pf-more__btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(23, 54, 48, .18); border-radius: 50%; background: rgba(23, 54, 48, .06); color: #173630; cursor: pointer; transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease, box-shadow .18s ease; }
+.pf-more__btn .chord-icon { width: 22px; height: 22px; }
+.pf-more__btn:hover { background: rgba(23, 54, 48, .12); border-color: rgba(23, 54, 48, .32); transform: translateY(-1px); box-shadow: 0 6px 16px -10px rgba(11, 31, 27, .5); }
+.pf-more__btn:active { transform: scale(.94); box-shadow: none; }
+.pf-more__btn[aria-expanded="true"] { background: #173630; border-color: #173630; color: #E5C690; box-shadow: 0 0 0 3px rgba(229, 198, 144, .45); }
 .pf-more__btn:focus-visible { outline: 3px solid #E5C690; outline-offset: 2px; }
-.pf-more .pf-pic-menu__list { right: 0; top: calc(100% + 8px); min-width: 210px; }
-.pf-more .pf-pic-menu__item { min-height: 42px; font-weight: 600; }
+[data-bs-theme=dark] .pf-more__btn { border-color: rgba(229, 198, 144, .35); background: rgba(229, 198, 144, .1); color: #E5C690; }
+[data-bs-theme=dark] .pf-more__btn:hover { background: rgba(229, 198, 144, .18); border-color: rgba(229, 198, 144, .6); }
+[data-bs-theme=dark] .pf-more__btn[aria-expanded="true"] { background: #E5C690; border-color: #E5C690; color: #173630; }
+.pf-options .pf-pic-menu__list { right: 0; top: calc(100% + 8px); min-width: 210px; transform-origin: top right; }
+.pf-options .pf-pic-menu__item { min-height: 42px; font-weight: 600; }
 .pf-private { position: relative; display: inline-flex; align-items: center; gap: .3rem; margin-left: .5rem; padding: .12rem .55rem; border: 1px solid rgba(229, 198, 144, .55); border-radius: 999px; background: rgba(229, 198, 144, .2); color: var(--lp-text); font-size: .72rem; font-weight: 700; letter-spacing: .02em; text-transform: none; vertical-align: middle; cursor: help; }
 .pf-private:focus-visible { outline: 3px solid #E5C690; outline-offset: 2px; }
 /* The explanation as a tooltip, on hover or keyboard focus. */

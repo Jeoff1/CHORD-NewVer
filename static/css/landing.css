@@ -4,10 +4,11 @@
  * that page, after bootstrap.min.css and chord.css (which supplies the fonts), so
  * nothing here reaches a signed-in page. Classes start with "lp-".
  *
- * Colours are the approved palette only, sometimes with transparency. The nav,
- * hero, intro, roles band, call to action and footer look the same in light and
- * dark mode; the rest follows the tokens below. The page's head script sets
- * data-bs-theme from the device.
+ * Colours are the approved palette only, sometimes with transparency. Every section
+ * follows light and dark mode (since 29 Nov 2026 the nav, hero, intro, roles band and
+ * footer have light versions too: "Light mode" at the end; the gold call to action is
+ * the same in both). The page's head script sets data-bs-theme before anything draws:
+ * a guest's device setting, or a signed-in person's own Appearance choice.
  */
 
 /* --- Tokens ------------------------------------------------------------- */
@@ -485,3 +486,73 @@ html.intro-reveal .lp-hero__inner > :nth-child(2) { animation-delay: .14s; }
 }
 
 /* The account popover on public pages moved to account.css (UI/UX Phase 2, 28 Nov 2026). */
+
+/* --- Light mode (the lead developer's review, 29 Nov 2026) ----------------------------------------------
+ * The sections that used to stay dark green get light versions; dark mode is unchanged. Shared by the landing
+ * page, the church directory and public church pages (they load this file). Same layout, imagery and motion. */
+[data-bs-theme="light"] .chord-landing { --lp-on-light: #173630; --lp-on-light-muted: #4A5E59; --lp-gold-deep: #8C6A2C; }
+
+/* Nav */
+[data-bs-theme="light"] .lp-nav { background: rgba(255, 255, 255, .94); color: var(--lp-on-light); border-bottom-color: var(--lp-border); backdrop-filter: saturate(1.4) blur(8px); box-shadow: 0 1px 0 rgba(23, 54, 48, .04), 0 8px 24px -18px rgba(23, 54, 48, .35); }
+[data-bs-theme="light"] .lp-nav__links a { color: var(--lp-on-light); }
+[data-bs-theme="light"] .lp-nav__links a::after { background: #C9A25E; }
+[data-bs-theme="light"] .lp-nav .lp-btn--ghost, [data-bs-theme="light"] .lp-menu summary { border-color: rgba(23, 54, 48, .3); color: var(--lp-on-light) !important; }
+[data-bs-theme="light"] .lp-nav .lp-btn--ghost:hover, [data-bs-theme="light"] .lp-menu summary:hover { border-color: var(--lp-green); color: var(--lp-green) !important; background: rgba(23, 54, 48, .05); }
+[data-bs-theme="light"] .lp-menu__panel { background: #FFFFFF; border-color: var(--lp-border); box-shadow: 0 18px 40px rgba(23, 54, 48, .18); }
+[data-bs-theme="light"] .lp-menu__panel a { color: var(--lp-on-light); }
+[data-bs-theme="light"] .lp-menu__panel a:hover { background: var(--lp-tint); color: var(--lp-green); }
+[data-bs-theme="light"] .lp-menu__auth { border-top-color: var(--lp-border); }
+
+/* Hero: the same photo, washed with the light page colour instead of green, dark text. */
+[data-bs-theme="light"] .lp-hero { background: var(--lp-page); color: var(--lp-on-light); }
+[data-bs-theme="light"] .lp-hero__media::after {
+  background:
+    radial-gradient(ellipse 45% 55% at 80% 42%, rgba(229, 198, 144, .22), transparent 70%),
+    linear-gradient(90deg, #E6E2E1 0%, #E6E2E1 26%, rgba(230, 226, 225, .92) 36%, rgba(230, 226, 225, .6) 52%, rgba(230, 226, 225, .14) 74%, rgba(230, 226, 225, 0) 90%),
+    linear-gradient(0deg, #E6E2E1 0%, rgba(230, 226, 225, .7) 14%, rgba(230, 226, 225, 0) 40%),
+    linear-gradient(180deg, rgba(230, 226, 225, .5) 0%, rgba(230, 226, 225, 0) 16%);
+}
+[data-bs-theme="light"] .lp-hero .lp-eyebrow { color: var(--lp-gold-deep); }
+[data-bs-theme="light"] .lp-hero__title { color: var(--lp-on-light) !important; text-shadow: none; }
+[data-bs-theme="light"] .lp-hero__title em { color: var(--lp-gold-deep); }
+[data-bs-theme="light"] .lp-hero__lead { color: var(--lp-on-light-muted); }
+[data-bs-theme="light"] .lp-hero .lp-btn--outline { border-color: var(--lp-green); color: var(--lp-green) !important; }
+[data-bs-theme="light"] .lp-hero .lp-btn--outline:hover { background: rgba(23, 54, 48, .07); }
+[data-bs-theme="light"] .lp-hero .lp-btn--ghost { border-color: rgba(23, 54, 48, .35); color: var(--lp-on-light) !important; }
+[data-bs-theme="light"] .lp-pillars { border-top-color: rgba(23, 54, 48, .15); }
+[data-bs-theme="light"] .lp-pillars .chord-icon { color: var(--lp-gold-deep); }
+[data-bs-theme="light"] .lp-pillars strong { color: var(--lp-on-light); }
+[data-bs-theme="light"] .lp-pillars small { color: var(--lp-on-light-muted); }
+@media (max-width: 899.98px) {
+  [data-bs-theme="light"] .lp-hero__media::after { background: linear-gradient(0deg, #E6E2E1 0%, #E6E2E1 34%, rgba(230, 226, 225, .9) 50%, rgba(230, 226, 225, .66) 80%, rgba(230, 226, 225, .52) 100%); }
+}
+
+/* Roles band */
+[data-bs-theme="light"] .lp-roles { background: var(--lp-surface); color: var(--lp-on-light); }
+[data-bs-theme="light"] .lp-roles__photo img { opacity: .18; }
+[data-bs-theme="light"] .lp-roles__photo::after { background: radial-gradient(ellipse 60% 70% at 50% 0%, rgba(229, 198, 144, .3), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .9) 55%, #FFFFFF 100%); }
+[data-bs-theme="light"] .lp-roles .lp-eyebrow { color: var(--lp-gold-deep); }
+[data-bs-theme="light"] .lp-roles .lp-h2 { color: var(--lp-heading); }
+[data-bs-theme="light"] .lp-roles .lp-lede { color: var(--lp-on-light-muted); }
+[data-bs-theme="light"] .lp-role + .lp-role { border-left-color: rgba(23, 54, 48, .12); }
+[data-bs-theme="light"] .lp-role__icon { background: radial-gradient(circle at 50% 30%, #F3E6C9, rgba(243, 230, 201, .45)); box-shadow: inset 0 0 0 1.5px rgba(23, 54, 48, .15); color: var(--lp-green); }
+[data-bs-theme="light"] .lp-role:hover .lp-role__icon { box-shadow: inset 0 0 0 1.5px var(--lp-green), 0 10px 28px -12px rgba(23, 54, 48, .35); }
+[data-bs-theme="light"] .lp-role h3 { color: var(--lp-heading) !important; }
+[data-bs-theme="light"] .lp-role p { color: var(--lp-on-light-muted); }
+
+/* Footer (landing) and the church page's footer */
+[data-bs-theme="light"] .lp-footer, [data-bs-theme="light"] .pf-footer { background: #F4F1F0; color: var(--lp-on-light); border-top: 1px solid var(--lp-border); }
+[data-bs-theme="light"] .lp-footer__about p, [data-bs-theme="light"] .lp-footer__base, [data-bs-theme="light"] .pf-footer { color: var(--lp-on-light-muted); }
+[data-bs-theme="light"] .lp-footer h3, [data-bs-theme="light"] .pf-footer strong { color: var(--lp-gold-deep) !important; }
+[data-bs-theme="light"] .lp-footer ul a, [data-bs-theme="light"] .lp-footer__base a { color: var(--lp-on-light); }
+[data-bs-theme="light"] .lp-footer ul a:hover, [data-bs-theme="light"] .lp-footer__base a:hover { color: var(--lp-green); }
+[data-bs-theme="light"] .lp-footer__base { border-top-color: var(--lp-border); }
+
+/* The loading intro: the light page colour with a soft gold glow; the original logo. */
+html.is-intro[data-bs-theme="light"] .lp-intro {
+  background: radial-gradient(ellipse 55% 45% at 50% 46%, rgba(229, 198, 144, .3), rgba(229, 198, 144, 0) 70%), #E6E2E1;
+}
+[data-bs-theme="light"] .lp-intro__tag { color: #173630; }
+[data-bs-theme="light"] .lp-intro__eq span { background: linear-gradient(180deg, #C9A25E, rgba(201, 162, 94, .45)); }
+[data-bs-theme="light"] .lp-intro__progress { background: rgba(23, 54, 48, .12); }
+[data-bs-theme="light"] .lp-intro__progress span { background: #C9A25E; }

@@ -120,6 +120,7 @@
                 </li>
               {% else %}
                 <li class="chord-song-row chord-song-row--empty">
+                  <span class="chord-song-row__slot-icon" aria-hidden="true">{% include "includes/icons/music-note.html" with size=16 %}</span>
                   <div class="chord-song-row__body">
                     <div class="chord-eyebrow mb-0">{{ item.name }}{% if item.feel %} · {{ item.get_feel_display|lower }}{% endif %}</div>
                     <div class="text-body-secondary">Empty</div>

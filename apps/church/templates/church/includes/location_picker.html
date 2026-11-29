@@ -11,8 +11,8 @@
 <script src="{% static 'church/location_picker.js' %}" defer></script>
 <div class="chord-loc{% if wide %} au-field--wide{% endif %}" data-location-picker data-target="{{ target }}" hidden>
   <div class="chord-loc__actions">
-    <button type="button" class="btn btn-outline-secondary btn-sm chord-loc__btn" data-loc-here>{% include "includes/icons/map-pin.html" with size=16 %}<span>Use my current location</span></button>
-    <button type="button" class="btn btn-outline-secondary btn-sm chord-loc__btn" data-loc-open aria-expanded="false">{% include "includes/icons/globe.html" with size=16 %}<span>Pick on the map</span></button>
+    <button type="button" class="btn btn-outline-secondary chord-loc__btn" data-loc-here>{% include "includes/icons/map-pin.html" with size=16 %}<span>Use my current location</span></button>
+    <button type="button" class="btn btn-outline-secondary chord-loc__btn" data-loc-open aria-expanded="false">{% include "includes/icons/globe.html" with size=16 %}<span>Pick on the map</span></button>
   </div>
   <div class="chord-loc__map" data-loc-map hidden aria-label="Map: click where the church is, or drag the pin"></div>
   <p class="chord-loc__status" data-loc-status aria-live="polite"></p>

@@ -670,8 +670,10 @@ Phase 9C (2026-11-26), **guided service planning** ([[Design-Decisions]],
   book icon.
 - **Song Lineup** (`lineup_detail.html`): a Songs heading with the count,
   row anchors (`#item-<pk>`, highlighted when targeted), locked rows marked
-  with a gold edge, dashed empty slots, an empty state. Lineup on the left,
-  suggestions on the right (decision 0015).
+  with a gold edge, an empty state. Since 29 Nov 2026 an empty slot is a
+  soft rounded panel (solid border, tertiary surface, a music-note
+  placeholder, the Add a song button at the right) instead of a dashed
+  row. Lineup on the left, suggestions on the right (decision 0015).
 - **Suggestions** (`includes/suggestions.html`): while a run works, a
   music waveform, "Finding songs for your worship theme…" and three
   skeleton songs above the worker's own progress bar; results as numbered

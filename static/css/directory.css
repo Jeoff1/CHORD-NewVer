@@ -145,3 +145,8 @@
   .dir-spinner { animation-duration: 1.6s; }
   .dir-skel__media, .dir-skel__body span { animation: none; }
 }
+
+/* Light mode: the footer matches the landing page's light footer (29 Nov 2026). */
+[data-bs-theme="light"] .dir-footer { background: #F4F1F0; color: #4A5E59; border-top: 1px solid #D3CDC9; }
+[data-bs-theme="light"] .dir-footer a { color: #173630; }
+[data-bs-theme="light"] .dir-footer a:hover { color: #173630; text-decoration: underline; }

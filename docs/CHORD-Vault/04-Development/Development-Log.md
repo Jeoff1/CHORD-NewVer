@@ -2,6 +2,27 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-11-29: Visual corrections and light mode for the public pages (branch `joy-ui-ux-v4`)
+
+- **Why:** the lead developer's review ([[Design-Decisions]], "The lead
+  developer's visual corrections"), approved by the UI/UX owner.
+- **What changed:** Song Lineup's empty slots without dashed borders (and
+  the calendar's and registration's); the church page's ••• button fixed
+  in place and restyled (`.pf-options`); roomier location-picker buttons;
+  CHORD's upload component for every form file field
+  (`core/widgets/file_input.html`, `ChordFormRenderer.get_template`,
+  `static/js/file_input.js`, filters `filename` and `is_image_accept`); a
+  crop dialog before uploading a church logo or cover
+  (`static/js/image_crop.js`) on the church page, in Settings and in
+  registration; self-saving switches with saving, saved and failed states
+  and no false unsaved-changes warning; light versions of the public
+  pages' nav, hero, roles band, footers and intro, and of registration's
+  header; the CHORD logo's `auto` variant on those pages. Removed: the
+  lineup's and calendar's superseded dashed rules. No model, form field,
+  route, permission or rule changed; no migration; uploads still go to the
+  same endpoints with the same checks.
+- **Checks:** the full `scripts/check.ps1`: lint, format, Django checks, migrations ("No changes detected"), 1589 tests passed, 97% coverage. The UI/UX owner reviewed the running site before approving; the UI/UX owner commits and pushes this round.
+
 ## 2026-11-29: "Offered publicly" is a switch in the Booking types list (branch `master`)
 
 - **Why:** the owner asked for a Yes/No switch instead of plain text, so a

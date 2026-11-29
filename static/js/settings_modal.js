@@ -264,7 +264,8 @@
   });
   function noteChange(event) {
     var form = event.target.form || event.target.closest && event.target.closest("form");
-    if (form && (form.getAttribute("method") || "get").toLowerCase() === "post") dirty = true;
+    // Forms that save themselves (htmx switches) leave nothing unsaved.
+    if (form && !form.hasAttribute("hx-post") && (form.getAttribute("method") || "get").toLowerCase() === "post") dirty = true;
   }
   body.addEventListener("input", noteChange);
   body.addEventListener("change", noteChange);

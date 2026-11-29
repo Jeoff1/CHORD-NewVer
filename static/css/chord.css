@@ -1118,10 +1118,13 @@ a {
 }
 
 /* --- The church address's location picker (church/includes/location_picker.html) --- */
-.chord-loc { display: grid; gap: .5rem; margin: -.25rem 0 1rem; }
+.chord-loc { display: grid; gap: .65rem; margin: .65rem 0 1.1rem; }
 .chord-loc[hidden] { display: none; }
-.chord-loc__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-.chord-loc__btn { display: inline-flex; align-items: center; gap: .4rem; }
+.chord-loc__actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+/* The picker's two buttons (UI/UX owner, 29 Nov 2026): roomy, rounded, readable in both modes; stacked on phones. */
+.chord-loc .chord-loc__btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .5rem 1.05rem; border-radius: 10px; font-size: .95rem; font-weight: 600; }
+.chord-loc .chord-loc__btn .chord-icon { flex: none; }
+@media (max-width: 575.98px) { .chord-loc__actions { flex-direction: column; } .chord-loc .chord-loc__btn { width: 100%; } }
 .chord-loc__map {
   height: 320px;
   border: 1px solid var(--bs-border-color);
@@ -1197,3 +1200,64 @@ html.chord-theme-fade, html.chord-theme-fade *, html.chord-theme-fade *::before,
 .chord-logo--bar img { width: 112px; }
 
 @media (prefers-reduced-motion: reduce) { .chord-logo { transition: none; } }
+
+/* --- File upload (core/widgets/file_input.html; UI/UX owner, 29 Nov 2026) ---------------------------------
+ * The real file input stays (visually hidden, focusable); its label is the button. The current file by its
+ * name, images as a thumbnail; Remove is the clearable field's own checkbox, drawn as a toggle. */
+.chord-file { display: grid; gap: .6rem; padding: .75rem; border: 1px solid var(--bs-border-color); border-radius: 12px; background: var(--bs-tertiary-bg); }
+.chord-file input[type="file"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.chord-file:has(input[type="file"]:focus-visible) .chord-file__btn { outline: 3px solid var(--chord-gold); outline-offset: 2px; }
+.chord-file:has(.is-invalid) { border-color: var(--chord-danger-text); }
+.chord-file__current, .chord-file__pick { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-width: 0; }
+.chord-file__current { padding-bottom: .6rem; border-bottom: 1px solid var(--bs-border-color); }
+.chord-file__thumb { flex: none; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--bs-body-bg); box-shadow: 0 0 0 1px var(--bs-border-color); }
+.chord-file__thumb--round { border-radius: 50%; }
+.chord-file__thumb.is-new { animation: chord-file-in .25s ease both; }
+@keyframes chord-file-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+.chord-file__icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 10px; background: var(--bs-body-bg); color: var(--bs-secondary-color); box-shadow: 0 0 0 1px var(--bs-border-color); }
+.chord-file__info { display: flex; flex: 1 1 10rem; flex-direction: column; min-width: 0; }
+.chord-file__label { font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--bs-secondary-color); }
+.chord-file__name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.chord-file__remove { position: relative; display: inline-flex; align-items: center; margin: 0 !important; cursor: pointer; }
+.chord-file__remove input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chord-file__remove span { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: 0 .85rem; border: 1px solid var(--chord-danger-text); border-radius: 999px; color: var(--chord-danger-text); font-size: .88rem; font-weight: 600; transition: background-color .15s ease, color .15s ease; }
+.chord-file__remove:hover span { background: rgba(176, 42, 55, .08); }
+.chord-file__remove input:focus-visible + span { outline: 3px solid var(--chord-gold); outline-offset: 2px; }
+.chord-file__remove-on { display: none !important; }
+.chord-file__remove:has(input:checked) .chord-file__remove-off { display: none !important; }
+.chord-file__remove:has(input:checked) .chord-file__remove-on { display: inline-flex !important; background: var(--chord-danger-text); color: #FFFFFF; }
+.chord-file:has(.chord-file__remove input:checked) .chord-file__current .chord-file__thumb,
+.chord-file:has(.chord-file__remove input:checked) .chord-file__name { opacity: .45; text-decoration: line-through; }
+.chord-file__btn { min-height: 42px; margin: 0 !important; cursor: pointer; }
+.chord-file__chosen { min-width: 0; overflow: hidden; color: var(--bs-secondary-color); font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.chord-file.has-chosen .chord-file__chosen { color: var(--bs-body-color); font-weight: 600; }
+[data-bs-theme=dark] .chord-file__remove:has(input:checked) .chord-file__remove-on { color: #060F00; }
+
+/* --- Crop before upload (static/js/image_crop.js; UI/UX owner, 29 Nov 2026) ----------------------------- */
+.chord-crop { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 1px solid var(--bs-border-color); border-radius: 18px; background: var(--chord-raised, #FFFFFF); color: var(--bs-body-color); box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .55); }
+.chord-crop[open] { display: flex; flex-direction: column; align-items: center; animation: chord-crop-in .24s cubic-bezier(.2, .8, .2, 1) both; }
+.chord-crop.is-closing { animation: chord-crop-out .15s ease both; }
+.chord-crop::backdrop { background: rgba(6, 15, 0, .62); }
+@keyframes chord-crop-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes chord-crop-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+.chord-crop__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; align-self: stretch; padding: .9rem 1.1rem; border-bottom: 1px solid var(--bs-border-color); }
+.chord-crop__title { margin: 0; font-family: Raleway, "Fira Sans Condensed", sans-serif; font-size: 1.1rem; font-weight: 800; color: var(--chord-heading); }
+.chord-crop__x { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--bs-secondary-color); cursor: pointer; }
+.chord-crop__x:hover, .chord-crop__x:focus-visible { background: var(--bs-secondary-bg); color: var(--bs-body-color); }
+.chord-crop__stage { position: relative; margin: 1.1rem auto .5rem; overflow: hidden; border-radius: 14px; background: #0B1F1B; cursor: grab; touch-action: none; user-select: none; }
+.chord-crop__stage.is-dragging { cursor: grabbing; }
+.chord-crop__stage:focus-visible { outline: 3px solid var(--chord-gold); outline-offset: 3px; }
+.chord-crop__img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.chord-crop__guide { position: absolute; box-shadow: 0 0 0 9999px rgba(6, 15, 0, .6); outline: 2px solid rgba(229, 198, 144, .9); pointer-events: none; }
+.chord-crop__guide.is-round { border-radius: 50%; }
+.chord-crop__hint, .chord-crop__note { margin: .25rem 1rem 0; color: var(--bs-secondary-color); font-size: .9rem; text-align: center; }
+.chord-crop__note { font-size: .8rem; }
+.chord-crop__zoom { display: flex; align-items: center; gap: .6rem; width: min(360px, calc(100% - 2rem)); margin: .6rem auto 0; }
+.chord-crop__zoom input { flex: 1; accent-color: #173630; }
+[data-bs-theme=dark] .chord-crop__zoom input { accent-color: #E5C690; }
+.chord-crop__step { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--bs-border-color); border-radius: 50%; background: transparent; color: var(--bs-body-color); font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.chord-crop__step:hover { background: var(--bs-secondary-bg); }
+.chord-crop__foot { display: flex; align-items: center; gap: .6rem; align-self: stretch; margin-top: 1rem; padding: .85rem 1.1rem; border-top: 1px solid var(--bs-border-color); }
+.chord-crop__spacer { flex: 1; }
+@media (max-width: 575.98px) { .chord-crop__foot { flex-wrap: wrap; } .chord-crop__foot .btn-outline-secondary, .chord-crop__foot .btn-primary { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .chord-crop[open], .chord-crop.is-closing, .chord-file__thumb.is-new { animation: none; } .chord-file__remove span { transition: none; } }

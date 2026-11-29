@@ -53,8 +53,6 @@ form.chord-seg { margin: 0; }
 [data-bs-theme=dark] .chord-lineup-count { background: #E5C690; color: #060F00; }
 .chord-song-row { transition: background-color .15s ease; }
 .chord-song-row:not(.chord-song-row--empty):hover { background: var(--chord-row-hover); }
-.chord-song-row--empty { border-style: dashed; }
-.chord-song-row--empty .text-body-secondary { font-style: italic; }
 .chord-song-row:target { animation: chord-flash 1.6s ease both; }
 .chord-song-row.is-locked { box-shadow: inset 4px 0 0 var(--chord-gold); }
 .chord-song-row__body .fw-semibold { font-size: 1.02rem; }
@@ -171,7 +169,7 @@ tr:hover .chord-art, .chord-row:hover .chord-art { transform: scale(1.05); box-s
 .chord-cal-key { width: 14px; height: 14px; border-radius: 4px; }
 .chord-cal-key--service { background: #173630; }
 .chord-cal-key--booking { background: #E5C690; }
-.chord-cal-key--hidden { border: 1px dashed var(--chord-border-strong); background: var(--bs-tertiary-bg); }
+.chord-cal-key--hidden { border: 1px solid var(--chord-border-strong); background: var(--bs-tertiary-bg); }
 .chord-cal-key--cancelled { background: var(--bs-secondary-bg); }
 [data-bs-theme=dark] .chord-cal-key--service { background: #6E8A83; }
 .chord-cal-card { overflow: hidden; }
@@ -193,7 +191,7 @@ a.chord-cal__event:focus-visible { outline: 2px solid var(--chord-gold); outline
 .chord-cal__event--service { background: #173630; color: #F4F1F0; }
 .chord-cal__event--service .chord-cal__time { color: #E5C690; }
 .chord-cal__event--booking { background: #F3E6C9; color: #173630; box-shadow: inset 3px 0 0 #C9A764; }
-.chord-cal__event--hidden { border: 1px dashed var(--chord-border-strong); background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); }
+.chord-cal__event--hidden { border: 1px solid var(--bs-border-color); background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); }
 .chord-cal__event.is-cancelled { background: var(--bs-secondary-bg); color: var(--bs-secondary-color); text-decoration: line-through; box-shadow: none; }
 .chord-cal__event.is-cancelled .chord-cal__time { color: inherit; }
 [data-bs-theme=dark] .chord-cal__event--service { background: #2E4A44; }
@@ -204,3 +202,11 @@ a.chord-cal__event:focus-visible { outline: 2px solid var(--chord-gold); outline
   .chord-cal__day, .chord-cal__event { transition: none; }
   a.chord-cal__event:hover, a.chord-cal__event:focus-visible { transform: none; }
 }
+
+/* Song Lineup slots (UI/UX owner, 29 Nov 2026): no dashed lines; an empty slot is a soft inset surface with a
+ * quiet placeholder, the same spacing and rounding as a chosen song, its Add button aligned to the right. */
+.chord-song-row { padding: .8rem 1rem; }
+.chord-song-row--empty { margin: .4rem .6rem; padding: .7rem .9rem; border: 1px solid var(--bs-border-color); border-radius: 12px; background: var(--bs-tertiary-bg); }
+.chord-song-row--empty + .chord-song-row:not(.chord-song-row--empty) { border-top: 1px solid var(--bs-border-color); }
+.chord-song-row__slot-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--bs-body-bg); color: var(--bs-secondary-color); box-shadow: 0 0 0 1px var(--bs-border-color); }
+.chord-song-row--empty .btn { margin-left: auto; }

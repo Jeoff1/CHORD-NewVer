@@ -36,7 +36,18 @@ class StyledBoundField(BoundField):
         return attrs
 
 
+# Widgets drawn with CHORD's own templates (UI/UX owner, 29 Nov 2026): the file inputs, so no form shows
+# the browser's bare file control or a storage path. Same inputs and names; only the look differs.
+WIDGET_TEMPLATES = {
+    "django/forms/widgets/clearable_file_input.html": "core/widgets/file_input.html",
+    "django/forms/widgets/file.html": "core/widgets/file_input.html",
+}
+
+
 class ChordFormRenderer(DjangoTemplates):
     bound_field_class = StyledBoundField
     form_template_name = "core/forms/div.html"
     field_template_name = "core/forms/field.html"
+
+    def get_template(self, template_name):
+        return super().get_template(WIDGET_TEMPLATES.get(template_name, template_name))

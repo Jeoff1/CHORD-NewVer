@@ -248,8 +248,10 @@ Designed as an interactive mockup and approved by the UI/UX owner on
   for the people who manage the church: a camera button on the cover and a
   camera badge on the logo, each opening a small menu (Upload, Remove) and
   showing the required size; a picture shows at once with an "Uploading…"
-  overlay while it is sent; a 44 px **•••** button on the right of the name
-  row (`.pf-more`) opening a menu with Edit Profile and View as Visitor
+  overlay while it is sent (after the crop dialog); a 44 px round **•••**
+  button centred on the right of the name row (`.pf-options` and
+  `.pf-more__btn`: green on a soft tint in light mode, gold in dark mode,
+  filled while open) opening a menu with Edit Profile and View as Visitor
   (no banner above the cover any more); a **Private** pill with a lock
   (`.pf-private`, the explanation as a tooltip) on a church that isn't
   public; View as Visitor shows a floating green pill with a gold Exit
@@ -327,6 +329,52 @@ to scroll): 1240 × 860 px at most, radius 20 px.
   opening, content cross-fade (200 ms) on switching; none with reduced
   motion. Thin rounded scrollbars on both sides.
 - Tests: `apps/core/tests/test_settings_modal.py`.
+
+## File upload and crop (29 Nov 2026)
+
+- **Upload component** (`core/widgets/file_input.html`, styles in
+  `chord.css` `.chord-file*`, `static/js/file_input.js`): every form file
+  field. A tertiary panel; the current file by its name only (never the
+  storage path), images as a 56 px thumbnail (round for logos); a Remove
+  toggle (the clearable field's checkbox, drawn as a red pill that becomes
+  "Will be removed · Undo" and fades the current file); a Choose image,
+  Choose file or Replace button (the real input stays focusable); the
+  chosen file's name and size, and a preview for images. The field's help
+  text keeps the formats, size and dimensions.
+- **Crop dialog** (`static/js/image_crop.js`, `.chord-crop*` in
+  `chord.css`): for inputs with `data-crop="logo"` (circle guide, saved at
+  512 × 512 px) or `"banner"` (3:1 guide, saved at 1920 × 640 px) when a
+  PNG, JPEG or WebP is chosen: the image on a dark stage with the guide
+  and the rest dimmed; drag or arrow keys to move; a zoom slider, ± buttons,
+  the mouse wheel or + and -; Reset, Cancel, Use photo. A canvas draws the
+  chosen area into the same input, then the page carries on (its preview,
+  validation and upload). GIFs and other files skip it. Used by the church
+  page's camera menus, Church details, Public homepage and registration.
+- **Switches that save themselves** (Settings lists, `active_switch.html`;
+  `components.js`): a gold spinner while saving (the switch can't be
+  flipped again), "✓ Saved" when the server confirms, and on failure the
+  switch goes back with a shake and an error toast. Never an unsaved
+  change in the Settings modal.
+- **Location picker buttons:** 44 px, padded, rounded, a .65 rem gap,
+  full width and stacked on phones (`.chord-loc` in `chord.css`).
+- **Song Lineup empty slots** and the calendar's hidden bookings use solid
+  borders; dashed borders are gone from the app, the calendar and
+  registration.
+
+## The landing page in light mode (29 Nov 2026)
+
+Light mode is real on the public pages: the nav (white with a blur, dark
+links, the account button and phone menu light), the hero (the same photo
+washed with the page colour, dark headline and text, deeper gold accents),
+the roles band (a light surface over a faint photo), the footers (landing,
+directory, church page: warm light grey) and the loading intro (the page
+colour with a gold glow) all have light versions (`[data-bs-theme="light"]`
+rules at the end of `landing.css`, plus `directory.css`, `account.css` and
+`register.css` for registration's header). Dark mode is unchanged; the gold
+call to action is the same in both. The CHORD logo shows the original
+artwork in light mode and the gold copy in dark mode (`variant="auto"`). The
+theme comes from the existing head script: the device for guests, the
+person's Appearance when signed in; no toggle on the page.
 
 ## Navigation state (29 Nov 2026)
 

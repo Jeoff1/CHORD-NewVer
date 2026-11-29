@@ -92,3 +92,17 @@ def mark_current(path, links):
 def section_tabs(context, links):
     request = context.get("request")
     return mark_current(request.path if request else "", list(links))
+
+
+@register.filter
+def filename(value):
+    """A stored file's own name, without its folders (file inputs show this,
+    never the storage path)."""
+    name = getattr(value, "name", value) or ""
+    return str(name).replace("\\", "/").rsplit("/", 1)[-1]
+
+
+@register.filter
+def is_image_accept(accept):
+    """True when a file input's ``accept`` asks for images."""
+    return "image" in str(accept or "")
