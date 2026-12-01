@@ -255,29 +255,11 @@ td > .chord-empty { padding-block: 1.75rem; }
 .chord-person--sm { width: 32px; height: 32px; font-size: .75rem; }
 
 /* --- Step-by-step pop-ups (New booking, Request a booking; the owner, 1 Dec 2026) ----------
- * occasions/includes/booking_popup.html: the step list under the title (numbered dots joined by a line;
- * the current step gold, finished ones green with a check, gold in dark mode), one panel at a time. */
-.chord-wizard { display: flex; margin: 0; padding: .9rem 1rem .8rem; list-style: none; border-bottom: 1px solid var(--bs-border-color); }
-.chord-wizard__step { position: relative; flex: 1 1 0; min-width: 0; }
-.chord-wizard__step:not(:last-child)::after { content: ""; position: absolute; top: 1rem; left: calc(50% + 1.3rem); right: calc(-50% + 1.3rem); height: 2px; border-radius: 2px; background: var(--bs-border-color); transition: background-color .25s ease; }
-.chord-wizard__step.is-done:not(:last-child)::after { background: var(--chord-green); }
-[data-bs-theme=dark] .chord-wizard__step.is-done:not(:last-child)::after { background: var(--chord-gold); }
-.chord-wizard__btn { display: flex; flex-direction: column; align-items: center; gap: .35rem; width: 100%; padding: 0 .25rem; border: 0; border-radius: 10px; background: none; color: var(--bs-secondary-color); font-size: .8rem; font-weight: 600; line-height: 1.2; text-align: center; }
-.chord-wizard__btn:disabled { cursor: default; }
-.chord-wizard__btn:focus-visible { outline: 3px solid var(--chord-gold); outline-offset: 2px; }
-.chord-wizard__dot { display: grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid var(--bs-border-color); border-radius: 50%; background: var(--bs-body-bg); color: var(--bs-secondary-color); font-family: Raleway, "Fira Sans Condensed", sans-serif; font-weight: 800; transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
-.chord-wizard__check { display: none; }
-.chord-wizard__btn:not(:disabled):hover .chord-wizard__dot { border-color: var(--chord-gold); }
-.chord-wizard__step.is-current .chord-wizard__btn { color: var(--bs-body-color); }
-.chord-wizard__step.is-current .chord-wizard__dot { border-color: var(--chord-gold); background: var(--chord-gold); color: #173630; box-shadow: 0 0 0 4px rgba(229, 198, 144, .25); }
-.chord-wizard__step.is-done .chord-wizard__dot { border-color: var(--chord-green); background: var(--chord-green); color: #E5C690; }
-[data-bs-theme=dark] .chord-wizard__step.is-done .chord-wizard__dot { border-color: var(--chord-gold); background: transparent; color: var(--chord-gold); }
-.chord-wizard__step.is-done .chord-wizard__num { display: none; }
-.chord-wizard__step.is-done .chord-wizard__check { display: grid; animation: chord-check-pop .35s var(--chord-ease) both; }
+ * occasions/includes/booking_popup.html: one panel at a time, no step list; "Step 1 of 4" at the left of
+ * the footer. */
 .chord-wizard__panel { min-width: 0; margin: 0; padding: 0; border: 0; animation: chord-fade-up .22s var(--chord-ease) both; }
 .chord-wizard__panel > .mb-3:last-of-type { margin-bottom: 0 !important; }
 .chord-wizard__count { margin-right: auto; color: var(--bs-secondary-color); font-size: .85rem; }
-/* chord-check-pop is planning.css's, loaded on every page by base.html. */
 
 /* --- Shared motion --------------------------------------------------------------- */
 @keyframes chord-fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -286,8 +268,7 @@ td > .chord-empty { padding-block: 1.75rem; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .form-control, .form-select, .form-check-input, .table > tbody > tr, .chord-card-link, .chord-seg a, .chord-row, .chord-row__chev, .dropdown-item, .dropdown-toggle::after, .pagination .page-link, .chord-search__clear, .chord-msg__close, .modal.fade .modal-dialog, .htmx-indicator { transition: none !important; }
   .btn:active:not(:disabled), .btn-primary:hover:not(:disabled), .btn-danger:hover:not(:disabled), .chord-card-link:hover, .chord-row:hover .chord-row__chev { transform: none; }
-  .dropdown-menu.show, .chord-confirm[open], .chord-confirm.is-closing, .chord-confirm[open]::backdrop, .chord-msgs.is-floating .chord-msg, .chord-msg.is-leaving, .chord-msg__bar, .invalid-feedback, .chord-empty, .chord-reveal, .chord-wizard__panel, .chord-wizard__check { animation: none !important; }
-  .chord-wizard__dot, .chord-wizard__step::after { transition: none; }
+  .dropdown-menu.show, .chord-confirm[open], .chord-confirm.is-closing, .chord-confirm[open]::backdrop, .chord-msgs.is-floating .chord-msg, .chord-msg.is-leaving, .chord-msg__bar, .invalid-feedback, .chord-empty, .chord-reveal, .chord-wizard__panel { animation: none !important; }
   .chord-skeleton { animation: none; }
   .btn.is-busy::before, .chord-spinner { animation-duration: 1.6s; }
 }

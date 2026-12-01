@@ -334,20 +334,20 @@ to scroll): 1240 × 860 px at most, radius 20 px.
 
 New booking and Request a booking ([[Occasions]], "Bookings as one page"):
 a Bootstrap modal (`occasions/includes/booking_popup.html`) anchored at the
-top, so the title and step list stay put while steps change height.
+top, so the title stays put while steps change height.
 
-- **Step list** (`.chord-wizard` in `components.css`): numbered dots
-  joined by a line, each step's name under its dot; the current one gold
-  with a soft ring, finished ones green with a check that pops in (gold
-  outline in dark mode), and a finished step's dot opens it again.
-- **One panel at a time** (`.chord-wizard__panel`, fading up), with "Step
-  2 of 4" read out politely at the left of the footer, Back, and Next or
-  the save button on the last step.
+- **No step list** above the steps (the owner, 1 Dec 2026, after seeing
+  one): the footer's "Step 2 of 4" says where the person is, and each
+  panel names its step for screen readers.
+- **One panel at a time** (`.chord-wizard__panel` in `components.css`,
+  fading up), with "Step 2 of 4" read out politely at the left of the
+  footer (`.chord-wizard__count`), Back, and Next or the save button on
+  the last step.
 - **Errors** under each field as the server words them, the box marked
   invalid and described by the message; typing clears it. Enter in a box
   moves on. The save button spins while saving.
 - Motion stops under `prefers-reduced-motion`; on phones the modal fills
-  the width and the step names wrap.
+  the width.
 
 ## File upload and crop (29 Nov 2026)
 

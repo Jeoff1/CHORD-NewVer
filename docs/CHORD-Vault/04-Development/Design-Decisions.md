@@ -1170,8 +1170,9 @@ the form at a time.
   goes on only when the steps so far have no errors; a clash with a
   worship service or another booking shows on When, named only for people
   who may see it. The last step saves and goes to the new booking's page.
-  Back and the step list go back to finished steps. No review step: the
-  owner named four.
+  Back goes back a step. No step list above the steps (the owner, 1 Dec
+  2026, after seeing one): the footer's "Step 1 of 4" says where the
+  person is. No review step: the owner named four.
 - **Request a booking pop-up:** for people who request without approving,
   the same pop-up in three steps (The service, When, Note); sending goes
   to My requests.

@@ -3,7 +3,8 @@
  * the owner, 1 Dec 2026), one step at a time. Next sends the form in the background with "check" (nothing is
  * saved; PopupFormMixin in occasions/views.py) and goes on only when the steps so far have no errors, so a
  * clash shows on the When step. The last step saves in the background and goes to the page the server names;
- * errors bring back the first step that has one. A finished step can be opened again from the step list.
+ * errors bring back the first step that has one. There is no step list (the owner, 1 Dec 2026): Back goes
+ * back, and "Step 1 of 4" in the footer says where the person is.
  * Any link to the form's own page opens the pop-up instead. Without this script those links open that page.
  */
 (function () {
@@ -29,7 +30,6 @@
   var panels = Array.prototype.slice.call(box.querySelectorAll("[data-step]"));
   if (!form || !panels.length) return;   // no booking type yet: the pop-up only says so
 
-  var marks = Array.prototype.slice.call(box.querySelectorAll("[data-step-mark]"));
   var back = box.querySelector("[data-step-back]");
   var next = box.querySelector("[data-step-next]");
   var save = box.querySelector("[data-step-submit]");
@@ -37,8 +37,6 @@
   var alertBox = box.querySelector("[data-step-alert]");
   var last = panels.length;
   var current = 1;
-  var furthest = 1;   // any step reached once can be opened again
-  var done = {};
   var busy = false;
   var leaving = false;
 
@@ -46,15 +44,7 @@
 
   function show(step) {
     current = step;
-    furthest = Math.max(furthest, step);
     panels.forEach(function (panel, i) { panel.hidden = i + 1 !== step; });
-    marks.forEach(function (mark, i) {
-      var n = i + 1;
-      mark.classList.toggle("is-current", n === step);
-      mark.classList.toggle("is-done", !!done[n] && n !== step);
-      if (n === step) mark.setAttribute("aria-current", "step"); else mark.removeAttribute("aria-current");
-      mark.querySelector("[data-step-goto]").disabled = n === step || n > furthest;
-    });
     back.hidden = step === 1;
     next.hidden = step === last;
     save.hidden = step !== last;
@@ -71,11 +61,6 @@
 
   box.addEventListener("shown.bs.modal", focusStep);
   back.addEventListener("click", function () { if (!busy && current > 1) show(current - 1); });
-  marks.forEach(function (mark, i) {
-    mark.querySelector("[data-step-goto]").addEventListener("click", function () {
-      if (!busy && i + 1 <= furthest) show(i + 1);
-    });
-  });
 
   // --- Errors --------------------------------------------------------------------------------
 
@@ -183,7 +168,6 @@
         if (bad !== current) show(bad); else focusStep();
         return;
       }
-      for (var n = 1; n <= current; n++) done[n] = true;
       show(current + 1);
     }).catch(failed).then(function () { setBusy(next, false); });
   }
@@ -212,10 +196,6 @@
       }
       clearErrors();
       var bad = showErrors(result.body.errors || {}, last);
-      Object.keys(result.body.errors || {}).forEach(function (name) {
-        var step = stepOf(name);
-        if (step) done[step] = false;
-      });
       if (bad) show(bad); else focusStep();
     }).catch(failed).then(function () { if (!leaving) setBusy(save, false); });
   });

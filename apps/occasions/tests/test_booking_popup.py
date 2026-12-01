@@ -29,9 +29,10 @@ def tabs(page):
 
 
 def popup_steps(page):
-    """The pop-up's step names, and each step's fields, in order."""
+    """The pop-up's step names (each panel's heading for screen readers),
+    and each step's fields, in order."""
     html = page.content.decode()
-    names = re.findall(r'class="chord-wizard__name">([^<]+)<', html)
+    names = re.findall(r'class="visually-hidden">Step \d+ of \d+: ([^<]+)<', html)
     panels = html.split('<fieldset class="chord-wizard__panel" data-step="')[1:]
     return names, [re.findall(r'data-field="(\w+)"', panel) for panel in panels]
 
@@ -85,9 +86,13 @@ class BookingPopupTests(OccasionTestCase):
                 ["notes"],
             ],
         )
-        # Only the first step shows at first; the fields have their own ids.
+        # Only the first step shows at first, with no step list above it
+        # (the owner, 1 Dec 2026), only "Step 1 of 4" in the footer; the
+        # fields have their own ids.
         self.assertContains(page, 'data-step="2" hidden>')
         self.assertNotContains(page, 'data-step="1" hidden>')
+        self.assertNotContains(page, "chord-wizard__step")
+        self.assertContains(page, "data-step-count>Step 1 of 4</span>")
         self.assertContains(page, 'id="popup_occasion_for"')
         self.assertContains(page, ">Save booking</button>")
 

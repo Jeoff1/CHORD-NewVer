@@ -2,6 +2,24 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: No step list in the booking pop-ups (branch `bookings-popup-no-step-list`)
+
+- **Why:** the owner saw the step list above the New booking pop-up's
+  fields and asked to remove it.
+- **What changed:** the numbered step list is gone from
+  `occasions/includes/booking_popup.html`, with its script
+  (`booking_popup.js`: no step marks or jumping to a finished step) and
+  styles (`.chord-wizard` and its parts in `components.css`; the panel
+  and the footer's "Step 1 of 4" stay). Back, Next, each step's check and
+  saving are unchanged. The owner's screenshot showed the list without its
+  styles: the browser had kept the old `components.css`, which a hard
+  refresh (Ctrl+F5) replaces.
+- **Checks:** `apps/occasions` and `test_app_shell.py`: 106 tests passed
+  (`test_booking_popup.py` reads the step names from each panel's heading
+  and checks there is no step list); both pop-ups walked through again in
+  headless Chrome: 32 checks passed, no JavaScript errors; the full
+  `scripts/check.ps1` run by the pre-commit hook.
+
 ## 2026-12-01: Bookings as one page, New booking as a step-by-step pop-up (branch `bookings-one-page`)
 
 - **Why:** the owner wanted only All Bookings in the sidebar, with New

@@ -144,13 +144,14 @@ Built from [[UI-UX-Master-Plan]] §10 with the shared record patterns
   link is All Bookings (My Requests without `view_occasion`), current on
   every Occasions page, with the waiting count.
 - **Pop-ups** (`occasions/includes/booking_popup.html`,
-  `occasions/static/occasions/booking_popup.js`, `.chord-wizard` in
-  `components.css`): the header's button opens New booking (people with
+  `occasions/static/occasions/booking_popup.js`, `.chord-wizard__panel`
+  in `components.css`): the header's button opens New booking (people with
   `occasions.add_occasion`) or Request a booking (people who may request,
   while a type is switched on) over the page, one step at a time. The steps
   are each form's `STEPS` (`forms.py`, read by `form_steps()`): New booking
   is The service, When, Where and who, Notes; Request a booking is The
-  service, When, Note. The full pages show the same steps as sections.
+  service, When, Note. No step list above them: the footer says "Step 1
+  of 4". The full pages show the same steps as sections.
   Without a switched-on type, New booking says so and links to Booking
   types.
 - **Checking each step** (`PopupFormMixin`): the pop-up posts the form with
@@ -164,7 +165,7 @@ Built from [[UI-UX-Master-Plan]] §10 with the shared record patterns
   opens the pop-up; without JavaScript it opens the page. Edit and
   deciding a request stay pages.
 - Tests: `apps/occasions/tests/test_booking_popup.py`; walked through in
-  headless Chrome (both pop-ups, a clash, Back, the step list, Enter,
+  headless Chrome (both pop-ups, a clash, Back, Enter,
   saving, a phone width, dark mode).
 
 ## Permissions
