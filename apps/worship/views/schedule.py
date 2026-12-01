@@ -38,7 +38,7 @@ from ..forms import (
     ThemeForm,
 )
 from ..models import BibleSettings, Lineup, ServiceTemplate, Theme, WorshipService
-from ..planning import planning_context
+from ..planning import THEME, planning_context, plans
 from .base import ServiceMixin, WorshipMixin, can_plan, service_url
 from .lineups import lineup_context
 from .suggestions import can_suggest
@@ -249,18 +249,35 @@ class ServiceUpdateView(ServiceFormMixin, UpdateView):
 
 
 class ThemeView(ServiceMixin, FormPageMixin, UpdateView):
-    """Post a service's theme, or edit the one already posted."""
+    """Post a service's theme, or edit the one already posted: the Theme
+    step, laid out like the other Planning Steps (owner, 1 Dec 2026)."""
 
     permission_required = "worship.change_theme"
     form_class = ThemeForm
     submit_label = "Save theme"
+    template_name = "worship/theme_form.html"
 
     def get_object(self, queryset=None):
-        return self.service.posted_theme or Theme(service=self.service)
+        theme = self.service.posted_theme
+        # The saved title, for under the heading: the form changes the
+        # instance's fields as it checks them.
+        self.saved_title = theme.title if theme else ""
+        # A new theme by the service's id only: built with the service itself,
+        # it would hang on the service as its posted theme before it is saved,
+        # and the step bar would call the Theme step done.
+        return theme or Theme(service_id=self.service.pk)
 
     def get_page_title(self):
-        verb = "Edit the" if self.object.pk else "Post the"
-        return f"{verb} theme for {self.service}"
+        # The service is in the back link and under the heading.
+        return "Edit the theme" if self.object.pk else "Post the theme"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["theme_title"] = self.saved_title
+        if plans(self.request.user):
+            context.update(planning_context(self.service, self.request.user))
+            context["step_here"] = THEME
+        return context
 
     def get_cancel_url(self):
         return self.service_url()

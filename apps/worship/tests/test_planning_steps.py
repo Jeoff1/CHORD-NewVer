@@ -242,6 +242,50 @@ class TeamStepPageTests(PlanningTestCase):
         self.assertEqual(step_labels(page), 0)
 
 
+class ThemeStepPageTests(PlanningTestCase):
+    """The Theme step looks like the other steps too (owner, 1 Dec 2026):
+    the back link, the service under the heading, the step bar with Theme
+    marked, and the form in the main column."""
+
+    def test_the_theme_step_has_the_step_bar_and_the_same_header(self):
+        page = self.page(self.pastor, "theme")
+        self.assertEqual(step_labels(page), 4)
+        content = page.content.decode()
+        here = content[content.index("is-here") :][:600]
+        self.assertIn(
+            f'href="{url(self.service, "theme")}" class="stretched-link" '
+            'aria-current="page">Theme',
+            here,
+        )
+        self.assertContains(page, '<h1 class="h3 mb-0">Post the theme</h1>')
+        # Nothing is posted yet: the step bar doesn't call Theme done.
+        self.assertIn("Not posted", here)
+        self.assertNotIn("is-done", here[:200])
+        self.assertContains(
+            page, '<p class="chord-page-header__subtitle">Sunday test</p>'
+        )
+        self.assertContains(page, f"<span>Back to {self.service}</span>")
+        self.assertContains(page, 'class="chord-columns"')
+        self.assertNotContains(page, "col-lg-8 col-xl-7")
+        self.assertContains(
+            page,
+            f'class="chord-sb__sublink is-active" href="{reverse("worship:home")}"',
+        )
+        # Still the same form: its scripts, the sermon PDF upload, Save.
+        self.assertContains(page, "worship/scripture.js")
+        self.assertContains(page, 'enctype="multipart/form-data"')
+        self.assertContains(page, ">Save theme</button>")
+
+    def test_editing_shows_the_theme_under_the_heading(self):
+        make_theme(self.service, title="Grace that forgives")
+        page = self.page(self.pastor, "theme")
+        self.assertContains(page, '<h1 class="h3 mb-0">Edit the theme</h1>')
+        self.assertContains(
+            page,
+            '<p class="chord-page-header__subtitle">Sunday test · Grace that forgives',
+        )
+
+
 class SongLineupPageTests(PlanningTestCase):
     def test_before_a_lineup_the_page_holds_the_suggestions(self):
         make_theme(self.service)

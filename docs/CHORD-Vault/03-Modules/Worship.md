@@ -585,6 +585,14 @@ Phase 9C (2026-11-26), **guided service planning** ([[Design-Decisions]],
   its page (`includes/planning_steps.html`). The team step is suggested,
   never required: it stops being the next step once a search ran or a
   lineup exists, or when the roster is closed.
+- **One layout for every step page** (owner, 1 Dec 2026): Theme
+  (`ThemeView`, `theme_form.html`: "Post the theme" or "Edit the theme",
+  the form beside "What the theme is for"), the team (`teams/assign.html`),
+  Song Lineup and Confirm all have "Back to <service>", the heading with
+  the service and its saved theme under it, and the step bar with their
+  own step marked (`step_here`) for people who plan (`planning.plans`).
+  A new theme is built by the service's id (`Theme(service_id=...)`), so
+  it never counts as posted before it is saved.
 - **Service page:** the step bar and the **next-step panel**
   (`includes/next_step.html`) for people who plan, never on a cancelled
   service; then the theme card and the lineup card (which shows the

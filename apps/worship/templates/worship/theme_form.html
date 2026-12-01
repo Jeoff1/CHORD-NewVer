@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load church %}
+
+{% block title %}Theme · {{ service }}{% endblock %}
+
+{% block extra_head %}{{ form.media }}{% endblock %}
+
+{% block content %}
+  {% label "sermon" as sermon_word %}
+  {% url 'worship:service' public_id=service.public_id as back_url %}{% with service_name=service|stringformat:"s" %}{% include "includes/back_link.html" with url=back_url label="Back to "|add:service_name %}{% endwith %}
+
+  {% comment %}
+    The Theme step (Phase 9C). Laid out like the team, Song Lineup and Confirm steps (owner, 1 Dec 2026): the
+    back link, the header with the service and its theme, the step bar with Theme marked (for people who plan),
+    then the form beside a short note on what the theme is for. Saving returns to the service.
+  {% endcomment %}
+  <div class="chord-page-header">
+    <div class="chord-page-header__text">
+      <h1 class="h3 mb-0">{{ page_title }}</h1>
+      <p class="chord-page-header__subtitle">{{ service.name }}{% if theme_title %} · {{ theme_title }}{% endif %}</p>
+    </div>
+  </div>
+
+  {% if steps %}{% include "worship/includes/planning_steps.html" %}{% endif %}
+
+  <div class="chord-columns">
+    <div class="chord-main">
+      <section class="card shadow-sm" aria-labelledby="theme-form-title">
+        <div class="card-body p-4">
+          <h2 id="theme-form-title" class="visually-hidden">The theme</h2>
+          <form method="post"{% if form.is_multipart %} enctype="multipart/form-data"{% endif %} novalidate>
+            {% csrf_token %}
+            {{ form }}
+            <div class="chord-form-actions">
+              <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+              {% if cancel_url %}<a href="{{ cancel_url }}" class="btn btn-outline-secondary">Cancel</a>{% endif %}
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <div class="chord-side">
+      <section class="card shadow-sm" aria-labelledby="theme-use-title">
+        <div class="card-body">
+          <div class="chord-card-head"><h2 id="theme-use-title" class="card-title">What the theme is for</h2></div>
+          <p class="small text-body-secondary mb-0">Song suggestions start from the theme: its title, Bible passage and a few sentences about the {{ sermon_word|lower }}.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+{% endblock %}

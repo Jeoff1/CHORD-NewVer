@@ -2,6 +2,29 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: The Theme step looks like the other steps too (branch `planning-team-step`)
+
+- **Why:** after the team step, the owner asked for the theme page to
+  match as well: it was the shared narrow form page with no step bar.
+- **What changed:** `ThemeView` uses its own `worship/theme_form.html`
+  (the form's media, fields, Save theme and Cancel unchanged): "Back to
+  <service>", **Post the theme** or **Edit the theme** with the service
+  and its saved title under it, the step bar with Theme marked
+  (`step_here=THEME`, for `planning.plans`), then the form beside a "What
+  the theme is for" card. Found while building it: a new theme was built
+  with the service (`Theme(service=...)`), which also hung it on the
+  service as its posted theme, so the step bar would have called Theme
+  done before saving. It is now built by the service's id. No model or
+  route changed; no migration.
+- **Checks:** `apps.worship`, `apps.church` and `apps.teams`: 865 tests
+  passed (2 new in `test_planning_steps.py`, `ThemeStepPageTests`,
+  including "Not posted" before saving); the full `scripts/check.ps1` run
+  by the pre-commit hook. Headless Chrome on a throwaway database (dropped
+  afterwards): 7 checks passed. The Theme, team and Song Lineup headings
+  and step bars line up (the theme page's scrollbar takes 15 px). Editing
+  shows the saved title, a new theme shows "Not posted", and saving
+  returns to the service with Theme posted. No JavaScript errors.
+
 ## 2026-12-01: The team step looks like the other steps (branch `planning-team-step`)
 
 - **Why:** the owner found that moving to the Praise Team step while

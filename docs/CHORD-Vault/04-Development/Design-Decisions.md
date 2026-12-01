@@ -1615,6 +1615,12 @@ Suggestions, Lineup, Confirmed, Playlist) described above.
   it) beside "<Team> so far". The sidebar keeps Planning > Worship
   Services current (`teams:assign` belongs to that link), as on the other
   steps. Assigning, Done and who may assign are unchanged.
+- **The Theme step too** (the owner, the same day): the theme page is
+  laid out the same way: "Back to <service>", **Post the theme** or
+  **Edit the theme** with the service (and its saved theme) under it, the
+  step bar with Theme marked, then the form (Save theme, Cancel) beside a
+  short "What the theme is for" card using the next-step panel's words.
+  The fields, saving and where it returns are unchanged.
 - **The pastor assigns the team by default:** the owner's steps have the
   pastor assign the team, so Pastoral Staff now also holds
   `teams.add_assignment` and `teams.delete_assignment` by default (Worship
