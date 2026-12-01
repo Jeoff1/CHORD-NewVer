@@ -8,6 +8,13 @@ development task.
 
 ## Current status
 
+**Bookings as one page (1 Dec 2026), branch `bookings-one-page`:** the
+sidebar's Bookings group has one link, All Bookings; Upcoming, Past,
+Requests and My requests are its tabs, and New booking (The service, When,
+Where and who, Notes) and Request a booking open as step-by-step pop-ups
+that catch a clash on the When step ([[Occasions]], [[Design-Decisions]],
+"Bookings as one page").
+
 **Accounts in a batch (29 Nov 2026):** a church's administrator adds
 people from Members > Users > Add users in a batch (emails, optional
 names, one role); each new person is emailed a temporary password, and at

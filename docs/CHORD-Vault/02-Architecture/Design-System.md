@@ -330,6 +330,25 @@ to scroll): 1240 × 860 px at most, radius 20 px.
   motion. Thin rounded scrollbars on both sides.
 - Tests: `apps/core/tests/test_settings_modal.py`.
 
+## Step-by-step pop-ups (1 Dec 2026)
+
+New booking and Request a booking ([[Occasions]], "Bookings as one page"):
+a Bootstrap modal (`occasions/includes/booking_popup.html`) anchored at the
+top, so the title and step list stay put while steps change height.
+
+- **Step list** (`.chord-wizard` in `components.css`): numbered dots
+  joined by a line, each step's name under its dot; the current one gold
+  with a soft ring, finished ones green with a check that pops in (gold
+  outline in dark mode), and a finished step's dot opens it again.
+- **One panel at a time** (`.chord-wizard__panel`, fading up), with "Step
+  2 of 4" read out politely at the left of the footer, Back, and Next or
+  the save button on the last step.
+- **Errors** under each field as the server words them, the box marked
+  invalid and described by the message; typing clears it. Enter in a box
+  moves on. The save button spins while saving.
+- Motion stops under `prefers-reduced-motion`; on phones the modal fills
+  the width and the step names wrap.
+
 ## File upload and crop (29 Nov 2026)
 
 - **Upload component** (`core/widgets/file_input.html`, styles in

@@ -161,6 +161,28 @@ def _ends(starts_at, minutes):
     return starts_at + datetime.timedelta(minutes=minutes)
 
 
+PASSED = "Choose a date and time that hasn't passed yet."
+
+
+def why_not_free(church, starts_at, minutes, user, *, exclude=None):
+    """Why ``minutes`` from ``starts_at`` can't be booked, or "" when the
+    time is free. The New booking pop-up asks on its When step, so a clash
+    shows before the rest is filled in (the owner, 1 Dec 2026); saving
+    checks again under the lock."""
+    found = clashes(church, starts_at, _ends(starts_at, minutes), exclude=exclude)
+    return clash_message(found, user) if found else ""
+
+
+def why_not_requestable(occasion_type, starts_at, user):
+    """The same for a request: its time mustn't have passed, and it takes
+    its type's usual length."""
+    if starts_at <= timezone.now():
+        return PASSED
+    return why_not_free(
+        occasion_type.church, starts_at, occasion_type.length_minutes, user
+    )
+
+
 # --- Occasions ------------------------------------------------------------------
 
 
@@ -224,12 +246,10 @@ def request_occasion(requester, occasion_type, starts_at, occasion_for, note="")
     """Send an Occasion Request; it is Pending until someone decides."""
     if not occasion_type.is_active:
         raise OccasionRefused("That booking type can't be requested.")
-    if starts_at <= timezone.now():
-        raise OccasionRefused("Choose a date and time that hasn't passed yet.")
+    problem = why_not_requestable(occasion_type, starts_at, requester)
+    if problem:
+        raise OccasionRefused(problem)
     church = occasion_type.church
-    _check_free(
-        church, starts_at, _ends(starts_at, occasion_type.length_minutes), requester
-    )
     request = OccasionRequest.objects.create(
         church=church,
         requester=requester,
@@ -299,7 +319,7 @@ def approve(request, actor, *, starts_at=None, officiant=None, venue=""):
         before = snapshot(locked, REQUEST_AUDIT_FIELDS)
         starts_at = starts_at or locked.starts_at
         if starts_at <= timezone.now():
-            raise OccasionRefused("Choose a date and time that hasn't passed yet.")
+            raise OccasionRefused(PASSED)
         occasion = Occasion(
             church=locked.church,
             occasion_type=locked.occasion_type,

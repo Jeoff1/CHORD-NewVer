@@ -2,6 +2,38 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: Bookings as one page, New booking as a step-by-step pop-up (branch `bookings-one-page`)
+
+- **Why:** the owner wanted only All Bookings in the sidebar, with New
+  Booking and Booking Requests inside it, and New booking as a pop-up that
+  shows The service, When, Where and who and Notes one at a time
+  ([[Design-Decisions]], "Bookings as one page").
+- **What changed:** the sidebar's Bookings group has one link, All
+  Bookings (My Requests for people who don't see the church's bookings),
+  current on every Occasions page and carrying the waiting count. The
+  list, Requests and My requests share one header and tabs
+  (`occasions/includes/bookings_head.html`, `BookingsPageMixin`); the
+  Requests tab dropped its two summary counts. New booking and Request a
+  booking open as pop-ups (`occasions/includes/booking_popup.html`,
+  `occasions/static/occasions/booking_popup.js`, `.chord-wizard` in
+  `components.css`) whose steps are each form's `STEPS` (`form_steps()`);
+  the full pages show the same steps as sections and stay for browsers
+  without JavaScript. The two create views answer the pop-up in JSON
+  (`PopupFormMixin`): `check` checks without saving, the chosen time
+  included (`rules.why_not_free`, `rules.why_not_requestable`, which
+  `request_occasion` now uses; `rules.PASSED` is the one "hasn't passed"
+  message). Edit and Decide stay pages. No model, field, route, permission
+  or rule changed; no migration.
+- **Checks:** the full `scripts/check.ps1`: lint, format, Django checks,
+  migrations (none), 1604 tests passed (15 new in
+  `apps/occasions/tests/test_booking_popup.py`; the sidebar tests in
+  `apps/church/tests/test_app_shell.py` rewritten for one link), 97%
+  coverage. Both pop-ups walked through in headless Chrome on a test
+  database (a throwaway script, not committed): 32 checks passed (steps,
+  errors, a clash on When named only for people who may see it, Back, the
+  step list, Enter, saving and the toast, a phone width, dark mode) with no
+  JavaScript errors.
+
 ## 2026-11-29: Visual corrections and light mode for the public pages (branch `joy-ui-ux-v4`)
 
 - **Why:** the lead developer's review ([[Design-Decisions]], "The lead

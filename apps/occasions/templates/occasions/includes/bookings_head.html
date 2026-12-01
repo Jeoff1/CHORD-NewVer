@@ -1,0 +1,28 @@
+{% load ui %}{% comment %}
+  The Bookings page's header (the owner, 1 Dec 2026): the sidebar holds only All Bookings, and its pages are
+  these tabs: Upcoming, Past, Requests (for approvers, with the waiting count) and My requests (for people who
+  request without approving). A person with one tab sees no tab bar. The button opens New booking or Request a
+  booking as a pop-up (booking_popup.html); without JavaScript it opens that form's page.
+  Takes the context from BookingsPageMixin: booking_tabs, popup, sees_bookings.
+{% endcomment %}
+{% if sees_bookings %}
+  {% page_header "Bookings" subtitle="Weddings, baptisms, funerals and other special events. They share the calendar with worship services: the same time can't be booked twice." %}
+    {% if popup %}<a href="{{ popup.url }}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}{{ popup.title }}</a>{% endif %}
+  {% endpage_header %}
+{% else %}
+  {% page_header "My requests" subtitle="Bookings you asked for, such as a wedding, a baptism or a funeral. You get a notification when one is approved or declined." %}
+    {% if popup %}<a href="{{ popup.url }}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}{{ popup.title }}</a>{% endif %}
+  {% endpage_header %}
+{% endif %}
+
+{% if booking_tabs|length > 1 %}
+  <nav aria-label="Bookings">
+    <ul class="chord-seg">
+      {% for tab in booking_tabs %}
+        <li><a href="{{ tab.url }}"{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }}{% if tab.key == "requests" and pending_occasions %}<span class="chord-seg__count">{{ pending_occasions }}<span class="visually-hidden"> waiting</span></span>{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+{% endif %}
+
+{% if popup %}{% include "occasions/includes/booking_popup.html" %}{% endif %}

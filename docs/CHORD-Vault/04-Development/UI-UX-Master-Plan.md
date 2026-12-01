@@ -231,7 +231,9 @@ Sidebar: persistent, collapsible, categories and nested groups, active
 page, remembered scroll, mobile off-canvas, CHORD logo, church panel,
 Settings and Sign Out at the foot; the real navigation tree and
 permissions. Request a Booking and My Requests stay out of the regular
-administrator sidebar; eligible members keep theirs.
+administrator sidebar; eligible members keep theirs. Since 1 Dec 2026 the
+Bookings group has one link, All Bookings, and those pages are its tabs
+and pop-ups ([[Design-Decisions]], "Bookings as one page").
 
 ## 10. Phase 4: Management — Services and Bookings
 

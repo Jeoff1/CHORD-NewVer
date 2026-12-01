@@ -4,19 +4,8 @@
 {% block title %}Bookings{% endblock %}
 
 {% block content %}
-  {% load ui %}
-  {% page_header "Bookings" subtitle="Weddings, baptisms, funerals and other special events. They share the calendar with worship services: the same time can't be booked twice." %}
-    {% if perms.occasions.add_occasion %}<a href="{% url 'occasions:create' %}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}New booking</a>{% endif %}
-  {% endpage_header %}
-  {# The Module's tabs are gone: the sidebar holds these pages (UI/UX owner, 28 Nov 2026). UI/UX Phase 4: a segmented filter and a list of booking rows. #}
-
-  <nav aria-label="Which bookings">
-    <ul class="chord-seg">
-      {% for key, title in when_choices %}
-        <li><a href="{% querystring when=key page=None %}"{% if when == key %} aria-current="page"{% endif %}>{{ title }}</a></li>
-      {% endfor %}
-    </ul>
-  </nav>
+  {# The Bookings page (the owner, 1 Dec 2026): header, tabs and the New booking pop-up, then Upcoming or Past rows. #}
+  {% include "occasions/includes/bookings_head.html" %}
 
   {% include "includes/list_toolbar.html" with placeholder="Search by name, type or venue" %}
 
@@ -39,7 +28,7 @@
         <li>
           {% if q %}{% include "includes/empty_state.html" with icon="search" title="Nothing matches your search" text="Try another name, type or venue." %}
           {% elif when == "past" %}{% include "includes/empty_state.html" with icon="calendar" title="No past bookings yet" %}
-          {% elif perms.occasions.add_occasion %}{% url 'occasions:create' as create_url %}{% include "includes/empty_state.html" with icon="calendar" title="Nothing is booked yet" text="Book a wedding, baptism, funeral or another special event; it takes its time on the calendar." action_url=create_url action_label="New booking" %}
+          {% elif perms.occasions.add_occasion %}{% include "includes/empty_state.html" with icon="calendar" title="Nothing is booked yet" text="Book a wedding, baptism, funeral or another special event; it takes its time on the calendar." action_url=popup.url action_label="New booking" %}
           {% else %}{% include "includes/empty_state.html" with icon="calendar" title="Nothing is booked yet" %}{% endif %}
         </li>
       {% endfor %}

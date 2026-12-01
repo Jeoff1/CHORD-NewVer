@@ -101,42 +101,50 @@ class ShellTests(TestCase):
         self.assertNotContains(page, "Working in")
         self.assertNotContains(page, "Switch church")
 
-    def test_the_menu_follows_permissions(self):
-        requests = f'href="{reverse("occasions:requests")}"'
-        request_one = f'href="{reverse("occasions:request")}"'
-        page = self.page(make_user(roles=["pastoral_staff"]))
-        self.assertContains(page, requests)
-        # One Bookings group holds every special-event link; the separate
-        # Services group is gone (the owner, 29 Nov 2026).
-        self.assertContains(page, ">Bookings<", html=False)
-        self.assertNotContains(page, ">Services<", html=False)
-        self.assertContains(page, ">Booking Requests<", html=False)
-        self.assertContains(page, ">New Booking<", html=False)
-        page = self.page(make_user(roles=["church_member"]))
-        self.assertNotContains(page, requests)
-        self.assertContains(page, request_one)
-        self.assertNotContains(page, f'href="{reverse("accounts:role_list")}"')
+    def menu(self, user, url=HOME):
+        """Only the sidebar's menu: the dashboard links to pages too."""
+        html = self.page(user, url).content.decode()
+        return html.split('id="chord-sb-nav"', 1)[1].split("</nav>", 1)[0]
 
-    def test_people_who_approve_requests_do_not_get_the_request_links(self):
-        # Administrators manage incoming requests (UI/UX owner, 28 Nov 2026):
-        # the menu leaves out Request a Booking and My Requests for anyone
-        # who may approve, while the pages themselves stay open to them.
-        request_one = f'href="{reverse("occasions:request")}"'
+    def test_the_menu_follows_permissions(self):
+        bookings = f'href="{reverse("occasions:list")}"'
         mine = f'href="{reverse("occasions:my_requests")}"'
-        for role in ("administrator", "pastoral_staff"):
+        page = self.menu(make_user(roles=["pastoral_staff"]))
+        # One Bookings group (the owner, 29 Nov 2026) with one link, All
+        # Bookings (the owner, 1 Dec 2026): New Booking and Booking Requests
+        # are a pop-up and a tab of its page.
+        self.assertIn(">Bookings<", page)
+        self.assertNotIn(">Services<", page)
+        self.assertIn(bookings, page)
+        self.assertIn(">All Bookings<", page)
+        for gone in ("New Booking", "Booking Requests", "Request a Booking"):
+            self.assertNotIn(f">{gone}<", page)
+        for name in ("occasions:create", "occasions:requests", "occasions:request"):
+            self.assertNotIn(f'href="{reverse(name)}"', page)
+        # A Church Member doesn't see the church's bookings: they only ask,
+        # so their one link is My Requests.
+        page = self.menu(make_user(roles=["church_member"]))
+        self.assertNotIn(bookings, page)
+        self.assertIn(mine, page)
+        self.assertIn(">My Requests<", page)
+        self.assertNotIn(f'href="{reverse("occasions:request")}"', page)
+        self.assertNotIn(f'href="{reverse("accounts:role_list")}"', page)
+
+    def test_every_bookings_page_marks_the_one_link(self):
+        # Requests and My requests are tabs of the Bookings page now, so the
+        # menu has nothing else to offer people who request or approve.
+        for role in ("administrator", "pastoral_staff", "worship_leader"):
             with self.subTest(role):
-                page = self.page(make_user(roles=[role]))
-                self.assertContains(page, f'href="{reverse("occasions:requests")}"')
-                self.assertNotContains(page, request_one)
-                self.assertNotContains(page, mine)
+                page = self.menu(make_user(roles=[role]))
+                self.assertIn(f'href="{reverse("occasions:list")}"', page)
+                self.assertNotIn(f'href="{reverse("occasions:my_requests")}"', page)
+                self.assertNotIn(f'href="{reverse("occasions:requests")}"', page)
         admin = make_user(roles=["administrator"])
-        self.client.force_login(admin)
-        self.assertEqual(
-            self.client.get(reverse("occasions:my_requests")).status_code, 200
-        )
-        page = self.page(make_user(roles=["church_member"]))
-        self.assertContains(page, request_one)
-        self.assertContains(page, mine)
+        for name in ("occasions:requests", "occasions:my_requests", "occasions:create"):
+            with self.subTest(name):
+                self.assertIn(
+                    'aria-current="page">All Bookings', self.menu(admin, reverse(name))
+                )
 
     def test_a_switched_off_module_and_empty_categories_disappear(self):
         complete_setup(disabled_modules=["occasions"])
@@ -256,8 +264,10 @@ class NoModuleTabsTests(TestCase):
             occasion_for="Ana and Ben",
         )
         self.client.force_login(make_user(roles=["pastoral_staff"]))
+        # On All Bookings, the menu's one Bookings link.
         self.assertContains(
-            self.client.get(HOME), 'class="chord-sb__badge" aria-label="1 pending"'
+            self.client.get(HOME),
+            'All Bookings <span class="chord-sb__badge" aria-label="1 pending"',
         )
         self.client.force_login(make_user(roles=["team_member"]))
         self.assertNotContains(self.client.get(HOME), "chord-sb__badge")

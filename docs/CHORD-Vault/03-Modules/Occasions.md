@@ -76,12 +76,12 @@ Built in Phase 9A, A5 (2026-11-24):
   schedule list.
 - **Screens** (`/occasions/`, the Module page, which sends people who see
   occasions to the list and others to My requests):
-  - **Occasions**: Upcoming and Past, with search; Add an occasion; each
-    occasion's page with Edit (and Cancel on the edit form);
+  - **Occasions**: Upcoming and Past, with search; New booking (a pop-up);
+    each occasion's page with Edit (and Cancel on the edit form);
   - **Requests** (for approvers, with the Pending count on the tab):
     Pending, then the latest 50 decided; each request's page with Approve
     and Decline, showing any clash;
-  - **My requests**: Request a booking; Withdraw while Pending;
+  - **My requests**: Request a booking (a pop-up); Withdraw while Pending;
   - **Settings**: Booking types.
 - Tests: `apps/occasions/tests/test_occasions.py` (42: setup and default
   permissions, booking and clashes with services and occasions,
@@ -92,9 +92,10 @@ Built in Phase 9A, A5 (2026-11-24):
 
 On screen the Module is called **Bookings** (the owner, 29 Nov 2026;
 [[Design-Decisions]], "Bookings: one word for special events"): one
-sidebar group, Management > Bookings, holds All Bookings, New Booking,
-Booking Requests, Request a Booking and My Requests; an Occasion Type is a
-"booking type" and a request a "booking request". The church page keeps
+sidebar group, Management > Bookings, whose only link since 1 Dec 2026 is
+All Bookings (My Requests for people who only request; "Bookings as one
+page", below); an Occasion Type is a "booking type" and a request a
+"booking request". The church page keeps
 its "Available services" heading. Code, routes and data keep the name
 Occasions.
 
@@ -120,14 +121,51 @@ Built from [[UI-UX-Master-Plan]] §10 with the shared record patterns
 - **Booking details** (`occasions/detail.html`): a record header (date
   tile, title, time, Cancelled pill, Edit), a Details card as a label and
   value grid, and a Requested card beside it.
-- **Service requests** (`occasions/requests.html`): two summary counts,
-  Pending rows (date tile, link to Decide, pending pill, Decide) and
+- **Service requests** (`occasions/requests.html`): Pending rows (date
+  tile, link to Decide, pending pill, Decide) and
   Decided rows (approved, declined or withdrawn pill, reason); empty states.
 - **Deciding** (`occasions/decide.html`): record header with the status
   pill, The request card, Approve and Decline cards.
 - **My requests** (`my_requests.html`, `my_requests_everywhere.html`):
   rows with status pills; Withdraw asks first in the shared confirm dialog.
 - Tests: `apps/occasions/tests/test_booking_screens.py`.
+
+### Bookings as one page (the owner, 1 Dec 2026)
+
+[[Design-Decisions]], "Bookings as one page".
+
+- **Tabs** (`occasions/includes/bookings_head.html`, context from
+  `BookingsPageMixin` in `views.py`): the list, Requests and My requests
+  share one header ("Bookings", or "My requests" for people who don't see
+  the church's bookings) and a segmented filter: Upcoming and Past
+  (`occasions.view_occasion`), Requests with the waiting count
+  (`occasions.approve_occasion`), else My requests
+  (`occasions.request_occasion`). One tab: no tab bar. The sidebar's one
+  link is All Bookings (My Requests without `view_occasion`), current on
+  every Occasions page, with the waiting count.
+- **Pop-ups** (`occasions/includes/booking_popup.html`,
+  `occasions/static/occasions/booking_popup.js`, `.chord-wizard` in
+  `components.css`): the header's button opens New booking (people with
+  `occasions.add_occasion`) or Request a booking (people who may request,
+  while a type is switched on) over the page, one step at a time. The steps
+  are each form's `STEPS` (`forms.py`, read by `form_steps()`): New booking
+  is The service, When, Where and who, Notes; Request a booking is The
+  service, When, Note. The full pages show the same steps as sections.
+  Without a switched-on type, New booking says so and links to Booking
+  types.
+- **Checking each step** (`PopupFormMixin`): the pop-up posts the form with
+  `Accept: application/json`; with `check` nothing is saved and the answer
+  is every field's errors plus the chosen time's problem
+  (`OccasionForm.time_problem`, `OccasionRequestForm.time_problem`, from
+  `rules.why_not_free` and `rules.why_not_requestable`). The pop-up shows
+  those of the steps done so far. Saving answers `{"redirect": url}` (the
+  new booking, or My requests) or the errors (400).
+- Any link to the form's page (the header button, the empty state's)
+  opens the pop-up; without JavaScript it opens the page. Edit and
+  deciding a request stay pages.
+- Tests: `apps/occasions/tests/test_booking_popup.py`; walked through in
+  headless Chrome (both pop-ups, a clash, Back, the step list, Enter,
+  saving, a phone width, dark mode).
 
 ## Permissions
 

@@ -797,9 +797,9 @@ with the lead developer's menu layout. Built on branch `joy-ui-ux-v3`.
   the current page. It shrinks to icons from 768 px (the choice is kept in
   the browser; a tablet starts with icons) and is an offcanvas panel on
   phones. Public pages, sign-in and registration keep their own layouts.
-- **The menu:** Dashboard; Management (Bookings: All Bookings, New
-  Booking, Booking Requests, Request a Booking, My Requests; see "Bookings:
-  one word for special events", 29 Nov 2026); Planning
+- **The menu:** Dashboard; Management (Bookings: All Bookings, or My
+  Requests for people who only request; see "Bookings as one page", 1 Dec
+  2026); Planning
   (worship services, Calendar, My Schedule, Team Roster, Reports); Songs
   (Song Pool, Find Songs); Members (the church's word: directory,
   Households, Users, Roles and Permissions, Audit Log); Announcements; Settings;
@@ -1056,14 +1056,17 @@ Wedding (no account made).
 
 #### Request links only for people who request (UI/UX owner, 28 Nov 2026)
 
-The sidebar leaves out Request a Booking and My Requests for anyone who may
-approve booking requests (`occasions.approve_occasion`: every
-administrator, and any role the church gives that power, such as the
-pastoral staff by default). They manage the incoming requests and book
-directly. People who may request without approving keep both links. A
-permission, not a role name (`AGENTS.md`); the pages, routes and
-permissions are unchanged, so the pages still open by their address. Test:
-`test_app_shell.py`, `test_people_who_approve_requests_do_not_get_the_request_links`.
+Anyone who may approve booking requests (`occasions.approve_occasion`:
+every administrator, and any role the church gives that power, such as the
+pastoral staff by default) manages the incoming requests and books
+directly, so they don't get Request a Booking or My Requests. People who
+may request without approving do. A permission, not a role name
+(`AGENTS.md`); the pages, routes and permissions are unchanged, so the
+pages still open by their address. Since 1 Dec 2026 ("Bookings as one
+page") the rule picks the Bookings page's tab and button instead of
+sidebar links: approvers get the Requests tab and New booking; the others
+get the My requests tab and Request a booking. Tests: `test_app_shell.py`,
+`apps/occasions/tests/test_booking_popup.py`.
 
 #### Accounts in a batch, and the first sign-in (the owner, 29 Nov 2026)
 
@@ -1119,10 +1122,9 @@ and the like) now says **booking**, and "service" means only a worship
 service. This replaces the lead developer's "Services" and "Bookings"
 naming of 27 Nov.
 
-- **One sidebar group:** Management > Bookings: All Bookings, New Booking,
-  Booking Requests (for people who approve), and Request a Booking and My
-  Requests (for people who may request without approving). The Services
-  group is gone. My Requests keeps its name: the page lists every request
+- **One sidebar group:** Management > Bookings. The Services group is
+  gone. Since 1 Dec 2026 its only link is All Bookings ("Bookings as one
+  page", below). My Requests keeps its name: the page lists every request
   with its status, not only pending ones.
 - **The words:** a booking request (was "service request"), a booking type
   (was "occasion type"; Settings > Teams and bookings > Booking types), a
@@ -1140,6 +1142,45 @@ naming of 27 Nov.
   labels and help texts (no table changes) and rename the stored
   permission names; reversible. Tests: `test_app_shell.py`,
   `test_settings_hub.py`, `test_booking_wording.py` and the screens' tests.
+
+#### Bookings as one page (the owner, 1 Dec 2026)
+
+The owner wanted New Booking and Booking Requests inside All Bookings, not
+as separate screens, and New Booking as a pop-up that shows one part of
+the form at a time.
+
+- **Sidebar:** Management > Bookings has one link, **All Bookings**, which
+  is the current page on every Bookings page (list, a booking, Edit, the
+  requests, deciding one, My requests). People who don't see the church's
+  bookings (`occasions.view_occasion`; a Church Member by default) only
+  ask, so their one link is **My Requests**. The waiting-requests count
+  moved from Booking Requests to that link.
+- **Tabs:** the Bookings page's segmented filter holds **Upcoming**,
+  **Past**, **Requests** (people who approve, with the waiting count) and
+  **My requests** (people who request without approving). Someone with
+  one tab sees no tab bar. The routes stay (`occasions:list`,
+  `occasions:requests`, `occasions:my_requests`), so the dashboard,
+  notifications and Decide's redirects still work. The Requests tab lost
+  its two summary counts: the tab and the Pending heading already show the
+  number.
+- **New booking pop-up:** the button (and the empty list's button) opens a
+  pop-up over the page in four steps: **The service** (type, who it is
+  for), **When** (date and time, length), **Where and who** (officiant,
+  venue), **Notes**. Next has the server check the form without saving and
+  goes on only when the steps so far have no errors; a clash with a
+  worship service or another booking shows on When, named only for people
+  who may see it. The last step saves and goes to the new booking's page.
+  Back and the step list go back to finished steps. No review step: the
+  owner named four.
+- **Request a booking pop-up:** for people who request without approving,
+  the same pop-up in three steps (The service, When, Note); sending goes
+  to My requests.
+- **Unchanged:** Edit stays a page (it has Cancelled); deciding a request
+  stays its page, its back link going to the Requests tab. The New
+  booking and Request a booking pages stay for browsers without JavaScript.
+  Fields, validation, permissions and rules are as before; no migration.
+- Tests: `apps/occasions/tests/test_booking_popup.py`,
+  `apps/church/tests/test_app_shell.py`.
 
 #### Signed-in website access and the Church CMS (UI/UX owner, 28 Nov 2026)
 

@@ -293,6 +293,12 @@ OCCASIONS (Occasions module; Phase 9A, built 2026-11-24; [[0013-occasions-module
   under Management, booking types and booking requests. "Service" means
   only a worship service, except the church page's "Available services"
   heading.
+- One Bookings page (the owner, 1 Dec 2026): the sidebar's only link is All
+  Bookings (My Requests for people who only request); Upcoming, Past,
+  Requests and My requests are its tabs, each for the people who may open
+  it. New booking opens as a pop-up in four steps (The service, When,
+  Where and who, Notes) and Request a booking in three (The service, When,
+  Note); a clash shows on the When step.
 - The church keeps a list of occasion types (Wedding, Baptism, Funeral,
   ... come as examples, switched off), each with a usual length.
 - The pastor adds an occasion directly: its type, date and time, length,

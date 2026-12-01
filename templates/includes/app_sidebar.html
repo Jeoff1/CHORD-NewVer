@@ -62,7 +62,7 @@
                   <div class="collapse{% if group.open %} show{% endif %}" id="chord-sb-{{ category.key }}-{{ group.key }}" data-chord-remember="{{ category.key }}-{{ group.key }}">
                     <ul class="chord-sb__sub chord-sb__sub--deep">
                       {% for link in group.links %}
-                        <li><a class="chord-sb__sublink{% if link.active %} is-active{% endif %}" href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}{% if link.key == "occasions:requests" and pending_occasions %} <span class="chord-sb__badge" aria-label="{{ pending_occasions }} pending">{{ pending_occasions }}</span>{% endif %}</a></li>
+                        <li><a class="chord-sb__sublink{% if link.active %} is-active{% endif %}" href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}{% if link.key == "occasions:list" or link.key == "occasions:requests" %}{% if pending_occasions %} <span class="chord-sb__badge" aria-label="{{ pending_occasions }} pending">{{ pending_occasions }}</span>{% endif %}{% endif %}</a></li>
                       {% endfor %}
                     </ul>
                   </div>

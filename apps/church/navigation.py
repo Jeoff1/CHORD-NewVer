@@ -7,9 +7,9 @@ come from the church (decision 0001).
 
 On screen the Occasions Module is called "Bookings": one group under
 Management holds everything about special events (the owner, 29 Nov 2026,
-replacing the separate "Services" group of 27 Nov); its code, routes and
-data keep the name Occasions. Detailed configuration stays in the Settings
-hub.
+replacing the separate "Services" group of 27 Nov), and since 1 Dec 2026
+its only link is All Bookings; its code, routes and data keep the name
+Occasions. Detailed configuration stays in the Settings hub.
 """
 
 from dataclasses import dataclass, field
@@ -55,8 +55,8 @@ class NavLink:
     exact: tuple = ()
     prefixes: tuple = ()
     active: bool = False
-    # The page's URL name, so the template can add a count (the Service
-    # Requests link shows the waiting ones, from Occasions' context).
+    # The page's URL name, so the template can add a count (All Bookings
+    # shows the waiting requests, from Occasions' context).
     key: str = ""
 
     def score(self, view_name):
@@ -142,14 +142,24 @@ def build(request, settings_menu=None):
 
     management = NavCategory("management", "Management", "inbox")
     if on["occasions"]:
-        # One Bookings group holds everything about special events (the
-        # owner, 29 Nov 2026; it replaced the separate Services group).
-        # People who approve requests manage the incoming ones; asking their
-        # own church for a booking has no use for them, so Request a Booking
-        # and My Requests are only for people who request without approving
-        # (UI/UX owner, 28 Nov 2026). Only the menu changes: the pages and
-        # their permissions are as before.
-        requests_only = not user.has_perm(APPROVE_REQUESTS)
+        # One Bookings group with one link (the owner, 1 Dec 2026): New
+        # Booking, Booking Requests, Request a Booking and My Requests are
+        # tabs and pop-ups of the Bookings page now, so every Occasions page
+        # marks this link as the current one. People who don't see the
+        # church's bookings (a Church Member by default) only ask, so theirs
+        # is My Requests. The pages and their permissions are as before.
+        every_page = (
+            "occasions:home",
+            "occasions:list",
+            "occasions:detail",
+            "occasions:update",
+            "occasions:create",
+            "occasions:requests",
+            "occasions:decide",
+            "occasions:request",
+            "occasions:my_requests",
+            "occasions:withdraw",
+        )
         bookings = NavGroup(
             "bookings",
             "Bookings",
@@ -159,45 +169,22 @@ def build(request, settings_menu=None):
                     VIEW_BOOKINGS,
                     "All Bookings",
                     "occasions:list",
-                    exact=(
-                        "occasions:home",
-                        "occasions:list",
-                        "occasions:detail",
-                        "occasions:update",
-                    ),
-                ),
-                _link(
-                    user,
-                    "occasions.add_occasion",
-                    "New Booking",
-                    "occasions:create",
-                    exact=("occasions:create",),
-                ),
-                _link(
+                    exact=every_page,
+                )
+                or _link(
                     user,
                     APPROVE_REQUESTS,
-                    "Booking Requests",
+                    "All Bookings",
                     "occasions:requests",
-                    exact=("occasions:requests", "occasions:decide"),
-                ),
-                _link(
-                    user,
-                    REQUEST_BOOKING,
-                    "Request a Booking",
-                    "occasions:request",
-                    exact=("occasions:request",),
+                    exact=every_page,
                 )
-                if requests_only
-                else None,
-                _link(
+                or _link(
                     user,
                     REQUEST_BOOKING,
                     "My Requests",
                     "occasions:my_requests",
-                    exact=("occasions:my_requests", "occasions:withdraw"),
+                    exact=every_page,
                 )
-                if requests_only
-                else None,
             ),
         )
         management.groups = [bookings] if bookings.links else []

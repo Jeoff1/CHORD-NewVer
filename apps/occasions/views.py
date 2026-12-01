@@ -1,9 +1,16 @@
 """Occasion pages (Phase 9A, A5; decision 0013): the list of Occasions,
-adding and editing one, requests, and the church's occasion types."""
+adding and editing one, requests, and the church's occasion types.
+
+On screen they are one Bookings page (the owner, 1 Dec 2026): the sidebar
+holds only All Bookings, whose tabs are Upcoming, Past, Requests (for
+approvers) and My requests (for people who request without approving).
+New booking and Request a booking open as step-by-step pop-ups over it
+(``occasions/includes/booking_popup.html``)."""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -21,12 +28,133 @@ from apps.church.scoping import (
 from apps.core.views import FilteredListView, FormPageMixin
 
 from . import rules
-from .forms import ApproveForm, DeclineForm, OccasionForm, OccasionRequestForm
+from .forms import (
+    ApproveForm,
+    DeclineForm,
+    OccasionForm,
+    OccasionRequestForm,
+    form_steps,
+)
 from .models import Occasion, OccasionRequest
 
 MY_REQUESTS = reverse_lazy("occasions:my_requests")
 REQUESTS = reverse_lazy("occasions:requests")
 Status = OccasionRequest.Status
+ADD = "occasions.add_occasion"
+
+
+def wants_json(request):
+    return "application/json" in request.headers.get("Accept", "")
+
+
+def finish(request, url):
+    """Where a saved form goes: the pop-up gets the address and goes there
+    itself; an ordinary form post is redirected."""
+    if wants_json(request):
+        return JsonResponse({"redirect": str(url)})
+    return redirect(url)
+
+
+def booking_tabs(user, current):
+    """The Bookings page's tabs this person may open, as dicts with key,
+    label, url and current. Approvers get Requests; people who request
+    without approving get My requests instead (UI/UX owner, 28 Nov 2026)."""
+    tabs = []
+    if user.has_perm(rules.VIEW):
+        url = reverse("occasions:list")
+        tabs += [("upcoming", "Upcoming", url), ("past", "Past", f"{url}?when=past")]
+    if user.has_perm(rules.APPROVE):
+        tabs.append(("requests", "Requests", str(REQUESTS)))
+    elif user.has_perm(rules.REQUEST):
+        tabs.append(("mine", "My requests", str(MY_REQUESTS)))
+    return [
+        {"key": key, "label": label, "url": url, "current": key == current}
+        for key, label, url in tabs
+    ]
+
+
+def booking_popup(request):
+    """The pop-up the Bookings page's button opens: New booking for people
+    who may book, otherwise Request a booking while the church has a type
+    to request; None for anyone else. Its fields get their own ids, apart
+    from anything else on the page."""
+    user = request.user
+    church = request.church
+    if user.has_perm(ADD):
+        form = OccasionForm(church=church, auto_id="popup_%s")
+        return {
+            "kind": "booking",
+            "title": "New booking",
+            "submit_label": "Save booking",
+            "url": reverse("occasions:create"),
+            "steps": form_steps(form),
+            "has_types": form.fields["occasion_type"].queryset.exists(),
+        }
+    if user.has_perm(rules.REQUEST) and rules.requestable_types(church).exists():
+        form = OccasionRequestForm(church=church, auto_id="popup_%s")
+        return {
+            "kind": "request",
+            "title": "Request a booking",
+            "submit_label": "Send request",
+            "url": reverse("occasions:request"),
+            "steps": form_steps(form),
+            "has_types": True,
+            "hint": "It stays Pending until someone approves or declines it; "
+            "you get a notification either way.",
+        }
+    return None
+
+
+class BookingsPageMixin:
+    """A tab of the Bookings page: its header, tabs and pop-up."""
+
+    tab = ""
+
+    def get_tab(self):
+        return self.tab
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context.update(
+            booking_tabs=booking_tabs(user, self.get_tab()),
+            popup=booking_popup(self.request),
+            sees_bookings=user.has_perm(rules.VIEW) or user.has_perm(rules.APPROVE),
+        )
+        return context
+
+
+class PopupFormMixin:
+    """A form the pop-up (``occasions/booking_popup.js``) sends in the
+    background with ``Accept: application/json``. With ``check`` the form is
+    only checked, never saved: the answer holds every field's errors, the
+    chosen time's clash among them, and the pop-up shows those of the steps
+    done so far, so each Next can stop on a problem. Saving answers with
+    the page to go to, or the errors (400). Without JavaScript these are
+    ordinary form pages."""
+
+    def post(self, request, *args, **kwargs):
+        if wants_json(request) and request.POST.get("check"):
+            self.object = None
+            return self.check(self.get_form())
+        return super().post(request, *args, **kwargs)
+
+    def check(self, form):
+        form.is_valid()
+        errors = {name: list(found) for name, found in form.errors.items()}
+        if "starts_at" not in errors:
+            problem = form.time_problem(self.request.user)
+            if problem:
+                errors["starts_at"] = [problem]
+        return JsonResponse({"errors": errors}, status=400 if errors else 200)
+
+    def form_invalid(self, form):
+        if wants_json(self.request):
+            return JsonResponse(
+                {"errors": {name: list(found) for name, found in form.errors.items()}},
+                status=400,
+            )
+        return super().form_invalid(form)
 
 
 def occasions_nav(request):
@@ -70,7 +198,9 @@ class HomeView(ModuleRequiredMixin, LoginRequiredMixin, View):
 # --- Occasions ------------------------------------------------------------------
 
 
-class OccasionListView(ChurchScopedMixin, OccasionsMixin, FilteredListView):
+class OccasionListView(
+    BookingsPageMixin, ChurchScopedMixin, OccasionsMixin, FilteredListView
+):
     permission_required = rules.VIEW
     model = Occasion
     template_name = "occasions/list.html"
@@ -80,6 +210,9 @@ class OccasionListView(ChurchScopedMixin, OccasionsMixin, FilteredListView):
     def get_when(self):
         when = self.request.GET.get("when", "upcoming")
         return when if when in self.WHEN else "upcoming"
+
+    def get_tab(self):
+        return self.get_when()
 
     def get_queryset(self):
         queryset = super().get_queryset().select_related("occasion_type", "officiant")
@@ -122,8 +255,13 @@ class OccasionFormMixin(
 ):
     model = Occasion
     form_class = OccasionForm
-    # The same form in sections (UI/UX Phase 4).
+    # The same form in sections (UI/UX Phase 4), the pop-up's steps.
     template_name = "occasions/occasion_form.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["steps"] = form_steps(context["form"])
+        return context
 
     def form_valid(self, form):
         occasion = form.save(commit=False)
@@ -134,11 +272,17 @@ class OccasionFormMixin(
             return self.form_invalid(form)
         self.object = occasion
         messages.success(self.request, f"{occasion} was saved.")
-        return redirect("occasions:detail", public_id=occasion.public_id)
+        return finish(
+            self.request,
+            reverse("occasions:detail", kwargs={"public_id": occasion.public_id}),
+        )
 
 
-class OccasionCreateView(OccasionFormMixin, CreateView):
-    permission_required = "occasions.add_occasion"
+class OccasionCreateView(PopupFormMixin, OccasionFormMixin, CreateView):
+    """New booking. The Bookings page opens it as a pop-up; this page is for
+    browsers without JavaScript."""
+
+    permission_required = ADD
     page_title = "New booking"
     intro = (
         "A special event such as a wedding, a baptism or a funeral. It books "
@@ -169,7 +313,12 @@ class OccasionUpdateView(OccasionFormMixin, UpdateView):
 # --- Requests -------------------------------------------------------------------
 
 
-class RequestCreateView(ChurchFormKwargsMixin, OccasionsMixin, FormPageMixin, FormView):
+class RequestCreateView(
+    PopupFormMixin, ChurchFormKwargsMixin, OccasionsMixin, FormPageMixin, FormView
+):
+    """Request a booking. The Bookings page opens it as a pop-up; this page
+    is for browsers without JavaScript."""
+
     permission_required = rules.REQUEST
     form_class = OccasionRequestForm
     page_title = "Request a booking"
@@ -201,13 +350,14 @@ class RequestCreateView(ChurchFormKwargsMixin, OccasionsMixin, FormPageMixin, Fo
             form.add_error("starts_at", str(refusal))
             return self.form_invalid(form)
         messages.success(self.request, "Your request was sent.")
-        return redirect(MY_REQUESTS)
+        return finish(self.request, MY_REQUESTS)
 
 
-class MyRequestsView(OccasionsMixin, FilteredListView):
+class MyRequestsView(BookingsPageMixin, OccasionsMixin, FilteredListView):
     permission_required = rules.REQUEST
     model = OccasionRequest
     template_name = "occasions/my_requests.html"
+    tab = "mine"
 
     def get_queryset(self):
         return (
@@ -240,12 +390,14 @@ class WithdrawView(OccasionsMixin, View):
         return redirect(MY_REQUESTS)
 
 
-class RequestListView(OccasionsMixin, FilteredListView):
-    """Pending requests, soonest first, then the latest decided ones."""
+class RequestListView(BookingsPageMixin, OccasionsMixin, FilteredListView):
+    """Pending requests, soonest first, then the latest decided ones: the
+    Bookings page's Requests tab."""
 
     permission_required = rules.APPROVE
     model = OccasionRequest
     template_name = "occasions/requests.html"
+    tab = "requests"
     DECIDED_SHOWN = 50
 
     def get_queryset(self):

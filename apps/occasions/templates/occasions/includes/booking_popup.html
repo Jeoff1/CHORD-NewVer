@@ -1,0 +1,57 @@
+{% load static %}{% comment %}
+  New booking or Request a booking as a pop-up over the Bookings page, one step at a time (the owner, 1 Dec
+  2026): New booking is The service, When, Where and who, Notes; Request a booking is The service, When, Note
+  (the forms' STEPS). Next has the server check the steps so far, so a clash shows on When; the last step saves.
+  occasions/booking_popup.js runs it and opens it from any link to the form's page (popup.url). Takes popup
+  from booking_popup() in occasions/views.py.
+{% endcomment %}
+<div class="modal fade" id="booking-popup" tabindex="-1" aria-labelledby="booking-popup-title" aria-hidden="true" data-step-modal data-popup-url="{{ popup.url }}">
+  {# Anchored at the top, not centred, so the title and step list stay put while steps change height. #}
+  <div class="modal-dialog modal-dialog-scrollable">
+    <form class="modal-content" method="post" action="{{ popup.url }}" novalidate data-step-form data-no-busy>
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="booking-popup-title">{{ popup.title }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      {% if popup.has_types %}
+        <ol class="chord-wizard" aria-label="Steps">
+          {% for title, fields in popup.steps %}
+            <li class="chord-wizard__step{% if forloop.first %} is-current{% endif %}" data-step-mark="{{ forloop.counter }}"{% if forloop.first %} aria-current="step"{% endif %}>
+              <button type="button" class="chord-wizard__btn" data-step-goto="{{ forloop.counter }}" disabled>
+                <span class="chord-wizard__dot" aria-hidden="true"><span class="chord-wizard__num">{{ forloop.counter }}</span><span class="chord-wizard__check">{% include "includes/icons/check-circle.html" with size=18 %}</span></span>
+                <span class="chord-wizard__name">{{ title }}</span>
+              </button>
+            </li>
+          {% endfor %}
+        </ol>
+        <div class="modal-body">
+          <div class="alert alert-danger" role="alert" data-step-alert hidden></div>
+          {% for title, fields in popup.steps %}
+            <fieldset class="chord-wizard__panel" data-step="{{ forloop.counter }}"{% if not forloop.first %} hidden{% endif %}>
+              <legend class="visually-hidden">Step {{ forloop.counter }} of {{ popup.steps|length }}: {{ title }}</legend>
+              {% for field in fields %}<div class="mb-3" data-field="{{ field.name }}">{{ field.as_field_group }}</div>{% endfor %}
+              {% if forloop.last and popup.hint %}<p class="form-text mb-0">{{ popup.hint }}</p>{% endif %}
+            </fieldset>
+          {% endfor %}
+        </div>
+        <div class="modal-footer">
+          <span class="chord-wizard__count" aria-live="polite" data-step-count>Step 1 of {{ popup.steps|length }}</span>
+          <button type="button" class="btn btn-outline-secondary" data-step-back hidden>Back</button>
+          <button type="button" class="btn btn-primary" data-step-next>Next</button>
+          <button type="submit" class="btn btn-primary" data-step-submit hidden>{{ popup.submit_label }}</button>
+        </div>
+      {% else %}
+        <div class="modal-body">
+          <p class="mb-0">There's no booking type to choose yet. Switch one on in Settings, under Booking types.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          {% if perms.occasions.view_occasiontype %}<a href="{% url 'occasions:types_list' %}" class="btn btn-primary">Open Booking types</a>{% endif %}
+        </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+<script src="{% static 'occasions/booking_popup.js' %}" defer></script>

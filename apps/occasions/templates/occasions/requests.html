@@ -4,14 +4,8 @@
 {% block title %}Booking requests{% endblock %}
 
 {% block content %}
-  {% load ui %}
-  {% page_header "Booking requests" subtitle="Requests for weddings, baptisms, funerals and other special events. Approving one books it on the calendar." %}{% endpage_header %}
-  {# The Module's tabs are gone: the sidebar holds these pages (UI/UX owner, 28 Nov 2026). UI/UX Phase 4: summary, pending rows, decided rows. #}
-
-  <div class="chord-stats" aria-label="Summary">
-    <div class="chord-stat"><span class="chord-stat__value">{{ paginator.count }}</span><span class="chord-stat__label">Pending</span></div>
-    <div class="chord-stat"><span class="chord-stat__value">{{ decided|length }}</span><span class="chord-stat__label">Decided, latest {{ decided_shown }}</span></div>
-  </div>
+  {# The Bookings page's Requests tab (the owner, 1 Dec 2026): pending rows, then decided rows. The waiting count is on the tab. #}
+  {% include "occasions/includes/bookings_head.html" %}
 
   <section class="card shadow-sm mb-4" aria-labelledby="pending-title">
     <div class="card-header-plain"><h2 id="pending-title">Pending ({{ paginator.count }})</h2></div>
