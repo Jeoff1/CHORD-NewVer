@@ -8,6 +8,12 @@ development task.
 
 ## Current status
 
+**The team step looks like the other steps (1 Dec 2026), branch
+`planning-team-step`:** Assign the Praise Team keeps the step bar, the
+service header, the two-column layout and the sidebar's Worship Services
+of the Song Lineup and Confirm steps, so moving to it no longer changes
+the whole screen ([[Teams]], [[Design-Decisions]], "Phase 9C").
+
 **The Church Menu and Add church (1 Dec 2026), branch
 `sidebar-church-switcher`:** the sidebar's church panel opens a menu of
 the person's churches to switch between, the church's page (Edit church

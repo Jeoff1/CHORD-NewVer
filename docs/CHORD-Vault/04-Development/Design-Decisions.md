@@ -1606,6 +1606,15 @@ Suggestions, Lineup, Confirmed, Playlist) described above.
   returns to the service page.
 - **Assigning in one go:** after assigning someone, the assign page stays
   open, showing the team so far; "Done" returns to the service page.
+- **The team step looks like the other steps** (the owner, 1 Dec 2026:
+  moving to it shouldn't change the whole screen): the assign page is laid
+  out like Song Lineup and Confirm, with the "Back to <service>" link, the
+  heading with the service and its theme under it, Done on the right, the
+  step bar with the team step marked (for people who plan), then two
+  columns: Choose a part (the parts and, for the chosen one, who can take
+  it) beside "<Team> so far". The sidebar keeps Planning > Worship
+  Services current (`teams:assign` belongs to that link), as on the other
+  steps. Assigning, Done and who may assign are unchanged.
 - **The pastor assigns the team by default:** the owner's steps have the
   pastor assign the team, so Pastoral Staff now also holds
   `teams.add_assignment` and `teams.delete_assignment` by default (Worship

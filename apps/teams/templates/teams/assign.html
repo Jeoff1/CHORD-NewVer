@@ -1,20 +1,72 @@
 {% extends "base.html" %}
 {% load church people %}
 
-{% block title %}Assign: {{ service }}{% endblock %}
+{% block title %}{% label "team" %} · {{ service }}{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center">
-    <div class="col-lg-8 col-xl-7">
-      {% url 'worship:service' public_id=service.public_id as back_url %}{% include "includes/back_link.html" with url=back_url label=service %}
-      {% label "team" as team_word %}
-      {# Phase 9C: the page stays open after each assignment, showing the team so far; Done returns to the service. #}
-      <div class="chord-page-header">
-        <div class="chord-page-header__text"><h1 class="h3 mb-0">Assign the {{ team_word }}</h1></div>
-        <div class="chord-page-header__actions"><a href="{{ back_url }}" class="btn btn-primary chord-btn">Done</a></div>
-      </div>
+  {% label "team" as team_word %}
+  {% url 'worship:service' public_id=service.public_id as back_url %}{% with service_name=service|stringformat:"s" %}{% include "includes/back_link.html" with url=back_url label="Back to "|add:service_name %}{% endwith %}
 
-      <section class="card shadow-sm mb-3" aria-labelledby="team-so-far-title">
+  {% comment %}
+    The team step (Phase 9C). Laid out like the Song Lineup and Confirm steps (owner, 1 Dec 2026): the
+    back link, the header with the service and its theme, the step bar, then the parts and people with
+    the team so far beside them. The page stays open after each assignment; Done returns to the service.
+  {% endcomment %}
+  <div class="chord-page-header">
+    <div class="chord-page-header__text">
+      <h1 class="h3 mb-0">Assign the {{ team_word }}</h1>
+      <p class="chord-page-header__subtitle">{{ service.name }}{% if service.posted_theme %} · {{ service.posted_theme.title }}{% endif %}</p>
+    </div>
+    <div class="chord-page-header__actions"><a href="{{ back_url }}" class="btn btn-primary chord-btn">Done</a></div>
+  </div>
+
+  {% if steps %}{% include "worship/includes/planning_steps.html" %}{% endif %}
+
+  <div class="chord-columns">
+    <div class="chord-main">
+      {% if closed %}
+        <div class="alert alert-secondary">{{ closed }}</div>
+      {% elif not parts %}
+        <p class="text-body-secondary">There are no team parts yet.{% if perms.teams.add_teampart %} <a href="{% url 'teams:parts_list' %}">Add team parts</a>.{% endif %}</p>
+      {% else %}
+        <section class="card shadow-sm" aria-labelledby="parts-title">
+          <div class="card-body">
+            <div class="chord-card-head"><h2 id="parts-title" class="card-title">Choose a part</h2></div>
+            <ul class="chord-seg">
+              {% for item in parts %}
+                <li><a href="?part={{ item.pk }}"{% if item == part %} aria-current="page"{% endif %}>{{ item }}</a></li>
+              {% endfor %}
+            </ul>
+
+            {% if part %}
+              <h3 class="h5 mt-3">{{ part }}</h3>
+              {% if form.fields.person.choices %}
+                <form method="post" novalidate>
+                  {% csrf_token %}
+                  <input type="hidden" name="part" value="{{ part.pk }}">
+                  {{ form }}
+                  <button type="submit" class="btn btn-primary">Assign</button>
+                </form>
+              {% else %}
+                {% label "worship_service" as service_word %}
+                <p class="text-body-secondary mb-0">Nobody else can take {{ part }} at this {{ service_word|lower }}. Only people whose Team Profile has it can be assigned.</p>
+              {% endif %}
+              {% if unavailable %}
+                <h4 class="h6 mt-3">Can't be assigned</h4>
+                <ul class="small text-body-secondary mb-0">
+                  {% for person, reason in unavailable %}<li>{{ person|person_name }}: {{ reason }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+            {% else %}
+              <p class="text-body-secondary mb-0 mt-3">Choose a part to see who can take it.</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <div class="chord-side">
+      <section class="card shadow-sm" aria-labelledby="team-so-far-title">
         <div class="card-body">
           <div class="chord-card-head"><h2 id="team-so-far-title" class="card-title">{{ team_word }} so far</h2></div>
           <ul class="list-unstyled mb-0 small">
@@ -26,44 +78,6 @@
           </ul>
         </div>
       </section>
-
-      {% if closed %}
-        <div class="alert alert-secondary">{{ closed }}</div>
-      {% elif not parts %}
-        <p class="text-body-secondary">There are no team parts yet.{% if perms.teams.add_teampart %} <a href="{% url 'teams:parts_list' %}">Add team parts</a>.{% endif %}</p>
-      {% else %}
-        <p class="text-body-secondary mb-2">Choose a part:</p>
-        <ul class="chord-seg">
-          {% for item in parts %}
-            <li><a href="?part={{ item.pk }}"{% if item == part %} aria-current="page"{% endif %}>{{ item }}</a></li>
-          {% endfor %}
-        </ul>
-
-        {% if part %}
-          <div class="card shadow-sm">
-            <div class="card-body p-4">
-              <h2 class="h5">{{ part }}</h2>
-              {% if form.fields.person.choices %}
-                <form method="post" novalidate>
-                  {% csrf_token %}
-                  <input type="hidden" name="part" value="{{ part.pk }}">
-                  {{ form }}
-                  <button type="submit" class="btn btn-primary">Assign</button>
-                </form>
-              {% else %}
-                {% label "worship_service" as service_word %}
-                <p class="text-body-secondary">Nobody else can take {{ part }} at this {{ service_word|lower }}. Only people whose Team Profile has it can be assigned.</p>
-              {% endif %}
-              {% if unavailable %}
-                <h3 class="h6 mt-3">Can't be assigned</h3>
-                <ul class="small text-body-secondary mb-0">
-                  {% for person, reason in unavailable %}<li>{{ person|person_name }}: {{ reason }}</li>{% endfor %}
-                </ul>
-              {% endif %}
-            </div>
-          </div>
-        {% endif %}
-      {% endif %}
     </div>
   </div>
 {% endblock %}

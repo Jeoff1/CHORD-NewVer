@@ -13,6 +13,7 @@ from apps.teams import rostering
 
 from . import lineups, suggesting
 from .models import Lineup, SearchRun
+from .views.base import can_plan
 
 THEME, TEAM, SONGS, CONFIRM = "theme", "team", "songs", "confirm"
 
@@ -30,6 +31,12 @@ def _plural(count, word):
 
 def _url(name, service):
     return reverse(name, kwargs={"public_id": service.public_id})
+
+
+def plans(user):
+    """People who plan see the Planning Steps on the step pages: the team
+    step, Song Lineup and Confirm."""
+    return can_plan(user) or lineups.sees_drafts(user)
 
 
 def planning_context(service, user):

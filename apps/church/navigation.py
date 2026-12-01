@@ -199,6 +199,9 @@ def build(request, settings_menu=None):
                 labels.get("worship_service", plural=True),
                 "worship:home",
                 prefixes=("worship:",),
+                # Assigning a service's team is a planning step of that
+                # service, so it stays under the schedule (owner, 1 Dec 2026).
+                exact=("teams:assign",),
             ),
             _link(
                 user,

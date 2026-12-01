@@ -194,6 +194,54 @@ class NextStepTests(PlanningTestCase):
         self.assertNotContains(page, 'id="next-step"')
 
 
+class TeamStepPageTests(PlanningTestCase):
+    """The team step looks like the Song Lineup and Confirm steps (owner,
+    1 Dec 2026): the back link, the service and its theme under the
+    heading, the step bar with the team step marked, two columns, and the
+    menu still on the worship services."""
+
+    def assign_page(self, user):
+        self.client.force_login(user)
+        return self.client.get(assign_url(self.service))
+
+    def test_the_team_step_has_the_step_bar_and_the_same_header(self):
+        make_theme(self.service, title="Grace that forgives")
+        page = self.assign_page(self.leader)
+        self.assertEqual(step_labels(page), 4)
+        content = page.content.decode()
+        here = content[content.index("is-here") :][:600]
+        self.assertIn(
+            f'href="{assign_url(self.service)}" class="stretched-link" '
+            'aria-current="page">Praise Team',
+            here,
+        )
+        self.assertContains(page, '<h1 class="h3 mb-0">Assign the Praise Team</h1>')
+        self.assertContains(
+            page,
+            '<p class="chord-page-header__subtitle">Sunday test · Grace that forgives',
+        )
+        self.assertContains(page, f"<span>Back to {self.service}</span>")
+        self.assertContains(page, 'class="chord-columns"')
+        self.assertNotContains(page, "col-lg-8 col-xl-7")
+
+    def test_the_menu_stays_on_the_worship_services(self):
+        page = self.assign_page(self.leader)
+        self.assertContains(
+            page,
+            f'class="chord-sb__sublink is-active" href="{reverse("worship:home")}"',
+        )
+        self.assertNotContains(
+            page,
+            f'class="chord-sb__sublink is-active" href="{reverse("teams:roster")}"',
+        )
+
+    def test_without_planning_there_is_no_step_bar(self):
+        assigner = make_user(perms=["teams.add_assignment", "teams.view_assignment"])
+        page = self.assign_page(assigner)
+        self.assertContains(page, "Assign the Praise Team")
+        self.assertEqual(step_labels(page), 0)
+
+
 class SongLineupPageTests(PlanningTestCase):
     def test_before_a_lineup_the_page_holds_the_suggestions(self):
         make_theme(self.service)

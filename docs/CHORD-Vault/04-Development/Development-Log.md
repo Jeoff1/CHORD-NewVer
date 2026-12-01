@@ -2,6 +2,31 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: The team step looks like the other steps (branch `planning-team-step`)
+
+- **Why:** the owner found that moving to the Praise Team step while
+  planning a worship service changed the whole screen; it should match the
+  other steps.
+- **What changed:** `teams/assign.html` is laid out like Song Lineup and
+  Confirm: "Back to <service>", the heading with the service and its theme,
+  Done on the right, the step bar with the team step marked, then Choose a
+  part (with the chosen part's people inside it) beside "<Team> so far" in
+  `chord-columns`. `AssignView` adds `planning_context` and
+  `step_here=TEAM` for people who plan. `plans()` moved from
+  `worship/views/lineups.py` to `worship/planning.py` (the Teams views
+  can't import the lineup views without a circular import). The sidebar's
+  Worship Services link counts `teams:assign` as its page, so the header
+  reads Planning > Worship Services. Assigning, Done and permissions are
+  unchanged; no model or route changed; no migration.
+- **Checks:** `apps.worship`, `apps.teams` and `apps.church`: 863 tests
+  passed (3 new in `test_planning_steps.py`, `TeamStepPageTests`); the
+  full `scripts/check.ps1` run by the pre-commit hook. Headless Chrome on a
+  throwaway database (dropped afterwards), before and after: the service,
+  Theme, team and Song Lineup pages measured; the team page's heading and
+  step bar now start where Song Lineup's do (x 304, step bar 1030 px wide,
+  was a centred column at x 524 with no step bar); a chosen part and a
+  phone's width checked (no sideways scrolling), no JavaScript errors.
+
 ## 2026-12-01: Edit church page in the Church Menu (branch `church-menu-edit-page`)
 
 - **Why:** the owner asked for "Edit church page" instead of "View church

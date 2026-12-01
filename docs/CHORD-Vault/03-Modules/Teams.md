@@ -141,7 +141,12 @@ assigns the team by default too, as the second Planning Step; a church may
 take it away in its roles.
 
 Since Phase 9C the assign page (`teams/assign.html`) shows the team so far
-and stays open after each assignment; "Done" returns to the service. The
+and stays open after each assignment; "Done" returns to the service. Since
+1 Dec 2026 it is laid out like the Song Lineup and Confirm steps: the step
+bar (`planning.planning_context`, with `step_here` the team step, for
+people who plan: `planning.plans`), the service and its theme under the
+heading, Choose a part beside the team so far, and the sidebar still on
+Worship Services (`navigation.py`). The
 service page's team card and the assign page are named with the church's
 `team` Label (default "Praise Team").
 

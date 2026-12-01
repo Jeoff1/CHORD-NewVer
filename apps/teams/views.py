@@ -15,6 +15,7 @@ from apps.church.scoping import get_in_church
 from apps.core.people import display_name
 from apps.core.views import FormPageMixin
 from apps.worship.models import WorshipService
+from apps.worship.planning import TEAM, planning_context, plans
 from apps.worship.views.base import service_url
 
 from . import rostering
@@ -318,6 +319,11 @@ class AssignView(ServiceTeamMixin, TemplateView):
             unavailable=[(person, reason) for person, reason in people if reason],
             team=rostering.service_team(self.service),
         )
+        # The step bar, as on the Song Lineup and Confirm steps, for people
+        # who plan (owner, 1 Dec 2026).
+        if plans(self.request.user):
+            context.update(planning_context(self.service, self.request.user))
+            context["step_here"] = TEAM
         return context
 
     def post(self, request, public_id):

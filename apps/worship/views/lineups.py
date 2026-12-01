@@ -29,8 +29,8 @@ from apps.teams.views import service_team_context
 from .. import lineups, playlists, suggesting
 from ..forms import LineupItemForm, SendBackForm
 from ..models import Lineup, LineupItem, SearchRun, Suggestion
-from ..planning import CONFIRM, SONGS, planning_context, songs_step_label
-from .base import ServiceMixin, can_plan
+from ..planning import CONFIRM, SONGS, planning_context, plans, songs_step_label
+from .base import ServiceMixin
 from .suggestions import can_suggest, panel_context, spotify_configured
 
 CHANGE = lineups.CHANGE
@@ -204,11 +204,6 @@ def playlist_preview(lineup, user, items):
         "playlist_where": where,
         "playlist_connect_url": connect_url,
     }
-
-
-def plans(user):
-    """People who plan see the Planning Steps on the lineup pages."""
-    return can_plan(user) or lineups.sees_drafts(user)
 
 
 def may_start(user):
