@@ -92,9 +92,10 @@ of the core and can't be switched off. App: `apps/church`.
   active memberships, every church for a superuser) or who holds
   `church.change_churchprofile` in the Current Church (only the
   Administrator role by default). It lists their churches, the current
-  one ticked, each other one a switch; then View church page (public, or
-  they manage it) and Add church (that permission), which opens Register
-  your church. The new church is separate: nothing is copied and nobody
+  one ticked, each other one a switch; then, with that permission, Edit
+  church page (the church's page, where its managers edit it in place)
+  and Add church, which opens Register your church; without it, View
+  church page when the page is public. The new church is separate: nothing is copied and nobody
   else is added. Anyone else keeps the plain panel. The account menu no
   longer switches; the plain top bar for people with no church keeps a
   list for superusers.

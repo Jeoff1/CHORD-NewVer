@@ -1197,9 +1197,15 @@ above). The owner chose each recommended option:
 - **The church panel opens a menu** for people with more than one church
   or who may add one: **Your churches** (each church's logo or initials
   and name, sorted by name; the current one ticked and not a button; every
-  other one a POST to `church:switch` with the CSRF token), then **View
-  church page** (when the page is public or the person manages the church)
-  and **Add church**. Someone in one church who may not add one keeps the
+  other one a POST to `church:switch` with the CSRF token), then the
+  church's page and **Add church**. The page's link reads **Edit church
+  page** (pencil) for people who manage the church, whom that page gives
+  its editing tools (camera buttons, the ••• menu with Edit Profile and
+  View as Visitor), and **View church page** (↗) for others when it is
+  public (the owner, the same day; it opens the page, not the Edit
+  Profile pop-up, since the cover and logo are edited on the page). Each
+  church's logo in the menu has a thin ring, so a logo on white keeps its
+  round shape on the menu's white. Someone in one church who may not add one keeps the
   panel as it was: a link to the church's public page, or a plain panel.
   The menu opens over the page from the icon-only sidebar too.
 - **Only the account menu's switcher goes:** the sidebar is the one place
@@ -1231,7 +1237,8 @@ above). The owner chose each recommended option:
   route or permission changed; no migration.
 - Tests: `apps/church/tests/test_church_menu.py` (the menu for an
   administrator, for a person in two churches, after switching; Add church
-  following the Current Church's permission; the plain panel for one church
+  following the Current Church's permission; Edit church page for its
+  managers and View church page for others; the plain panel for one church
   without the right to add one; no empty divider; no switcher in the
   account menu; Add church making a separate church they administer and
   work in), `test_register_wizard.py` (three steps when signed in, four for

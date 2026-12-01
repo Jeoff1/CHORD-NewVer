@@ -486,7 +486,8 @@
 .chord-sb__switch-menu { width: 240px; }
 .chord-sb__switch-list { max-height: min(50vh, 320px); overflow-y: auto; }
 .chord-sb__switch-item { display: flex; align-items: center; gap: 10px; border-radius: 8px; }
-.chord-sb__switch-item .chord-sb__church-logo { width: 28px; height: 28px; font-size: 11px; }
+/* A thin ring, so a logo on white keeps its round shape on the menu's own white (owner, 1 Dec 2026). */
+.chord-sb__switch-item .chord-sb__church-logo { width: 28px; height: 28px; font-size: 11px; box-shadow: 0 0 0 1px var(--bs-border-color); }
 .chord-sb__switch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chord-sb__switch-item.is-current { font-weight: 700; box-shadow: inset 3px 0 0 #E5C690; }
 .chord-sb__switch-item.is-current > .chord-icon { flex: none; color: var(--chord-success-text); }

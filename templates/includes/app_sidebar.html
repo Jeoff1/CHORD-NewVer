@@ -22,8 +22,8 @@
         The church panel. For someone with more than one church, or who may add one (the
         church.change_churchprofile permission, which only the Administrator role holds by default),
         it opens the church menu (owner, 1 Dec 2026): their churches to switch between (each a POST with
-        the CSRF token; the current one ticked), the church's public page, and Add church, which opens the
-        registration wizard. Otherwise it opens the church's public page when that page is public (UI/UX
+        the CSRF token; the current one ticked), the church's page (Edit church page for its managers, View
+        church page for others when it is public), and Add church, which opens the registration wizard. Otherwise it opens the church's public page when that page is public (UI/UX
         owner, 28 Nov 2026), or is a plain panel.
       {% endcomment %}
       {% if my_churches|length > 1 or perms.church.change_churchprofile %}
@@ -46,10 +46,14 @@
               {% endif %}
             {% endfor %}
           </div>
-          {% if church.show_in_directory or perms.church.change_churchprofile %}
+          {% comment %}The church's page: "Edit church page" for the people who manage it, whom the page gives its editing tools (camera buttons, the ••• menu); "View church page" for others, when it is public (owner, 1 Dec 2026).{% endcomment %}
+          {% if perms.church.change_churchprofile %}
+            <hr class="dropdown-divider">
+            <a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:home' slug=church.slug %}">{% include "includes/icons/pencil.html" with size=16 %}Edit church page</a>
+            <a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:register' %}">{% include "includes/icons/plus.html" with size=16 %}Add church</a>
+          {% elif church.show_in_directory %}
             <hr class="dropdown-divider">
             <a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:home' slug=church.slug %}">{% include "includes/icons/arrow-up-right.html" with size=16 %}View church page</a>
-            {% if perms.church.change_churchprofile %}<a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:register' %}">{% include "includes/icons/plus.html" with size=16 %}Add church</a>{% endif %}
           {% endif %}
         </div>
       </div>

@@ -612,10 +612,13 @@ top bar.
   turns when open, and the gold border and tint of the link panel on hover
   and while open. A Bootstrap dropdown, fixed position, 240 px, styled like
   the icon-only dropdowns: "Your churches", each church's logo or initials
-  (28 px) and name on one line, the current one bold with the gold bar at
-  its left edge and the green check, not a button; a list longer than
-  320 px (or half the screen) scrolls. Then a line and **View church page**
-  (↗) and **Add church** (+); no line when neither shows. Arrow keys move
+  (28 px, with a 1 px ring in the border colour so a logo on white keeps
+  its round shape) and name on one line, the current one bold with the
+  gold bar at its left edge and the green check, not a button; a list
+  longer than 320 px (or half the screen) scrolls. Then a line and, for
+  the people who manage the church, **Edit church page** (pencil) and
+  **Add church** (+), or for others **View church page** (↗) when the page
+  is public; no line when nothing follows. Arrow keys move
   through the links and Escape closes it (Bootstrap's).
 - **Icon-only:** 80 px wide from 768 px, by the button beside the logo;
   each category becomes a dropdown (fixed position, over the page). The

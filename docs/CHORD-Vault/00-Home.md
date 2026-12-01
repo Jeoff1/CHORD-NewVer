@@ -10,11 +10,12 @@ development task.
 
 **The Church Menu and Add church (1 Dec 2026), branch
 `sidebar-church-switcher`:** the sidebar's church panel opens a menu of
-the person's churches to switch between, the church's page, and, for its
+the person's churches to switch between, the church's page (Edit church
+page for its administrators, View church page for others), and, for its
 administrators, Add church: the registration wizard without the account
 step, making a separate church (another branch, for example) that they
-administer and switch into, welcomed by a "Church added" toast. The account menu no
-longer switches church ([[Church-Setup]], [[Design-Decisions]], "The
+administer and switch into, welcomed by a "Church added" toast. The
+account menu no longer switches church ([[Church-Setup]], [[Design-Decisions]], "The
 church menu and Add church").
 
 **Bookings as one page (1 Dec 2026), branch `bookings-one-page`:** the

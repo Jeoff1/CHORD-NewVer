@@ -57,11 +57,14 @@ class ChurchMenuTests(TestCase):
         self.assertIn('data-bs-toggle="dropdown"', panel)
         self.assertIn(f'href="{REGISTER}">', panel)
         self.assertIn("Add church", panel)
-        # They manage it, so its page opens from the menu even when not public.
+        # They manage it, so its page opens from the menu even when not
+        # public, as the page they edit (owner, 1 Dec 2026).
         self.assertIn(
             f'href="{reverse("churches:home", kwargs={"slug": self.church.slug})}"',
             panel,
         )
+        self.assertIn("Edit church page", panel)
+        self.assertNotIn("View church page", panel)
         # One church: only this one, ticked, and nothing to switch to.
         self.assertEqual(self.current(panel), self.church.name)
         self.assertNotIn("/church/switch/", panel)
@@ -80,7 +83,21 @@ class ChurchMenuTests(TestCase):
         # Not public, and they don't manage it: no church page, and no line
         # under the churches with nothing after it.
         self.assertNotIn("View church page", panel)
+        self.assertNotIn("Edit church page", panel)
         self.assertNotIn("dropdown-divider", panel)
+
+    def test_a_public_page_is_only_viewed_by_those_who_dont_manage_it(self):
+        complete_setup(show_in_directory=True)
+        person = make_user(roles=["team_member"])
+        join(person, self.other, "team_member")
+        panel = self.panel(person)
+        self.assertIn("View church page", panel)
+        self.assertIn(
+            f'href="{reverse("churches:home", kwargs={"slug": self.church.slug})}"',
+            panel,
+        )
+        self.assertNotIn("Edit church page", panel)
+        self.assertNotIn("Add church", panel)
 
     def test_switching_ticks_the_other_church(self):
         person = make_user(roles=["team_member"])

@@ -2,6 +2,29 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: Edit church page in the Church Menu (branch `church-menu-edit-page`)
+
+- **Why:** the owner asked for "Edit church page" instead of "View church
+  page", and approved the three suggestions: the label by permission, the
+  link opening the page (not the Edit Profile pop-up), and a ring around
+  the logos in the menu (their white logo vanished into the white menu).
+- **What changed:** in `includes/app_sidebar.html`, holders of
+  `church.change_churchprofile` see **Edit church page** (pencil icon)
+  and Add church; others see **View church page** (↗) when the page is
+  public. Both open `churches:home`, which gives managers its editing
+  tools. `.chord-sb__switch-item .chord-sb__church-logo` in `sidebar.css`
+  gained a 1 px ring (`--bs-border-color`). No model, route or permission
+  changed; no migration. Vault: [[Design-Decisions]] ("The church menu
+  and Add church"), [[Design-System]], [[Church-Setup]], [[Glossary]].
+- **Checks:** `apps/church`: 271 tests passed (one new in
+  `test_church_menu.py`: View church page for a member of a public
+  church, never Edit); the full `scripts/check.ps1` run by the pre-commit
+  hook. Headless Chrome on a throwaway database with a white-background
+  logo (database and logo deleted afterwards): 6 checks passed (Edit with
+  the pencil for the administrator, the page opening with its editing
+  tools, View for a team member, the ring drawn), no JavaScript errors;
+  the light and dark screenshots show the white logo's round outline.
+
 ## 2026-12-01: A "Church added" toast (branch `church-added-toast`)
 
 - **Why:** after Add church, the toast said "Welcome to CHORD! Your church

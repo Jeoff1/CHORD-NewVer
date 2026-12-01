@@ -32,7 +32,8 @@ _Avoid_: active tenant, workspace
 
 **Church Menu**:
 The dropdown on the sidebar's church panel (since 2026-12-01): the
-person's churches to switch between, the church's public page, and Add
+person's churches to switch between, the church's page (Edit church page
+for the people who manage it, View church page for others), and Add
 church for its administrators, which opens the registration wizard and
 makes a separate church.
 _Avoid_: church switcher (the account menu's old list), workspace picker
