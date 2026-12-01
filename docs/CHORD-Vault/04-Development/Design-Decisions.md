@@ -1220,6 +1220,12 @@ above). The owner chose each recommended option:
   came from, and nobody else is added: the administrator adds people under
   Users (Add an existing account). Registering makes them its
   Administrator and switches them into it.
+- **Its own toast** (the owner, the same day): someone who already works
+  in another church sees the welcome toast titled **Church added**, saying
+  "<Church> is ready, and you're its administrator. You're working in it
+  now. To switch churches, click the church name at the top of the
+  sidebar." A first church, signed in or not, keeps "Welcome to CHORD!".
+  An inactive membership elsewhere doesn't count.
 - **Unchanged:** `SwitchChurchView`, `register_church`, memberships,
   permissions and the Current Church in the session. No model, field,
   route or permission changed; no migration.
@@ -1229,7 +1235,9 @@ above). The owner chose each recommended option:
   without the right to add one; no empty divider; no switcher in the
   account menu; Add church making a separate church they administer and
   work in), `test_register_wizard.py` (three steps when signed in, four for
-  a visitor), `test_platform_accounts.py`, `test_app_shell.py`.
+  a visitor), `test_welcome.py` (`ChurchAddedToastTests`: Church added once,
+  the welcome for a first church, an inactive membership not counting),
+  `test_platform_accounts.py`, `test_app_shell.py`.
 
 #### Signed-in website access and the Church CMS (UI/UX owner, 28 Nov 2026)
 

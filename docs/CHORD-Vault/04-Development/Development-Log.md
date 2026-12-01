@@ -2,6 +2,26 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: A "Church added" toast (branch `church-added-toast`)
+
+- **Why:** after Add church, the toast said "Welcome to CHORD! Your church
+  is officially registered…", which reads oddly for someone adding a
+  branch; the owner asked for its own wording.
+- **What changed:** `RegisterChurchView` sends `church_added_message`
+  ("<Church> is ready, and you're its administrator. You're working in it
+  now. To switch churches, click the church name at the top of the
+  sidebar.") tagged `chord-welcome chord-church-added` when the person has
+  an active membership in another church; `welcome_toast.html` titles it
+  "Church added" (X: "Dismiss the message"). A first church keeps the
+  welcome. No model, route or permission changed; no migration. Vault:
+  [[Design-System]] ("The welcome toast"), [[Design-Decisions]] ("The
+  church menu and Add church"), [[Church-Setup]], [[00-Home]].
+- **Checks:** `apps/church` and `apps/core`: 393 tests passed (3 new in
+  `test_welcome.py`, `ChurchAddedToastTests`); the full `scripts/check.ps1`
+  run by the pre-commit hook. The toast's look and script are unchanged and
+  its new text is the same length as the welcome's, so the browser
+  walkthrough wasn't run again.
+
 ## 2026-12-01: The Church Menu and Add church (branch `sidebar-church-switcher`)
 
 - **Why:** the owner wanted an administrator to add another church (a

@@ -578,6 +578,13 @@ message twice, so a refresh or a later sign-in doesn't bring it back.
   `role="status"` and `aria-live="polite"`.
 - **Reduced motion:** no slide, fade or countdown animation; it still
   closes after five seconds.
+- **Church added** (owner, 1 Dec 2026): when the person already works in
+  another church (Add church in the Church Menu), the same toast is titled
+  "Church added" and says "<Church> is ready, and you're its
+  administrator. You're working in it now. To switch churches, click the
+  church name at the top of the sidebar." (`views.church_added_message`;
+  also tagged `chord-church-added`; the X reads "Dismiss the message"). A
+  first church, signed in or not, keeps the welcome.
 
 ## The app sidebar and dashboard (redesign, 27 Nov 2026)
 

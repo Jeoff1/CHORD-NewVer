@@ -13,9 +13,9 @@ development task.
 the person's churches to switch between, the church's page, and, for its
 administrators, Add church: the registration wizard without the account
 step, making a separate church (another branch, for example) that they
-administer and switch into. The account menu no longer switches church
-([[Church-Setup]], [[Design-Decisions]], "The church menu and Add
-church").
+administer and switch into, welcomed by a "Church added" toast. The account menu no
+longer switches church ([[Church-Setup]], [[Design-Decisions]], "The
+church menu and Add church").
 
 **Bookings as one page (1 Dec 2026), branch `bookings-one-page`:** the
 sidebar's Bookings group has one link, All Bookings; Upcoming, Past,

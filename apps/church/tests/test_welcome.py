@@ -8,10 +8,15 @@ from django.contrib.auth import SESSION_KEY as USER_KEY
 from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.html import escape
 
 from apps.church.middleware import SESSION_KEY
 from apps.church.models import ChurchProfile
-from apps.church.views import WELCOME_MESSAGE, showcase_churches
+from apps.church.views import (
+    WELCOME_MESSAGE,
+    church_added_message,
+    showcase_churches,
+)
 from apps.core.testing import TEST_PASSWORD, complete_setup, make_user
 
 REGISTER = reverse("churches:register")
@@ -147,3 +152,49 @@ class RegistrationToDashboardTests(TestCase):
             "prefers-reduced-motion",
         ):
             self.assertIn(rule, css)
+
+
+class ChurchAddedToastTests(TestCase):
+    """Someone who already works in another church and adds one (Add church
+    in the sidebar's Church Menu) gets the toast titled "Church added", with
+    its own words (owner, 1 Dec 2026); a first church still gets the
+    welcome."""
+
+    def setUp(self):
+        complete_setup()
+
+    def add(self, user, name="Grace Branch"):
+        self.client.force_login(user)
+        return self.client.post(REGISTER, {"church-name": name})
+
+    def test_adding_a_church_says_church_added_once(self):
+        self.add(make_user(roles=["administrator"]))
+        branch = ChurchProfile.objects.get(name="Grace Branch")
+        dashboard = self.client.get(HOME)
+        self.assertTemplateUsed(dashboard, "includes/welcome_toast.html")
+        self.assertContains(
+            dashboard, '<p class="chord-toast__title">Church added</p>', count=1
+        )
+        self.assertContains(dashboard, escape(church_added_message(branch)), count=1)
+        self.assertContains(dashboard, "Grace Branch is ready, and you")
+        self.assertContains(dashboard, 'aria-label="Dismiss the message"')
+        self.assertContains(dashboard, 'role="status" aria-live="polite"')
+        self.assertNotContains(dashboard, TITLE)
+        self.assertNotContains(dashboard, WELCOME_MESSAGE)
+        self.assertNotContains(dashboard, "alert alert-success")
+        self.assertNotContains(self.client.get(HOME), "Church added")
+
+    def test_a_first_church_while_signed_in_still_gets_the_welcome(self):
+        self.add(make_user(church=False))
+        dashboard = self.client.get(HOME)
+        self.assertContains(dashboard, TITLE, count=1)
+        self.assertContains(dashboard, WELCOME_MESSAGE, count=1)
+        self.assertNotContains(dashboard, "Church added")
+
+    def test_a_church_left_behind_doesnt_count(self):
+        person = make_user(roles=["team_member"])
+        person.memberships.update(is_active=False)
+        self.add(person)
+        dashboard = self.client.get(HOME)
+        self.assertContains(dashboard, TITLE, count=1)
+        self.assertNotContains(dashboard, "Church added")

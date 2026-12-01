@@ -79,7 +79,10 @@ of the core and can't be switched off. App: `apps/church`.
   - **Afterwards:** the person is signed in, works in the new church, and
     goes straight to the dashboard. It welcomes them once with a toast
     ([[Design-System]], "The welcome toast"), a Django message tagged
-    `chord-welcome` (`views.WELCOME_MESSAGE`).
+    `chord-welcome` (`views.WELCOME_MESSAGE`). Someone who already works in
+    another church gets the same toast titled "Church added", with its own
+    words (`views.church_added_message`, also tagged `chord-church-added`;
+    1 Dec 2026).
 - **Slugs** (`models.unique_slug`): made from the name, never shared
   ("grace", "grace-2"), never a reserved word (`RESERVED_SLUGS`, such as
   `register`: a church named "Register" gets `register-church`).

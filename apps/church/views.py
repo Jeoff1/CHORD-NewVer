@@ -219,6 +219,18 @@ WELCOME_MESSAGE = (
     "Your church is officially registered. Your workspace is ready, and you can "
     "now start managing your church and planning meaningful worship experiences."
 )
+# Someone who already works in another church added this one (Add church in
+# the sidebar's Church Menu): the same toast, titled "Church added", with its
+# own words (owner, 1 Dec 2026).
+CHURCH_ADDED_TAG = "chord-church-added"
+
+
+def church_added_message(church):
+    return (
+        f"{church.name} is ready, and you're its administrator. You're working "
+        "in it now. To switch churches, click the church name at the top of "
+        "the sidebar."
+    )
 
 
 class RegisterChurchView(TemplateView):
@@ -325,10 +337,18 @@ class RegisterChurchView(TemplateView):
         request.session[self.TOKEN_KEY] = uuid.uuid4().hex
         # The welcome, once, whatever happens next: if a saved detail fails
         # the checks, the dashboard says so and links to its settings (no
-        # setup wizard any more, owner, 27 Nov 2026). the dashboard shows it as a toast under the
-        # navigation bar (includes/welcome_toast.html), and Django's messages
-        # never show a message twice.
-        messages.success(request, WELCOME_MESSAGE, extra_tags=WELCOME_TAG)
+        # setup wizard any more, owner, 27 Nov 2026). The dashboard shows it
+        # as a toast under the navigation bar (includes/welcome_toast.html),
+        # and Django's messages never show a message twice. Someone who
+        # already works in another church gets "Church added" instead.
+        if user.memberships.filter(is_active=True).exclude(church=church).exists():
+            messages.success(
+                request,
+                church_added_message(church),
+                extra_tags=f"{WELCOME_TAG} {CHURCH_ADDED_TAG}",
+            )
+        else:
+            messages.success(request, WELCOME_MESSAGE, extra_tags=WELCOME_TAG)
         return redirect("home")
 
 
