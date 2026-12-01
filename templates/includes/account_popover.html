@@ -4,7 +4,7 @@
   "public": initials only, on the green bar). A compact card with the initials avatar, full name, role line
   and church, then Edit Profile (the modal in includes/profile_modal.html), the person's own links, Account
   Settings and Sign Out. No profile picture, bio or banner: the lead developer's decision, 28 Nov 2026.
-  The church switcher still shows only to people with more than one church. Styles: static/css/account.css;
+  No church switcher: since 1 Dec 2026 that is the sidebar's church menu. Styles: static/css/account.css;
   behaviour: static/js/account_menu.js (without it, the popover never opens; Account Settings is reachable
   from the Settings hub).
 {% endcomment %}
@@ -30,19 +30,7 @@
       </div>
     {% endif %}
     <button type="button" role="menuitem" class="acct__edit" data-profile-open>Edit Profile</button>
-
-    {% if my_churches|length > 1 %}
-      {# The church switcher (Phase 9B): a POST with the CSRF token. #}
-      <p class="acct__label" id="acct-churches">Working in</p>
-      <div role="group" aria-labelledby="acct-churches">
-        {% for other in my_churches %}
-          <form method="post" action="{% url 'church:switch' slug=other.slug %}">
-            {% csrf_token %}
-            <button type="submit" role="menuitem" class="acct__item{% if other.pk == church.pk %} is-current{% endif %}"{% if other.pk == church.pk %} aria-current="true"{% endif %}>{{ other.name }}{% if other.pk == church.pk %}{% include "includes/icons/check-circle.html" with size=16 %}{% endif %}</button>
-          </form>
-        {% endfor %}
-      </div>
-    {% endif %}
+    {# No church switcher here since 1 Dec 2026 (owner): switching is the sidebar's church menu (app_sidebar.html). #}
 
     <hr>
     {% if variant == "public" %}

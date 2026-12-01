@@ -67,6 +67,8 @@ class WizardPageTests(TestCase):
             with self.subTest(step=number):
                 self.assertContains(response, f'data-au-pane="{number}"')
                 self.assertContains(response, f'aria-label="Step {number}, {title}"')
+        self.assertContains(response, "Four short steps.")
+        self.assertContains(response, "Step 1 of 4")
         for name in (
             *ACCOUNT,
             "middle_name",
@@ -119,7 +121,9 @@ class WizardPageTests(TestCase):
         self.assertContains(response, "Back to Home")
         self.assertContains(response, ">Cancel</a>")
 
-    def test_a_signed_in_person_sees_their_account_not_a_new_one(self):
+    def test_a_signed_in_person_has_three_steps_and_keeps_their_account(self):
+        # No Account step (owner, 1 Dec 2026): Church, Profile, Review. This
+        # is how an administrator adds a church from the sidebar's menu.
         person = make_user(
             first_name="Maria", last_name="Santos", email="m@example.com"
         )
@@ -127,10 +131,23 @@ class WizardPageTests(TestCase):
         response = self.client.get(REGISTER)
         self.assertNotContains(response, 'name="password1"')
         self.assertNotContains(response, "Create a personal account")
-        self.assertContains(response, ">MS</div>")
-        self.assertContains(response, "<b>Maria Santos</b>")
-        self.assertContains(response, f'action="{reverse("accounts:logout")}"')
+        self.assertContains(response, "Three short steps.")
+        for number, title in enumerate(
+            ("Church information", "Church profile", "Review and confirm"), start=1
+        ):
+            with self.subTest(step=number):
+                self.assertContains(response, f'data-au-pane="{number}"')
+                self.assertContains(response, f'aria-label="Step {number}, {title}"')
+        self.assertNotContains(response, 'data-au-pane="4"')
+        self.assertNotContains(response, "Account information")
+        # No Edit button back to an Account step.
+        self.assertNotContains(response, 'class="au-edit" data-au-goto="3"')
+        self.assertContains(response, "Step 1 of 3")
+        # The review shows the account the church is added to.
+        self.assertContains(response, "<dd>Maria Santos</dd>")
         self.assertContains(response, "<dd>Your existing account</dd>")
+        self.assertContains(response, f'action="{reverse("accounts:logout")}"')
+        self.assertContains(response, 'form="au-signout"')
 
     def test_its_own_stylesheets_and_scripts(self):
         response = self.client.get(REGISTER)

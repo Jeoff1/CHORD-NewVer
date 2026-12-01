@@ -6,7 +6,8 @@
   <meta name="color-scheme" content="light dark">
   {% comment %}
     Register your church (redesigned 27 Nov 2026; Design-System.md, "Registering a church"): a
-    four-step wizard on one page (Church, Profile, Account, Review; reordered 27 Nov 2026). It is one form, sent once and
+    four-step wizard on one page (Church, Profile, Account, Review; reordered 27 Nov 2026). A signed-in person, who
+    keeps their own account, has three: no Account step (owner, 1 Dec 2026). It is one form, sent once and
     checked on the server (RegisterChurchView); register.js shows one step at a time, checks each
     step before the next, and fills the review. Without the script every step shows at once.
     Only the church's name is needed (decisions 0001 and 0014).
@@ -41,13 +42,13 @@
         <div class="au-side__in">
           <div class="au-side__head">
             <h1 class="au-side__title" id="au-title">Register your church</h1>
-            <p class="au-side__intro">Four short steps. Nothing is saved until you complete the registration.</p>
+            <p class="au-side__intro">{% if account_form %}Four{% else %}Three{% endif %} short steps. Nothing is saved until you complete the registration.</p>
           </div>
           <ol class="au-steps">
             {% include "church/includes/register_step.html" with number=1 name="Church" title="Church information" hint="Name and contact" icon="map-pin" %}
             {% include "church/includes/register_step.html" with number=2 name="Profile" title="Church profile" hint="Logo, description and visibility" icon="globe" %}
-            {% include "church/includes/register_step.html" with number=3 name="Account" title="Account information" hint="Your sign-in details" icon="person" %}
-            {% include "church/includes/register_step.html" with number=4 name="Review" title="Review and confirm" hint="Check and confirm" icon="document" %}
+            {% if account_form %}{% include "church/includes/register_step.html" with number=3 name="Account" title="Account information" hint="Your sign-in details" icon="person" %}{% endif %}
+            {% include "church/includes/register_step.html" with number=step_count name="Review" title="Review and confirm" hint="Check and confirm" icon="document" %}
           </ol>
           {% if not user.is_authenticated %}
             <div class="au-side__foot">
@@ -61,7 +62,7 @@
         <form class="au-form au-rg__form" id="au-form" method="post" enctype="multipart/form-data" novalidate data-au-form data-au-wizard-form>
           <div class="au-work__in">
             <div class="au-prog" data-au-steps-only hidden>
-              <div class="au-prog__row"><b data-au-prog-label>Step 1 of 4 · Account information</b><span data-au-prog-pct>25%</span></div>
+              <div class="au-prog__row"><b data-au-prog-label>Step 1 of {{ step_count }} · Church information</b><span data-au-prog-pct>25%</span></div>
               <div class="au-prog__bar" role="progressbar" aria-label="Registration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" data-au-prog-bar><div class="au-prog__fill" data-au-prog-fill></div></div>
             </div>
 
@@ -158,50 +159,40 @@
               </div>
             </section>
 
-            {# --- Step 3: the account ------------------------------------------- #}
+            {# --- Step 3: the account, for a visitor (signed in, it shows in the review) --- #}
+            {% if account_form %}
             <section class="au-pane" data-au-pane="3" aria-labelledby="au-pane-3">
               <h2 class="au-pane__title" id="au-pane-3" tabindex="-1">Account information</h2>
-              {% if account_form %}
-                <p class="au-pane__intro">This account becomes the church’s first administrator.</p>
-                {% if account_form.non_field_errors %}
-                  <div class="au-alert" role="alert">{% include "includes/icons/alert-circle.html" %}<div>{% for error in account_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>
-                {% endif %}
-                <div class="au-rg__account">
-                  <div class="au-names">
-                    {% include "accounts/includes/auth_field.html" with field=account_form.first_name %}
-                    {% include "accounts/includes/auth_field.html" with field=account_form.last_name %}
-                  </div>
-                  <div class="au-names au-names--middle">
-                    {% include "accounts/includes/auth_field.html" with field=account_form.middle_name optional=True %}
-                    {% include "accounts/includes/auth_field.html" with field=account_form.suffix optional=True %}
-                  </div>
-                  {% include "accounts/includes/auth_field.html" with field=account_form.email icon="mail" %}
-                  <div class="au-grid2">
-                    {% include "accounts/includes/auth_field.html" with field=account_form.password1 icon="lock" password=True rules=True %}
-                    {% include "accounts/includes/auth_field.html" with field=account_form.password2 icon="lock" password=True match=True %}
-                  </div>
-                </div>
-              {% else %}
-                <p class="au-pane__intro">You’re signed in, so the church is added to your account. You become its first administrator.</p>
-                <div class="au-signed">
-                  <div class="au-avatar" aria-hidden="true">{% if user.first_name or user.last_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</div>
-                  <div>
-                    <p><b>{{ user.get_full_name|default:user.username }}</b></p>
-                    <p class="au-signed__muted">{% if user.username|lower != user.email|lower %}{{ user.username }}{% if user.email %} · {% endif %}{% endif %}{{ user.email }}</p>
-                  </div>
-                </div>
-                <p class="au-help au-rg__notyou">Not you? <button type="submit" form="au-signout" class="au-linkbtn">Sign out</button> and register with another account.</p>
+              <p class="au-pane__intro">This account becomes the church’s first administrator.</p>
+              {% if account_form.non_field_errors %}
+                <div class="au-alert" role="alert">{% include "includes/icons/alert-circle.html" %}<div>{% for error in account_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>
               {% endif %}
+              <div class="au-rg__account">
+                <div class="au-names">
+                  {% include "accounts/includes/auth_field.html" with field=account_form.first_name %}
+                  {% include "accounts/includes/auth_field.html" with field=account_form.last_name %}
+                </div>
+                <div class="au-names au-names--middle">
+                  {% include "accounts/includes/auth_field.html" with field=account_form.middle_name optional=True %}
+                  {% include "accounts/includes/auth_field.html" with field=account_form.suffix optional=True %}
+                </div>
+                {% include "accounts/includes/auth_field.html" with field=account_form.email icon="mail" %}
+                <div class="au-grid2">
+                  {% include "accounts/includes/auth_field.html" with field=account_form.password1 icon="lock" password=True rules=True %}
+                  {% include "accounts/includes/auth_field.html" with field=account_form.password2 icon="lock" password=True match=True %}
+                </div>
+              </div>
             </section>
+            {% endif %}
 
-            {# --- Step 4: review --------------------------------------------- #}
-            <section class="au-pane" data-au-pane="4" aria-labelledby="au-pane-4">
-              <h2 class="au-pane__title" id="au-pane-4" tabindex="-1">Review and confirm</h2>
+            {# --- The last step: review (4, or 3 when signed in) ----------------- #}
+            <section class="au-pane" data-au-pane="{{ step_count }}" aria-labelledby="au-pane-review">
+              <h2 class="au-pane__title" id="au-pane-review" tabindex="-1">Review and confirm</h2>
               <p class="au-pane__intro" data-au-steps-only hidden>Check the details below. Use Edit to go back to a step; what you entered is kept.</p>
               <p class="au-pane__intro" data-au-no-steps>Check the details above, then complete the registration.</p>
               <div class="au-rev" data-au-steps-only hidden>
                 <div class="au-box">
-                  <div class="au-box__head"><h3>Account</h3><button type="button" class="au-edit" data-au-goto="3">Edit<span class="visually-hidden"> the account</span></button></div>
+                  <div class="au-box__head"><h3>Account</h3>{% if account_form %}<button type="button" class="au-edit" data-au-goto="3">Edit<span class="visually-hidden"> the account</span></button>{% endif %}</div>
                   <dl class="au-kv" data-au-review="account">
                     {% if not account_form %}
                       <dt>Name</dt><dd>{{ user.get_full_name|default:"Not given" }}</dd>
@@ -210,6 +201,7 @@
                       <dt>Account</dt><dd>Your existing account</dd>
                     {% endif %}
                   </dl>
+                  {% if not account_form %}<p class="au-help au-rg__notyou">Not you? <button type="submit" form="au-signout" class="au-linkbtn">Sign out</button> and register with another account.</p>{% endif %}
                 </div>
                 <div class="au-box">
                   <div class="au-box__head"><h3>Church information</h3><button type="button" class="au-edit" data-au-goto="1">Edit<span class="visually-hidden"> the church information</span></button></div>
@@ -237,7 +229,7 @@
                 <button type="button" class="au-btn au-btn--ghost" data-au-prev hidden>Previous</button>
                 <a class="au-navbar__cancel" href="{% url 'home' %}">Cancel</a>
               </div>
-              <span class="au-navbar__step" data-au-nav-step data-au-steps-only hidden>Step 1 of 4</span>
+              <span class="au-navbar__step" data-au-nav-step data-au-steps-only hidden>Step 1 of {{ step_count }}</span>
               <button type="button" class="au-btn au-btn--primary" data-au-next hidden>Next{% include "includes/icons/chevron-right.html" with size=18 %}</button>
               <button type="submit" class="au-btn au-btn--gold" data-au-complete data-au-busy="Registering…"><span class="au-spinner" aria-hidden="true" hidden></span><span data-au-label>Complete registration</span></button>
             </div>

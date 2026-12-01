@@ -726,7 +726,7 @@ Tests: `apps/accounts/tests/test_signin_page.py` (`SignInPageTests`, `SignInBeha
 The owner then approved a second mockup of all three pages (its own conversation; "CHORD Church Registration"), replacing the card version of sign-in and sign-up the same day; built on `joy-ui-ux-v2` ([[Design-System]], "The sign-in page" and "Registering a church"). The owner's choices:
 - **Full-page sign-in and sign-up:** the photograph fills the left half edge to edge, the form sits in the middle of the right; no card and no Sign Up / Sign In toggle. Green main buttons, Show / Hide words in password fields, an outlined Back to Home pill.
 - **"Sign up" means registering a church.** The sign-in page's Sign up opens Register your church; the personal account stays its own page, "Create your account", for joining a church that already uses CHORD, linked from the wizard and linking back to it.
-- **Registering is a four-step wizard** (since the owner's reorder the same day: Church, Profile, Account, Review) with a stepper, a progress bar, a check of each step before the next, and a review with Edit. It is one form, sent once and checked on the server.
+- **Registering is a four-step wizard** (since the owner's reorder the same day: Church, Profile, Account, Review; three for a signed-in person since 1 Dec 2026, with no Account step: see "The church menu and Add church") with a stepper, a progress bar, a check of each step before the next, and a review with Edit. It is one form, sent once and checked on the server.
 - **The name stays the only thing needed; the rest is optional while registering** (address, contact number, email, logo, description, public or not). This amends [[0014-church-platform]] and the Phase 9B rule "Registering a church asks for its name only" (owner's answer, 27 Nov 2026).
 - **No banner** for now: the mockup's banner needs a new field and a migration, which the owner left out. No database change.
 - **Never a second church from the same page:** each registration page carries a token; the same token sent again by the person who registered goes to that church's setup. The busy button stops a double press first.
@@ -814,10 +814,13 @@ with the lead developer's menu layout. Built on branch `joy-ui-ux-v3`.
 - **The church panel** shows the church's own logo (its initials without
   one) and name, and below it "Church Administration" for its
   administrators, the person's role titles for others, or nothing.
-- **No church switcher in the sidebar** (one administrator, one church).
+- ~~**No church switcher in the sidebar** (one administrator, one church).
   The account menu keeps the existing switcher for people with more than
   one church and for superusers; switching itself is unchanged until the
-  lead developer decides.
+  lead developer decides.~~ *Replaced on 1 Dec 2026 by the owner's church
+  menu: the sidebar's church panel switches church and adds one, and the
+  account menu no longer switches ("The church menu and Add church",
+  below).*
 - **The figures** (each Module registers them with `register_stat`, for
   people who may open their page, counted for the current church):
   upcoming worship services and confirmed lineups in the next 30 days,
@@ -1183,6 +1186,51 @@ the form at a time.
 - Tests: `apps/occasions/tests/test_booking_popup.py`,
   `apps/church/tests/test_app_shell.py`.
 
+#### The church menu and Add church (the owner, 1 Dec 2026)
+
+The owner wanted an administrator to add another church (another branch,
+for example) and stay its administrator, and to switch between churches
+from a dropdown on the sidebar's church panel. This replaces "No church
+switcher in the sidebar" (27 Nov, "Dashboard and sidebar redesign"
+above). The owner chose each recommended option:
+
+- **The church panel opens a menu** for people with more than one church
+  or who may add one: **Your churches** (each church's logo or initials
+  and name, sorted by name; the current one ticked and not a button; every
+  other one a POST to `church:switch` with the CSRF token), then **View
+  church page** (when the page is public or the person manages the church)
+  and **Add church**. Someone in one church who may not add one keeps the
+  panel as it was: a link to the church's public page, or a plain panel.
+  The menu opens over the page from the icon-only sidebar too.
+- **Only the account menu's switcher goes:** the sidebar is the one place
+  to switch. The plain top bar that people with no church see keeps its
+  own list, for superusers who choose a church for support.
+- **Who may add a church:** holders of `church.change_churchprofile` in
+  the Current Church, which only the Administrator role holds by default.
+  A permission, never a role name ([[0003-editable-roles]]). It decides
+  only whether the menu shows Add church: Register your church stays open
+  to everyone, since it is how churches join the platform.
+- **Add church opens the registration wizard** (`/churches/register/`),
+  nothing new. Signed in, it has three steps, Church, Profile and Review:
+  no Account step, since the person keeps their own account, which the
+  review shows with "Not you? Sign out". Visitors still have four.
+- **The new church is separate:** its own songs, roles, users, settings
+  and Modules, starting from the defaults as any registered church does
+  ([[0014-church-platform]]). Nothing is copied from the church the person
+  came from, and nobody else is added: the administrator adds people under
+  Users (Add an existing account). Registering makes them its
+  Administrator and switches them into it.
+- **Unchanged:** `SwitchChurchView`, `register_church`, memberships,
+  permissions and the Current Church in the session. No model, field,
+  route or permission changed; no migration.
+- Tests: `apps/church/tests/test_church_menu.py` (the menu for an
+  administrator, for a person in two churches, after switching; Add church
+  following the Current Church's permission; the plain panel for one church
+  without the right to add one; no empty divider; no switcher in the
+  account menu; Add church making a separate church they administer and
+  work in), `test_register_wizard.py` (three steps when signed in, four for
+  a visitor), `test_platform_accounts.py`, `test_app_shell.py`.
+
 #### Signed-in website access and the Church CMS (UI/UX owner, 28 Nov 2026)
 
 Phase 1 of the approved UI/UX implementation (interactive mockup approved
@@ -1249,8 +1297,8 @@ system rather than a social profile:
   with the **initials avatar** (first and last name, else the username's
   first letter: `User.initials`), the **full name** (first, middle, last,
   suffix: `User.display_name`), the **role line** (as in the sidebar) and the
-  **church**; then **Edit Profile**, the church switcher (only with more than
-  one church), the person's own links (app: My schedule, My requests at any
+  **church**; then **Edit Profile** (no church switcher since 1 Dec 2026:
+  see "The church menu and Add church"), the person's own links (app: My schedule, My requests at any
   church, Spotify account, Churches; public: Dashboard, My Church),
   **Appearance** (a Light, Dark, Device switch: the page changes at once
   with a short cross-fade, the thumb slides, and the choice saves in the

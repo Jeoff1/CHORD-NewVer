@@ -224,11 +224,14 @@ WELCOME_MESSAGE = (
 class RegisterChurchView(TemplateView):
     """Register your church: a four-step wizard on one page (owner, 27 Nov
     2026; Design-System.md, "Registering a church"). Church, Profile,
-    Account (a new one for a visitor; a signed-in person uses their own)
-    and Review, all sent in one POST and checked here; the script only moves
-    between the steps. The person becomes the church's first Administrator
-    is signed in, and goes straight to the dashboard with a one-time welcome
-    (27 Nov 2026), never to the setup wizard.
+    Account (a new account, for a visitor) and Review; a signed-in person
+    uses their own account and has no Account step (1 Dec 2026), which is
+    how an administrator adds another church from the sidebar's church
+    menu. Everything is sent in one POST and checked here; the script only
+    moves between the steps. The person becomes the church's first
+    Administrator, is signed in, works in the new church, and goes straight
+    to the dashboard with a one-time welcome (27 Nov 2026), never to the
+    setup wizard.
 
     Sending the same form twice (a double press, Back and send again) never
     makes a second church: each page carries a token, and a token already
@@ -253,6 +256,9 @@ class RegisterChurchView(TemplateView):
         context = super().get_context_data(**kwargs)
         church_form, account_form = context["church_form"], context["account_form"]
         context["registration_token"] = self.token()
+        # A signed-in person keeps their own account, so has no Account step:
+        # Church, Profile and Review (owner, 1 Dec 2026).
+        context["step_count"] = 3 if account_form is None else 4
         context["start_step"] = self.start_step(church_form, account_form)
         context["logo_lost"] = church_form.is_bound and bool(
             self.request.FILES.get("church-logo")

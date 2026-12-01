@@ -52,7 +52,9 @@ of the core and can't be switched off. App: `apps/church`.
 - **Registering a church** (`/churches/register/`,
   `registration.register_church`): a four-step wizard on one page since
   27 Nov 2026 ([[Design-System]], "Registering a church"): Church,
-  Profile, Account, Review. `ChurchRegistrationForm` needs only the name;
+  Profile, Account, Review; a signed-in person keeps their own account and
+  has three steps, with no Account step (1 Dec 2026). That is what Add
+  church in the Church Menu opens. `ChurchRegistrationForm` needs only the name;
   address, contact number, email, logo, banner, description and Public
   visibility (`show_in_directory`, public by default) are optional. Plus a new
   account for a visitor who isn't signed in (`SignUpForm`). Each page
@@ -81,8 +83,20 @@ of the core and can't be switched off. App: `apps/church`.
 - **Slugs** (`models.unique_slug`): made from the name, never shared
   ("grace", "grace-2"), never a reserved word (`RESERVED_SLUGS`, such as
   `register`: a church named "Register" gets `register-church`).
-- **Church switcher** (navbar, when a person has more than one church;
-  `/church/switch/<slug>/`): POST with the CSRF token. A church without an
+- **Church Menu** (the sidebar's church panel, since 1 Dec 2026;
+  [[Design-Decisions]], "The church menu and Add church"): for a person
+  with more than one church (`context_processors.my_churches`: their
+  active memberships, every church for a superuser) or who holds
+  `church.change_churchprofile` in the Current Church (only the
+  Administrator role by default). It lists their churches, the current
+  one ticked, each other one a switch; then View church page (public, or
+  they manage it) and Add church (that permission), which opens Register
+  your church. The new church is separate: nothing is copied and nobody
+  else is added. Anyone else keeps the plain panel. The account menu no
+  longer switches; the plain top bar for people with no church keeps a
+  list for superusers.
+- **Switching** (`/church/switch/<slug>/`, `SwitchChurchView`): POST with
+  the CSRF token. A church without an
   active Membership is 404 (a superuser may choose any). A church whose
   Membership was removed or switched off is dropped at the next request;
   signing out clears the choice.
@@ -180,11 +194,11 @@ of the core and can't be switched off. App: `apps/church`.
   (`apps/church/navigation.py`, `templates/includes/app_sidebar.html`):
   the CHORD logo, the church panel (its logo or initials, its name, and
   "Church Administration" for its administrators or the person's role
-  titles), and the menu: Dashboard, Management (Bookings, the on-screen
+  titles; it opens the Church Menu, above, or else the church's public
+  page), and the menu: Dashboard, Management (Bookings, the on-screen
   name of the Occasions Module), Planning, Songs, Members,
   Announcements, Settings, Sign Out. A link shows only when its Module is
-  switched on and the person may open its page. The account menu keeps
-  the church switcher for people with more than one church. The sidebar
+  switched on and the person may open its page. The sidebar
   remembers its mode, open categories and scroll between pages (cookies
   read by `navigation.py`; session storage).
 - **No setup wizard on the way in** (28 Nov 2026): signing in and
@@ -213,6 +227,7 @@ of the core and can't be switched off. App: `apps/church`.
   are its General category.
   ([[Design-System]], "The app sidebar and dashboard".)
 - Tests: `apps/church/tests/test_app_shell.py`,
+  `apps/church/tests/test_church_menu.py` (the Church Menu),
   `apps/church/tests/test_dashboard_screen.py`,
   `apps/core/tests/test_settings_hub.py`.
 

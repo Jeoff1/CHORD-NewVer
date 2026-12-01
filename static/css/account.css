@@ -78,15 +78,12 @@
 .acct__pop .acct__edit:hover, .acct__pop .acct__edit:focus-visible { background: var(--acct-tint-strong); border-color: var(--chord-border-strong); outline: none; }
 .acct__pop .acct__edit:active { transform: scale(.98); }
 
-.acct__label { margin: .55rem .65rem .2rem; font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--acct-muted); }
 .acct__pop hr { margin: .4rem .3rem; border: 0; border-top: 1px solid var(--acct-border); opacity: 1; }
 .acct__pop form { margin: 0; }
 .acct__item { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 40px; padding: .5rem .65rem; border: 0; border-radius: 10px; background: transparent; color: var(--acct-text); font: inherit; font-size: .93rem; text-align: left; text-decoration: none; cursor: pointer; transition: background-color .16s ease, padding-left .16s ease; }
 .acct__item > .chord-icon { color: var(--acct-muted); transition: color .16s ease; }
 .acct__item:hover, .acct__item:focus-visible { background: var(--acct-tint); color: var(--acct-text); outline: none; padding-left: .8rem; }
 .acct__item:hover > .chord-icon, .acct__item:focus-visible > .chord-icon { color: var(--acct-text); }
-.acct__item.is-current { font-weight: 700; }
-.acct__item.is-current > .chord-icon { margin-left: auto; color: var(--chord-success-text); }
 .acct__item--out:hover, .acct__item--out:focus-visible, .acct__item--out:hover > .chord-icon, .acct__item--out:focus-visible > .chord-icon { color: var(--acct-danger); }
 
 /* --- The Edit Profile modal ---------------------------------------------- */

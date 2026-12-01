@@ -1,6 +1,7 @@
 /*
  * Registering a church (Design-System.md, "Registering a church"): shows the one-page form as four
- * steps, checks each step before the next, previews the logo and the banner, and fills the review.
+ * steps (three when signed in), checks each step before the next, previews the logo and the banner,
+ * and fills the review.
  * Only a convenience: the form is sent once and the server checks everything (RegisterChurchView),
  * coming back on the first step with an error. Without this script every step shows at once.
  * Loaded before auth.js, so a submit that only moves to the next step never reaches its busy button.
@@ -12,15 +13,21 @@
   var form = document.querySelector("[data-au-wizard-form]");
   if (!root || !form) return;
 
-  // The order of the steps (owner, 27 Nov 2026): the church first, the account last before review.
-  var NAMES = { 1: "Church information", 2: "Church profile", 3: "Account information", 4: "Review and confirm" };
-  var CHURCH = 1, PROFILE = 2, ACCOUNT = 3;
-  var LAST = 4;
   var MAX_LOGO = 2 * 1024 * 1024;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var $ = function (selector) { return root.querySelector(selector); };
   var named = function (name) { return form.querySelector('[name="' + name + '"]'); };
   var value = function (name) { var input = named(name); return input ? input.value.trim() : ""; };
+
+  // The steps are the page's panes, each named by its heading. The order (owner, 27 Nov 2026): the
+  // church first, the account last before review. A signed-in person keeps their own account, so has
+  // no Account step (1 Dec 2026): Church, Profile, Review.
+  var NAMES = {};
+  root.querySelectorAll("[data-au-pane]").forEach(function (pane) {
+    NAMES[parseInt(pane.getAttribute("data-au-pane"), 10)] = pane.querySelector(".au-pane__title").textContent.trim();
+  });
+  var LAST = Object.keys(NAMES).length;
+  var CHURCH = 1, PROFILE = 2, ACCOUNT = named("password1") ? 3 : 0;
 
   var current = Math.min(Math.max(parseInt(root.getAttribute("data-au-start"), 10) || 1, 1), LAST);
   var done = {};
@@ -139,7 +146,7 @@
       pane.classList.toggle("is-on", on);
       pane.classList.toggle("is-back", !!back);
     });
-    var percent = step * 25;
+    var percent = Math.round(step / LAST * 100);
     $("[data-au-prog-fill]").style.width = percent + "%";
     $("[data-au-prog-pct]").textContent = percent + "%";
     $("[data-au-prog-bar]").setAttribute("aria-valuenow", String(percent));

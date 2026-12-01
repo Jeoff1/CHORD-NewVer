@@ -35,7 +35,7 @@ sets its CSS variables and a few classes. `--bs-body-bg` is the **surface**
 | Icons | `templates/includes/icons/`: also chevron-right, chevron-up, chevron-down, lock and dots; for the landing page music-note, document, people, calendar, megaphone and check-circle; for the Directory x; for the church profile map-pin, phone, mail and globe | Icon-only buttons carry an `aria-label` and are at least 44px. On the landing page an icon takes its size from the text (`.chord-landing .chord-icon`) |
 | Landing page | `church/landing.html`, its own `static/css/landing.css` (classes `lp-*`) and `church/static/church/landing.js` | The public front page, redesigned 26-27 Nov 2026: see "The landing page" below |
 | Sign-in page | `accounts/auth_base.html` (with `login.html`), its own `static/css/auth.css` (classes `au-*`) and `accounts/static/accounts/auth.js` | Sign in, full-page, redesigned 27 Nov 2026: see "The sign-in page" below. Signing up is registering a church |
-| Church registration | `church/register.html`, `auth.css` with its own `static/css/register.css` and `church/static/church/register.js` | Register your church as a four-step wizard, 27 Nov 2026: see "Registering a church" below |
+| Church registration | `church/register.html`, `auth.css` with its own `static/css/register.css` and `church/static/church/register.js` | Register your church as a four-step wizard (three when signed in), 27 Nov 2026: see "Registering a church" below |
 
 ## Shared components (UI/UX Phase 3, 28 Nov 2026)
 
@@ -478,7 +478,7 @@ sign-up pop-up of a public service request ([[Occasions]]).
 ## Registering a church (redesign, 27 Nov 2026)
 
 Register your church (`/churches/register/`) as a four-step wizard on one
-page, approved with the full-page sign-in; since 27 Nov 2026 it is CHORD's
+page (three steps for a signed-in person since 1 Dec 2026, below), approved with the full-page sign-in; since 27 Nov 2026 it is CHORD's
 only sign-up (the landing page's Sign up and the sign-in page's Sign up
 open it, and `/accounts/signup/` redirects to it). `church/register.html`
 loads `auth.css` (tokens, fields, buttons), its own `static/css/register.css`
@@ -511,10 +511,14 @@ and `church/static/church/register.js`, then `auth.js`.
      width, Email address ("You sign in with it, and reset your
      password."), Password with the checklist and Confirm password
      (`SignUpForm`). No username: the person signs in with the email.
-     Signed in: their own account (initials, name, email, and the username
-     when it isn't the email) and "Not you? Sign out".
-  4. **Review and confirm:** the account, the church information and a
-     preview of the public profile, each with **Edit**.
+     Only for a visitor: a signed-in person keeps their own account, so has
+     no Account step (owner, 1 Dec 2026; it is how an administrator adds a
+     church from the Church Menu). The stepper, the progress bar ("Step 2 of
+     3 · Church profile", 67%) and "Three short steps" follow.
+  4. **Review and confirm** (step 3 when signed in): the account, the
+     church information and a preview of the public profile, each with
+     **Edit**. Signed in, the account box shows their name, username, email
+     and "Your existing account", with "Not you? Sign out" and no Edit.
 - **Checking each step:** Next (or Enter) checks the step first: the
   first and last name, a valid email, the password's length, not only
   numbers, the two passwords the same, the church's name, the church
@@ -590,13 +594,26 @@ top bar.
   landing page (a "Go to Homepage" tooltip on hover or focus), and the
   panel is a link to the church's page with a small gold "View page ↗"
   under the role line whenever that page can be opened (otherwise a plain
-  panel). Links in `#E6E2E1`, sub-links in
+  panel). Since 1 Dec 2026, for a person with more than one church or who
+  may add one, the panel is instead the button of the **Church Menu**
+  (below). Links in `#E6E2E1`, sub-links in
   `#A9BDB7`; the current page gold with a 4 px gold bar at the left edge.
   Categories open with a chevron (Bootstrap collapse); Management has two
   nested groups. Settings and Sign Out sit at the foot.
+- **The Church Menu** (owner, 1 Dec 2026; `includes/app_sidebar.html`,
+  `.chord-sb__switch-*` in `sidebar.css`): the panel gains a chevron that
+  turns when open, and the gold border and tint of the link panel on hover
+  and while open. A Bootstrap dropdown, fixed position, 240 px, styled like
+  the icon-only dropdowns: "Your churches", each church's logo or initials
+  (28 px) and name on one line, the current one bold with the gold bar at
+  its left edge and the green check, not a button; a list longer than
+  320 px (or half the screen) scrolls. Then a line and **View church page**
+  (↗) and **Add church** (+); no line when neither shows. Arrow keys move
+  through the links and Escape closes it (Bootstrap's).
 - **Icon-only:** 80 px wide from 768 px, by the button beside the logo;
   each category becomes a dropdown (fixed position, over the page). The
-  logo shows whole at 56 px.
+  logo shows whole at 56 px; the church's logo opens the same Church Menu,
+  without the chevron.
 - **It remembers:** the mode and the open categories and groups (cookies
   the server reads, so the page arrives drawn that way) and the menu's
   scroll position (session storage). A thin scrollbar (6 px) that brightens

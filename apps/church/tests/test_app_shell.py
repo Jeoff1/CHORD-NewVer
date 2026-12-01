@@ -96,10 +96,11 @@ class ShellTests(TestCase):
         )
         self.assertNotContains(page, "Church Administration")
 
-    def test_no_church_switcher_for_a_person_in_one_church(self):
+    def test_nothing_to_switch_to_for_a_person_in_one_church(self):
+        # The church menu itself: test_church_menu.py.
         page = self.page(make_user(roles=["administrator"]))
+        self.assertNotContains(page, "/church/switch/")
         self.assertNotContains(page, "Working in")
-        self.assertNotContains(page, "Switch church")
 
     def menu(self, user, url=HOME):
         """Only the sidebar's menu: the dashboard links to pages too."""

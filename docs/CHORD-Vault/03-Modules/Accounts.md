@@ -144,9 +144,9 @@ the core; it can't be switched off. App: `apps/accounts`.
   - **the account popover** (`templates/includes/account_popover.html`,
     `profile_modal.html`, `static/css/account.css`,
     `static/js/account_menu.js`) on every signed-in page: initials, full
-    name, role line, church, Edit Profile, the church switcher (only with
-    more than one church), the person's links, Appearance, Account Settings
-    and Sign Out. Tests: `apps/accounts/tests/test_account_popover.py`;
+    name, role line, church, Edit Profile, the person's links, Appearance,
+    Account Settings and Sign Out. No church switcher since 1 Dec 2026: that
+    is the sidebar's Church Menu ([[Church-Setup]]). Tests: `apps/accounts/tests/test_account_popover.py`;
   - change password;
   - reset password by email: the reset email prints to the console in
     development, and an SMTP server can be configured through `.env`.

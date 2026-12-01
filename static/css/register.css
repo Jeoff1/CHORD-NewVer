@@ -99,11 +99,7 @@
 .au-count { margin: 4px 0 0; text-align: right; font-size: .8125rem; color: var(--au-text2); font-variant-numeric: tabular-nums; }
 .au-count[hidden] { display: none; }
 
-/* Signed in: the account the church is added to. */
-.au-signed { display: flex; gap: 16px; align-items: center; padding: 18px; border: 1px solid var(--au-line); border-radius: 16px; background: var(--au-tertiary); }
-.au-signed p { margin: 0; }
-.au-signed__muted { font-size: .9375rem; color: var(--au-text2); }
-.au-avatar { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: #1F463E; color: #E5C690; font-family: var(--au-head); font-weight: 800; font-size: 1.1875rem; }
+/* Signed in: "Not you? Sign out", under the account in the review. */
 .au-rg__notyou { margin-top: 12px; }
 .au .au-linkbtn { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--au-link); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 

@@ -18,19 +18,50 @@
         <button type="button" class="chord-sb__icon-btn chord-sb__close" data-bs-dismiss="offcanvas" data-bs-target="#chord-sidebar" aria-label="Close the menu">{% include "includes/icons/x.html" %}</button>
       </div>
       {% church_role_line as role_line %}
-      {% comment %}The church's identity panel opens its public page when the person may see it: it is public, or they manage it (UI/UX owner, 28 Nov 2026).{% endcomment %}
-      {% if church.show_in_directory or perms.church.change_churchprofile %}
+      {% comment %}
+        The church panel. For someone with more than one church, or who may add one (the
+        church.change_churchprofile permission, which only the Administrator role holds by default),
+        it opens the church menu (owner, 1 Dec 2026): their churches to switch between (each a POST with
+        the CSRF token; the current one ticked), the church's public page, and Add church, which opens the
+        registration wizard. Otherwise it opens the church's public page when that page is public (UI/UX
+        owner, 28 Nov 2026), or is a plain panel.
+      {% endcomment %}
+      {% if my_churches|length > 1 or perms.church.change_churchprofile %}
+      <div class="dropdown chord-sb__switch">
+        <button type="button" class="chord-sb__church chord-sb__church--menu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Your churches">
+          {% include "includes/app_sidebar_church.html" %}
+          <span class="chord-sb__church-chevron">{% include "includes/icons/chevron-down.html" with size=16 %}</span>
+        </button>
+        <div class="dropdown-menu chord-sb__fly-menu chord-sb__switch-menu">
+          <h2 class="dropdown-header">Your churches</h2>
+          <div class="chord-sb__switch-list">
+            {% for other in my_churches %}
+              {% if other.pk == church.pk %}
+                <span class="dropdown-item-text chord-sb__switch-item is-current" aria-current="true"><span class="chord-sb__church-logo">{% if other.logo %}<img src="{{ other.logo.url }}" alt="">{% else %}<span aria-hidden="true">{{ other.name|initials }}</span>{% endif %}</span><span class="chord-sb__switch-name">{{ other.name }}</span>{% include "includes/icons/check-circle.html" with size=16 %}</span>
+              {% else %}
+                <form method="post" action="{% url 'church:switch' slug=other.slug %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item chord-sb__switch-item"><span class="chord-sb__church-logo">{% if other.logo %}<img src="{{ other.logo.url }}" alt="">{% else %}<span aria-hidden="true">{{ other.name|initials }}</span>{% endif %}</span><span class="chord-sb__switch-name">{{ other.name }}</span></button>
+                </form>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% if church.show_in_directory or perms.church.change_churchprofile %}
+            <hr class="dropdown-divider">
+            <a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:home' slug=church.slug %}">{% include "includes/icons/arrow-up-right.html" with size=16 %}View church page</a>
+            {% if perms.church.change_churchprofile %}<a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:register' %}">{% include "includes/icons/plus.html" with size=16 %}Add church</a>{% endif %}
+          {% endif %}
+        </div>
+      </div>
+      {% elif church.show_in_directory %}
       <a class="chord-sb__church chord-sb__church--link" href="{% url 'churches:home' slug=church.slug %}" title="Open {{ church.name }}'s public page">
+        {% include "includes/app_sidebar_church.html" with view_page=True %}
+      </a>
       {% else %}
       <div class="chord-sb__church" title="{{ church.name }}">
+        {% include "includes/app_sidebar_church.html" %}
+      </div>
       {% endif %}
-        <span class="chord-sb__church-logo">{% if church.logo %}<img src="{{ church.logo.url }}" alt="">{% else %}<span aria-hidden="true">{{ church.name|initials }}</span>{% endif %}</span>
-        <span class="chord-sb__church-text">
-          <span class="chord-sb__church-name">{{ church.name }}</span>
-          {% if role_line %}<span class="chord-sb__church-role">{{ role_line }}</span>{% endif %}
-          {% if church.show_in_directory or perms.church.change_churchprofile %}<span class="chord-sb__church-view">View page {% include "includes/icons/arrow-up-right.html" with size=12 %}</span>{% endif %}
-        </span>
-      {% if church.show_in_directory or perms.church.change_churchprofile %}</a>{% else %}</div>{% endif %}
     </div>
 
     <nav class="chord-sb__nav" id="chord-sb-nav" aria-label="Main">

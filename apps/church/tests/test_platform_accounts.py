@@ -370,8 +370,9 @@ class ChurchSwitcherTests(TestCase):
     def test_a_member_switches(self):
         self.assertRedirects(self.client.post(switch_url(self.b)), reverse("home"))
         self.assertEqual(self.church_now(), self.b)
+        # The sidebar's church menu offers the way back (test_church_menu.py).
         page = self.client.get(reverse("home"))
-        self.assertContains(page, "Working in")
+        self.assertContains(page, f'action="{switch_url(self.a)}"')
 
     def test_a_church_they_dont_belong_to_is_refused(self):
         stranger = complete_setup(make_church("Hope Hall"))
@@ -402,7 +403,7 @@ class ChurchSwitcherTests(TestCase):
 
     def test_one_church_shows_no_switcher(self):
         self.membership_b.delete()
-        self.assertNotContains(self.client.get(reverse("home")), "Working in")
+        self.assertNotContains(self.client.get(reverse("home")), "/church/switch/")
 
     def test_a_superuser_may_switch_to_any_church(self):
         boss = make_user(is_superuser=True)

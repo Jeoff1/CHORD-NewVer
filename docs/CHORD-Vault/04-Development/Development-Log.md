@@ -2,6 +2,42 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: The Church Menu and Add church (branch `sidebar-church-switcher`)
+
+- **Why:** the owner wanted an administrator to add another church (a
+  branch, for example) while staying its administrator, and to switch
+  between churches from a dropdown on the sidebar's church panel. The
+  owner chose every recommended option ([[Design-Decisions]], "The church
+  menu and Add church"), replacing "No church switcher in the sidebar"
+  (27 Nov).
+- **What changed:** the church panel (`includes/app_sidebar.html`, its
+  logo and words now in `includes/app_sidebar_church.html`) is a Bootstrap
+  dropdown for people with more than one church or holding
+  `church.change_churchprofile`: their churches (the current one ticked,
+  the others POSTs to `church:switch`), View church page and Add church
+  (`.chord-sb__switch-*` in `sidebar.css`). Anyone else keeps the plain
+  panel. The account popover lost its "Working in" list and its two
+  styles. Add church opens Register your church, which now has three
+  steps for a signed-in person (no Account step; `step_count` in
+  `RegisterChurchView`, `register.js` reading the steps from the page,
+  "Not you? Sign out" in the review; the unused `.au-signed` styles
+  removed). `SwitchChurchView`, `register_church`, memberships and
+  permissions are unchanged; no model, route or permission changed; no
+  migration. Vault: [[Design-Decisions]], [[Design-System]],
+  [[Church-Setup]], [[Accounts]], [[Glossary]] (Church Menu),
+  [[workflow-spec]], [[00-Home]].
+- **Checks:** the full `scripts/check.ps1`: lint, format, Django checks,
+  migrations (none), 1611 tests passed (7 new in
+  `apps/church/tests/test_church_menu.py`; `test_register_wizard.py`,
+  `test_platform_accounts.py` and `test_app_shell.py` updated), 97%
+  coverage. Headless Chrome on a throwaway database (a script in the
+  scratchpad, not committed; the database dropped afterwards): 34 checks
+  passed, no JavaScript errors. They covered the menu for an
+  administrator and for a team member in two churches, arrow keys and
+  Escape, the icon-only sidebar, a phone's offcanvas, light and dark mode,
+  Add church through the three steps (labels, 33/67/100%, the review),
+  the new church current and ticked, and switching back.
+
 ## 2026-12-01: No step list in the booking pop-ups (branch `bookings-popup-no-step-list`)
 
 - **Why:** the owner saw the step list above the New booking pop-up's

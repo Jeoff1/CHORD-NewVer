@@ -1,0 +1,10 @@
+{% load church %}{% comment %}
+  The church panel's logo (or initials) and words, inside the sidebar's church panel (app_sidebar.html).
+  Takes role_line ({% church_role_line %}) and, optionally, view_page to add the gold "View page ↗".
+{% endcomment %}
+<span class="chord-sb__church-logo">{% if church.logo %}<img src="{{ church.logo.url }}" alt="">{% else %}<span aria-hidden="true">{{ church.name|initials }}</span>{% endif %}</span>
+<span class="chord-sb__church-text">
+  <span class="chord-sb__church-name">{{ church.name }}</span>
+  {% if role_line %}<span class="chord-sb__church-role">{{ role_line }}</span>{% endif %}
+  {% if view_page %}<span class="chord-sb__church-view">View page {% include "includes/icons/arrow-up-right.html" with size=12 %}</span>{% endif %}
+</span>

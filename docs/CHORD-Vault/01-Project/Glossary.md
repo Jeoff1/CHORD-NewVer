@@ -25,10 +25,17 @@ several churches.
 _Avoid_: tenant user, seat
 
 **Current Church**:
-The church a signed-in person is working in right now, chosen with the
-church switcher and kept for their session. Permissions and every staff
+The church a signed-in person is working in right now, chosen in the
+Church Menu and kept for their session. Permissions and every staff
 page follow it.
 _Avoid_: active tenant, workspace
+
+**Church Menu**:
+The dropdown on the sidebar's church panel (since 2026-12-01): the
+person's churches to switch between, the church's public page, and Add
+church for its administrators, which opens the registration wizard and
+makes a separate church.
+_Avoid_: church switcher (the account menu's old list), workspace picker
 
 **Church Homepage**:
 A church's public page (`/churches/<slug>/`): what the church chose to

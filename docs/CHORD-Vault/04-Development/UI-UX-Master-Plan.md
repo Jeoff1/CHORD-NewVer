@@ -179,7 +179,8 @@ ever, without the lead developer. Built and approved (`2d51a37`;
 
 - Initials-only account popover on every signed-in page: initials, full
   name, role, church, a text-only centred Edit Profile, the church switcher
-  only for people in more than one church, the person's links, a direct
+  only for people in more than one church (moved to the sidebar's Church
+  Menu on 1 Dec 2026), the person's links, a direct
   Light / Dark / Device selector, Account Settings, Sign Out.
 - Edit Profile: the existing name fields (first, middle, last, suffix) with
   a live preview, background save, audit trail.

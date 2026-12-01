@@ -11,6 +11,15 @@ people). Anyone may find a church in the Directory, and anyone signed in
 may request an Occasion Type the
 church offers publicly from its Church Homepage.
 
+Since 2026-12-01 a person with more than one church switches between them
+from the church menu on the sidebar's church panel. A church's
+administrator (the permission church.change_churchprofile) also finds Add
+church there: the same registration, without the account step, making a
+separate church (another branch, for example) that they administer and
+switch into. Nothing is copied from the first church, and nobody else is
+added; they add people to it under Users ([[Design-Decisions]], "The
+church menu and Add church").
+
 Updated 2026-11-24 with the adviser's comments ([[Design-Decisions]],
 "Adviser comments, 24 Nov"; Phase 9A, planned, not built yet). Where this
 spec and Design-Decisions.md disagree, Design-Decisions.md wins (AGENTS.md
