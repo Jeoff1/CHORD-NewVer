@@ -7,7 +7,7 @@ Phase 7; decisions 0010 and 0011).
   of the person who confirms (or presses the button), as a private
   playlist.
 - **One playlist per lineup.** Each service's lineup has its own playlist,
-  named with the service name and date. Saving again (confirming after a
+  named with the service name, date and time. Saving again (confirming after a
   reopen, or "Save to Spotify") updates that lineup's own playlist when it
   is on the same account: the church's, or the same person's. Other
   services' playlists are never touched. The playlist ID is kept only to
@@ -32,6 +32,7 @@ from apps.songs import connections
 from apps.songs.spotify import SpotifyClient, SpotifyError, SpotifyRateLimited
 
 from .models import Lineup
+from .scheduling import church_time_zone, clock
 
 FAILED = "The Spotify playlist wasn't saved"
 CHURCH_LOST = "The church's Spotify account needs connecting again in church settings."
@@ -78,9 +79,16 @@ def may_save(user):
 
 
 def playlist_name(lineup):
-    """The service name and date, such as "Sunday Church – Nov 29"."""
+    """The service name, date and time, such as "Sunday Church – Nov 29,
+    9:00 AM": with the time, so two services on one day get two names
+    (owner, 1 Dec 2026). In the church's time zone, as the worker saves
+    playlists outside any request."""
     service = lineup.service
-    return f"{service.name} – {formats.date_format(service.local_date, 'M j')}"
+    local = timezone.localtime(service.starts_at, church_time_zone(service.church))
+    return (
+        f"{service.name} – {formats.date_format(local.date(), 'M j')}, "
+        f"{clock(service.starts_at, service.church)}"
+    )
 
 
 def _description(lineup):

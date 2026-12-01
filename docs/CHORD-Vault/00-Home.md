@@ -8,6 +8,13 @@ development task.
 
 ## Current status
 
+**Several services a day (1 Dec 2026), branch `services-same-day`:** a
+church may hold several worship services a day, but no two services, and
+no service and booking, may overlap; Schedule weeks ahead skips taken
+weeks. Services and their playlists are named with their time
+([[Worship]], [[Design-Decisions]], "Several services a day";
+[[0013-occasions-module]] amended).
+
 **Every planning step has one layout (1 Dec 2026), branch
 `planning-team-step`:** the Theme and Praise Team pages keep the step bar,
 the service header, the two-column layout and the sidebar's Worship

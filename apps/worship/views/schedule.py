@@ -23,6 +23,7 @@ from apps.audit.models import AuditEvent
 from apps.audit.services import diff, record_change, snapshot
 from apps.church.modules import is_enabled
 from apps.church.scoping import ChurchFormKwargsMixin, ChurchScopedMixin
+from apps.core.locks import BOOKINGS, wait_for_transaction_lock
 from apps.core.storage import private_file_response
 from apps.core.views import FilteredListView, FormPageMixin
 from apps.teams.views import service_team_context
@@ -194,11 +195,48 @@ class ServiceFormMixin(
     model = WorshipService
     form_class = ServiceForm
 
+    # A change to any of these moves the service's booked time.
+    TIME_FIELDS = {"starts_at", "template", "is_cancelled"}
+
     def worship_service_label(self):
         return self.request.church.label_set.get("worship_service").lower()
 
     def get_success_url(self):
         return service_url(self.object)
+
+    def books_time(self, form):
+        """Whether saving takes a time to check: a new service, or a change
+        to its time, template or cancelling, never a cancelled one. Notes
+        alone never check, so an older overlap doesn't block them."""
+        service = form.instance
+        if service.is_cancelled:
+            return False
+        return service.pk is None or bool(self.TIME_FIELDS & set(form.changed_data))
+
+    def form_valid(self, form):
+        """Save, refusing a time that overlaps another service or a booking
+        (owner, 1 Dec 2026; ``scheduling.py``, "Booked time"). The check and
+        the save hold the bookings lock, as Occasions' do."""
+        service = form.instance
+        with transaction.atomic():
+            if self.books_time(form):
+                wait_for_transaction_lock(BOOKINGS)
+                found = scheduling.clashes(
+                    self.request.church,
+                    service.starts_at,
+                    service.ends_at,
+                    self.request.user,
+                    exclude=service,
+                )
+                if found:
+                    form.add_error(
+                        "starts_at",
+                        scheduling.clash_message(found, self.request.church),
+                    )
+                    return self.form_invalid(form)
+            response = super().form_valid(form)
+            self.record_saved()
+        return response
 
 
 class ServiceCreateView(ServiceFormMixin, CreateView):
@@ -208,8 +246,7 @@ class ServiceCreateView(ServiceFormMixin, CreateView):
     def get_page_title(self):
         return f"Add {self.worship_service_label()}"
 
-    def form_valid(self, form):
-        response = super().form_valid(form)
+    def record_saved(self):
         record_change(
             self.request.user,
             self.object,
@@ -217,7 +254,6 @@ class ServiceCreateView(ServiceFormMixin, CreateView):
             diff({}, snapshot(self.object, scheduling.SERVICE_AUDIT_FIELDS)),
         )
         messages.success(self.request, f"{self.object} was added.")
-        return response
 
 
 class ServiceUpdateView(ServiceFormMixin, UpdateView):
@@ -236,8 +272,7 @@ class ServiceUpdateView(ServiceFormMixin, UpdateView):
         self.before = snapshot(self.object, scheduling.SERVICE_AUDIT_FIELDS)
         return kwargs
 
-    def form_valid(self, form):
-        response = super().form_valid(form)
+    def record_saved(self):
         record_change(
             self.request.user,
             self.object,
@@ -245,7 +280,6 @@ class ServiceUpdateView(ServiceFormMixin, UpdateView):
             diff(self.before, snapshot(self.object, scheduling.SERVICE_AUDIT_FIELDS)),
         )
         messages.success(self.request, f"{self.object} was saved.")
-        return response
 
 
 class ThemeView(ServiceMixin, FormPageMixin, UpdateView):
@@ -478,15 +512,28 @@ class ScheduleAheadView(ChurchFormKwargsMixin, WorshipMixin, FormPageMixin, Form
     cancel_url = reverse_lazy("worship:home")
 
     def form_valid(self, form):
+        skipped = []
         created = scheduling.schedule_ahead(
-            form.cleaned_data["template"], form.cleaned_data["weeks"], self.request.user
+            form.cleaned_data["template"],
+            form.cleaned_data["weeks"],
+            self.request.user,
+            skipped=skipped,
         )
         count = len(created)
         if count:
             noun = "service was" if count == 1 else "services were"
             messages.success(self.request, f"{count} {noun} added to the schedule.")
-        else:
+        elif not skipped:
             messages.info(self.request, "Those weeks were already scheduled.")
+        if skipped:
+            # The time is taken on those dates (owner, 1 Dec 2026).
+            days = ", ".join(f"{day:%b} {day.day}" for day in skipped)
+            messages.warning(
+                self.request,
+                f"Not added on {days}: that time overlaps another "
+                f"{self.request.church.label_set.get('worship_service').lower()} "
+                "or a booking.",
+            )
         return super().form_valid(form)
 
 

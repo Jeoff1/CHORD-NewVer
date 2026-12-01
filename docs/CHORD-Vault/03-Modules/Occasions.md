@@ -59,6 +59,9 @@ Built in Phase 9A, A5 (2026-11-24):
     cancelled; each church has its own calendar.
     Back-to-back times are fine; a cancelled booking frees its time.
     Bookings take a database lock (`BOOKINGS`), so two at once take turns.
+    Since 1 Dec 2026 the other way round too: a worship service is refused
+    when it overlaps an occasion ([[Worship]], "Booked time"), under the
+    same lock.
   - a request needs an active type and a time that hasn't passed;
     approving may move the time and set the officiant (one of the
     church's active people) and venue, and

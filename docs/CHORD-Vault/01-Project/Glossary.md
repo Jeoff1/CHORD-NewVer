@@ -186,9 +186,12 @@ screen "service" means only a Worship Service, except the church page's
 Occasion.
 
 **Booked Time**:
-The time a Worship Service takes, from its start for its template's length.
-Requests that overlap a booked time are refused; people who don't plan see
-only "Booked".
+The time a Worship Service takes, from its start for its template's length
+(or an Occasion, for its own length). Nothing may overlap a booked time:
+a worship service, an occasion or a request whose time overlaps another
+booking that isn't cancelled is refused (worship services too since
+2026-12-01); back-to-back is fine. People who don't plan see only
+"Booked".
 _Avoid_: reservation, slot (a Song Slot is something else)
 
 **Song Slot**:

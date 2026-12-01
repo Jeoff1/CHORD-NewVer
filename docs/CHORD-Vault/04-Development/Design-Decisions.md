@@ -1186,6 +1186,37 @@ the form at a time.
 - Tests: `apps/occasions/tests/test_booking_popup.py`,
   `apps/church/tests/test_app_shell.py`.
 
+#### Several services a day (the owner, 1 Dec 2026)
+
+The owner asked whether a church can hold four worship services a day, and
+decided, "to have a concrete flow", that services and bookings may never
+overlap. This amends [[0013-occasions-module]], where only bookings were
+checked.
+
+- **No overlap, both ways:** a worship service books its template's
+  length from its start. A new service, a change to a service's time or
+  template, uncancelling one, and Schedule weeks ahead are refused when
+  the time overlaps another worship service or an occasion that isn't
+  cancelled (bookings already refused overlapping services). Back-to-back
+  is fine. A refusal says what it overlaps and when: "That time overlaps
+  Main Service on Mar 2 from 9:00 AM to 10:30 AM. Choose another date or
+  time." A booking the person may not see reads "a booking".
+- **Same lock:** the check and the save hold the `BOOKINGS` lock, as
+  occasions do, so a service and a booking can't take one time at once.
+  Worship reads occasions through `bookings.py`, never importing
+  Occasions; a switched-off Occasions Module blocks nothing.
+- **Older data:** saving only a service's notes never checks, so an
+  overlap from before the rule doesn't block other edits.
+- **Schedule weeks ahead** skips the weeks whose time is taken and names
+  them in a warning.
+- **Names with the time:** a service reads "Sunday Service, Dec 8, 2026,
+  9:00 AM" everywhere it is named (back links, notifications, My
+  Schedule, the audit trail), and its Spotify playlist "Sunday Service –
+  Dec 8, 9:00 AM", in the church's time zone.
+- **Not covered:** lengthening a template doesn't check the services
+  already on it.
+- Tests: `apps/worship/tests/test_booked_time.py`.
+
 #### The church menu and Add church (the owner, 1 Dec 2026)
 
 The owner wanted an administrator to add another church (another branch,

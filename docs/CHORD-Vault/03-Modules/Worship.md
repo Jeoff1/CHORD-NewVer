@@ -25,7 +25,19 @@ Built in Phase 3 (`apps/worship`):
 - **Worship Service**: name (the template's name unless given), template,
   date and time, rehearsal time (must be earlier), notes, headcount and a
   cancelled flag. A template can't have two services at the same moment.
-  Public UUID in URLs.
+  Public UUID in URLs. Named with the date and time since 1 Dec 2026
+  ("Sunday Service, Dec 8, 2026, 9:00 AM"), and its Spotify playlist too
+  ("Sunday Service – Dec 8, 9:00 AM"), so two services on one day can be
+  told apart.
+- **Booked time** (owner, 1 Dec 2026; `scheduling.clashes`): a service
+  can't overlap another service or a booking (an Occasion, read through
+  `bookings.py`), neither cancelled; back-to-back is fine, so a church may
+  hold several services a day. Adding a service, changing its time or
+  template, or uncancelling it is refused with "That time overlaps <name>
+  on <date> from <start> to <end>" (a booking the person may not see reads
+  "a booking"); the check and the save hold the `BOOKINGS` lock. Notes
+  alone never check, so an older overlap doesn't block them. Bookings of a
+  switched-off Occasions Module don't block.
 - **Theme**: one per service, with title, main scripture and notes. It
   records who posted it. Its optional **Series** is no longer asked for or
   shown (28 Nov 2026); one saved before stays. The notes are shown only
@@ -42,13 +54,17 @@ Built in Phase 3 (`apps/worship`):
   - add and edit a service; post and edit its theme;
   - **Schedule weeks ahead**: adds the chosen template's service on its
     usual day and time for up to 26 weeks, in the church's time zone, and
-    skips dates that already have it;
+    skips dates that already have it, or whose time is taken (it names
+    them: "Not added on Mar 9: that time overlaps another worship service
+    or a booking.");
   - settings: Service templates (with their slots).
 - **Rules** are in `scheduling.py` (weekly scheduling, the calendar grid,
   audit fields), and the forms in `forms.py`.
 - Every change to services, themes, headcounts and templates is in the
   audit trail.
-- Tests: `apps/worship/tests/test_schedule.py`.
+- Tests: `apps/worship/tests/test_schedule.py`,
+  `apps/worship/tests/test_booked_time.py` (booked time and names with the
+  time).
 
 Built in Phase 4 (`apps/songs`), the **Song Pool**:
 

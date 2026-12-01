@@ -40,11 +40,7 @@ def coming_assignments(person, church):
 
 def describe(assignment):
     service = assignment.service
-    when = timezone.localtime(service.starts_at)
-    return (
-        f"{assignment.part} at {service.name}, {when:%b} {when.day}, {when.year} "
-        f"({assignment.get_reply_display()})"
-    )
+    return f"{assignment.part} at {service} ({assignment.get_reply_display()})"
 
 
 def end_assignments(person, actor, church):

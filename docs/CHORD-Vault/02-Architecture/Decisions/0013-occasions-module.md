@@ -37,6 +37,13 @@ requirements or church records.
 - Every Service Template has a usual length, so a worship service books
   time too. Only occasions (added, moved, requested or approved) are
   checked for clashes; scheduling a worship service is not, as before.
+  **Amended 2026-12-01 (owner):** worship services are checked too. A new
+  or moved worship service, and Schedule weeks ahead, are refused when the
+  time overlaps another worship service or an occasion, neither
+  cancelled; back-to-back is fine. Worship still never imports Occasions:
+  it reads bookings through `bookings.py` (`scheduling.clashes`), and both
+  sides check under the same `BOOKINGS` lock ([[Design-Decisions]],
+  "Several services a day").
 - An occasion has no lineup, suggestions or team assignments. If a church
   wants music at one, it adds a worship service for it as before.
 - Follows [[0001-configure-behavior-not-identity]]: the church names its

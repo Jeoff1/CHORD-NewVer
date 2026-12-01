@@ -25,6 +25,15 @@ Updated 2026-11-24 with the adviser's comments ([[Design-Decisions]],
 spec and Design-Decisions.md disagree, Design-Decisions.md wins (AGENTS.md
 sets the order).
 
+BOOKED TIME (owner, 2026-12-01)
+- A church may hold several worship services a day. Each books the time
+  from its start for its template's length; an occasion books its own.
+- Nothing may overlap: a worship service, an occasion or a request whose
+  time overlaps another worship service or occasion (neither cancelled) is
+  refused, saying what it overlaps. Back-to-back times are fine.
+- Schedule weeks ahead skips the weeks whose time is taken and names them.
+- Services are named with their date and time, so two on one day differ.
+
 ROLES
 - Pastor: schedules services, posts the theme (title, scripture, sermon notes),
   can review, edit, confirm, reopen and send back a lineup. The pastor's

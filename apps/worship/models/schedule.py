@@ -151,8 +151,11 @@ class WorshipService(PublicIdModel, TimeStampedModel):
         ]
 
     def __str__(self):
+        # With the time, so two services on one day can be told apart
+        # (owner, 1 Dec 2026): "Sunday Service, Dec 8, 2026, 9:00 AM".
         local = timezone.localtime(self.starts_at)
-        return f"{self.name}, {local:%b} {local.day}, {local.year}"
+        clock = f"{local.hour % 12 or 12}:{local:%M %p}"
+        return f"{self.name}, {local:%b} {local.day}, {local.year}, {clock}"
 
     @property
     def local_date(self):

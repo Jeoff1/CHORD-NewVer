@@ -2,6 +2,37 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: Several services a day, never overlapping (branch `services-same-day`)
+
+- **Why:** the owner asked whether a church can hold four worship services
+  a day, and decided that services and bookings must never overlap, and
+  that services should carry their time in their names
+  ([[Design-Decisions]], "Several services a day").
+- **What changed:** `scheduling.clashes` finds what a time overlaps: the
+  church's other services and, through `bookings.py`, its bookings (none
+  cancelled; back-to-back is fine). `ServiceFormMixin.form_valid` checks
+  it under the `BOOKINGS` lock when a service is added or its time,
+  template or cancelling changes, and refuses with
+  `scheduling.clash_message`. The audit entry and message moved to
+  `record_saved()`. `schedule_ahead` holds the lock, skips taken weeks and
+  reports them through `skipped`; its page warns which dates. A service's
+  name (`__str__`) and its playlist (`playlist_name`) now end with the
+  time; `teams/leaving.py` uses the service's name. Decision 0013 amended,
+  [[Worship]], [[Occasions]], [[Glossary]] (Booked Time) and
+  [[workflow-spec]] updated. No model, route or permission changed; no
+  migration.
+- **Checks:** 17 new tests in `apps/worship/tests/test_booked_time.py`
+  (four services a day and back-to-back; overlapping, same-time,
+  inside-a-later, moved and uncancelled services refused; a cancelled
+  service or booking frees its time; notes alone save over an older
+  overlap; a booking named or "a booking" by permission; bookings switched
+  off don't block; Schedule weeks ahead skips and names a taken week;
+  names and playlists with the time). The full suite before them passed
+  (1620); the full `scripts/check.ps1` run by the pre-commit hook. A
+  first full run hung because processes left from an interrupted session
+  (a test run and a walkthrough server) were still running; once they
+  were stopped, it took 80 s.
+
 ## 2026-12-01: The Theme step looks like the other steps too (branch `planning-team-step`)
 
 - **Why:** after the team step, the owner asked for the theme page to

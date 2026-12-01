@@ -1,18 +1,30 @@
-"""Rules for the worship schedule: weekly scheduling, the calendar grid and
-what the audit trail records."""
+"""Rules for the worship schedule: weekly scheduling, booked time, the
+calendar grid and what the audit trail records.
+
+**Booked time** (owner, 1 Dec 2026): a worship service books the time from
+its start for its template's length, as a booking (an Occasion) books its
+own. A new or moved service is refused when that time overlaps another
+worship service or a booking, neither cancelled; back-to-back times are
+fine. Bookings already refuse a time that overlaps a service (Occasions'
+``rules.py``); both check under the same lock.
+"""
 
 import calendar
 import datetime
 import zoneinfo
 from dataclasses import dataclass, field
 
+from django.contrib.auth.models import AnonymousUser
 from django.db import transaction
 from django.utils import timezone
 
 from apps.audit.models import AuditEvent
 from apps.audit.services import diff, record_change, snapshot
+from apps.core.locks import BOOKINGS, wait_for_transaction_lock
 
+from . import bookings
 from .models import WorshipService
+from .models.schedule import MAX_LENGTH_MINUTES
 
 MAX_WEEKS_AHEAD = 26
 
@@ -84,27 +96,41 @@ def suggested_start(church, template=None, *, now=None):
     return next_hour.replace(minute=0, second=0, microsecond=0)
 
 
-def schedule_ahead(template, weeks, actor, *, today=None):
+def schedule_ahead(template, weeks, actor, *, today=None, skipped=None):
     """Create the template's services for the next ``weeks`` weeks.
 
     Dates that already have this template's service are left alone, so
-    running it again only fills the gaps. Returns the services created.
+    running it again only fills the gaps. A date whose time overlaps
+    another service or a booking is skipped and added to ``skipped`` (a
+    list), when given. Returns the services created.
     """
     if not template.repeats_weekly:
         raise ValueError("The template has no usual day and time.")
-    zone = church_time_zone(template.church)
+    church = template.church
+    zone = church_time_zone(church)
     today = today or timezone.localdate(timezone=zone)
     first = today + datetime.timedelta(days=(template.weekday - today.weekday()) % 7)
+    length = datetime.timedelta(minutes=template.length_minutes)
     created = []
-    for week in range(min(weeks, MAX_WEEKS_AHEAD)):
-        day = first + datetime.timedelta(weeks=week)
-        starts_at = datetime.datetime.combine(day, template.start_time, tzinfo=zone)
-        service, is_new = WorshipService.objects.get_or_create(
-            template=template,
-            starts_at=starts_at,
-            defaults={"name": template.name, "church": template.church},
-        )
-        if is_new:
+    with transaction.atomic():
+        wait_for_transaction_lock(BOOKINGS)
+        for week in range(min(weeks, MAX_WEEKS_AHEAD)):
+            day = first + datetime.timedelta(weeks=week)
+            starts_at = datetime.datetime.combine(day, template.start_time, tzinfo=zone)
+            if WorshipService.objects.filter(
+                template=template, starts_at=starts_at
+            ).exists():
+                continue
+            if clashes(church, starts_at, starts_at + length, actor):
+                if skipped is not None:
+                    skipped.append(day)
+                continue
+            service = WorshipService.objects.create(
+                template=template,
+                starts_at=starts_at,
+                name=template.name,
+                church=church,
+            )
             record_change(
                 actor,
                 service,
@@ -113,6 +139,60 @@ def schedule_ahead(template, weeks, actor, *, today=None):
             )
             created.append(service)
     return created
+
+
+@dataclass(frozen=True)
+class Clash:
+    """Something already booked in a time: a worship service or a booking.
+    ``label`` is empty for a booking the person may not see in full."""
+
+    starts_at: datetime.datetime
+    ends_at: datetime.datetime
+    label: str
+
+
+def clashes(church, starts_at, ends_at, user, *, exclude=None):
+    """What ``starts_at`` to ``ends_at`` overlaps in ``church``: its worship
+    services and its bookings (from the Modules registered in
+    ``bookings.py``), none cancelled, soonest first. ``exclude`` is a
+    service being moved. Back-to-back times don't overlap."""
+    earliest = starts_at - datetime.timedelta(minutes=MAX_LENGTH_MINUTES)
+    services = WorshipService.objects.for_church(church).filter(
+        is_cancelled=False, starts_at__lt=ends_at, starts_at__gt=earliest
+    )
+    if exclude is not None and exclude.pk:
+        services = services.exclude(pk=exclude.pk)
+    found = [
+        Clash(service.starts_at, service.ends_at, service.name)
+        for service in services.select_related("template")
+        if service.ends_at > starts_at
+    ]
+    found += [
+        Clash(booking.starts_at, booking.ends_at, booking.label)
+        for booking in bookings.calendar_bookings(
+            earliest, ends_at, church, user or AnonymousUser()
+        )
+        if not booking.is_cancelled and booking.ends_at > starts_at
+    ]
+    return sorted(found, key=lambda clash: clash.starts_at)
+
+
+def clock(value, church):
+    """A time of day in the church's time zone: 9:00 AM."""
+    local = timezone.localtime(value, church_time_zone(church))
+    return f"{local.hour % 12 or 12}:{local:%M %p}"
+
+
+def clash_message(found, church):
+    """Why a worship service can't take a time: the first thing it overlaps,
+    named only when the person may see it (else "a booking")."""
+    clash = found[0]
+    local = timezone.localtime(clash.starts_at, church_time_zone(church))
+    return (
+        f"That time overlaps {clash.label or 'a booking'} on {local:%b} {local.day} "
+        f"from {clock(clash.starts_at, church)} to {clock(clash.ends_at, church)}. "
+        "Choose another date or time."
+    )
 
 
 @dataclass
