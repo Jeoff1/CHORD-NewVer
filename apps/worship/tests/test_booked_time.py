@@ -1,8 +1,8 @@
-"""Booked time (owner, 1 Dec 2026; ``scheduling.py``): a worship service
-can't overlap another worship service or a booking, neither cancelled;
-back-to-back times are fine, so a church may hold several services a day.
-Services carry their time in their name, so two on one day can be told
-apart."""
+"""Several services a day (owner, 1 Dec 2026): a worship service can't
+overlap another worship service or a booking, neither cancelled, nor can a
+longer template make its services overlap; back-to-back times are fine.
+Services carry their time in their name, and a song sung at several
+services in one day counts once."""
 
 import datetime
 import zoneinfo
@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.core.testing import (
     complete_setup,
     first_church,
+    make_administrator,
     make_lineup,
     make_occasion,
     make_occasion_type,
@@ -21,7 +22,7 @@ from apps.core.testing import (
     make_song,
     make_user,
 )
-from apps.worship import scheduling
+from apps.worship import ranking, reports, scheduling
 from apps.worship.models import ServiceTemplate, WorshipService
 from apps.worship.playlists import playlist_name
 
@@ -235,3 +236,105 @@ class NamesWithTheTimeTests(TestCase):
         service = make_service(name="Sunday Service", starts_at=at(18, 30))
         lineup = make_lineup(service, [make_song()])
         self.assertEqual(playlist_name(lineup), "Sunday Service – Mar 2, 6:30 PM")
+
+
+class OnceADayTests(TestCase):
+    """A song counts once a day (owner, 1 Dec 2026): several services that
+    day singing it are one use, and an earlier service the same day doesn't
+    hold it back at the next one."""
+
+    def setUp(self):
+        complete_setup()
+        self.song = make_song(title="Holy, Holy, Holy")
+
+    def test_an_earlier_service_that_day_doesnt_hold_a_song_back(self):
+        last_week = make_service(starts_at=at(9, day=2) - datetime.timedelta(weeks=1))
+        make_lineup(last_week, [self.song])
+        early = make_service(starts_at=at(7))
+        make_lineup(early, [self.song])
+        late = make_service(starts_at=at(9))
+        usage = ranking.song_usage(late)[self.song.pk]
+        self.assertEqual(usage.times, 1)
+        self.assertEqual(usage.last_used, datetime.date(2031, 2, 23))
+
+    def test_only_that_day_means_no_usage_at_all(self):
+        make_lineup(make_service(starts_at=at(7)), [self.song])
+        self.assertNotIn(
+            self.song.pk, ranking.song_usage(make_service(starts_at=at(9)))
+        )
+
+    def test_the_report_counts_a_day_once_and_not_as_a_repeat(self):
+        held = datetime.datetime(2025, 3, 2, 7, 0, tzinfo=MANILA)
+        for hour in (0, 2, 6):
+            service = make_service(starts_at=held + datetime.timedelta(hours=hour))
+            make_lineup(service, [self.song])
+        rows = reports.song_usage(first_church(), window_weeks=4)
+        row = next(row for row in rows if row.song == self.song)
+        self.assertEqual(row.times, 1)
+        self.assertFalse(row.sung_again)
+
+
+class LongerTemplateTests(BookedTimeTestCase):
+    """Making a template longer mustn't make its upcoming services overlap
+    anything (owner, 1 Dec 2026); shortening never checks."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(make_administrator())
+
+    def lengthen(self, minutes):
+        return self.client.post(
+            reverse("worship:template_update", kwargs={"pk": self.main.pk}),
+            {
+                "name": self.main.name,
+                "length_minutes": str(minutes),
+                "sort_order": "10",
+                "is_active": "on",
+                "slots-TOTAL_FORMS": "0",
+                "slots-INITIAL_FORMS": "0",
+                "slots-MIN_NUM_FORMS": "0",
+                "slots-MAX_NUM_FORMS": "1000",
+            },
+        )
+
+    def test_its_own_services_running_into_each_other_are_refused(self):
+        make_service(template=self.main, starts_at=at(9))
+        make_service(template=self.main, starts_at=at(10, 30))
+        response = self.lengthen(120)
+        self.assertContains(
+            response,
+            "At 120 minutes, Worship Service, Mar 2, 2031, 9:00 AM would overlap "
+            "Worship Service from 10:30 AM to 12:00 PM. Keep it shorter, or move "
+            "one of them first.",
+        )
+        self.main.refresh_from_db()
+        self.assertEqual(self.main.length_minutes, 90)
+
+    def test_a_booking_in_the_way_is_refused(self):
+        make_service(template=self.main, starts_at=at(9))
+        make_occasion(
+            make_occasion_type(name="Anniversary"),
+            starts_at=at(10, 45),
+            occasion_for="Ana and Ben",
+        )
+        response = self.lengthen(120)
+        self.assertContains(response, "would overlap Anniversary: Ana and Ben")
+        self.main.refresh_from_db()
+        self.assertEqual(self.main.length_minutes, 90)
+
+    def test_with_room_it_saves(self):
+        make_service(template=self.main, starts_at=at(9))
+        make_service(template=self.youth, starts_at=at(11))
+        self.assertRedirects(self.lengthen(120), reverse("worship:template_list"))
+        self.main.refresh_from_db()
+        self.assertEqual(self.main.length_minutes, 120)
+
+    def test_services_already_held_and_shortening_dont_count(self):
+        held = datetime.datetime(2025, 3, 2, 9, 0, tzinfo=MANILA)
+        make_service(template=self.main, starts_at=held)
+        make_service(template=self.main, starts_at=held + datetime.timedelta(hours=1))
+        self.assertEqual(self.lengthen(120).status_code, 302)
+        # An older overlap among upcoming services doesn't block shortening.
+        make_service(template=self.main, starts_at=at(9))
+        make_service(template=self.youth, starts_at=at(10))
+        self.assertEqual(self.lengthen(60).status_code, 302)

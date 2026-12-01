@@ -5,6 +5,10 @@ Usage is computed from confirmed lineups when needed; it isn't stored
 confirmed, for a service that isn't cancelled. Ranking reads the usage
 before a service (``ranking.song_usage``); the song usage report reads the
 services already held. Both come from ``uses()``, so they always agree.
+
+A song counts **once a day** (owner, 1 Dec 2026): a church holding several
+services a day often sings the same songs at each, which is one use, not a
+repeat. Ranking also leaves out the services earlier on the same day.
 """
 
 import datetime
@@ -77,11 +81,12 @@ class SongUsage:
 
 
 def by_song(found):
-    """``{song_id: SongUsage}`` from ``uses()``; one use per service."""
+    """``{song_id: SongUsage}`` from ``uses()``; one use per day, however
+    many services of that day sang the song."""
     usage, seen = {}, set()
     for use in found:
-        if (use.song_id, use.service_id) in seen:
+        if (use.song_id, use.day) in seen:
             continue
-        seen.add((use.song_id, use.service_id))
+        seen.add((use.song_id, use.day))
         usage.setdefault(use.song_id, SongUsage(use.song_id)).days.append(use.day)
     return usage

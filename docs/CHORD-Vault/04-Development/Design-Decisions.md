@@ -1213,8 +1213,18 @@ checked.
   9:00 AM" everywhere it is named (back links, notifications, My
   Schedule, the audit trail), and its Spotify playlist "Sunday Service –
   Dec 8, 9:00 AM", in the church's time zone.
-- **Not covered:** lengthening a template doesn't check the services
-  already on it.
+- **A longer template** (the owner, the same day): making a template
+  longer is refused when one of its upcoming services, at the new length,
+  would overlap another service or a booking, naming the first: "At 120
+  minutes, Main Service, Mar 2, 2031, 9:00 AM would overlap Youth Service
+  from 10:30 AM to 11:30 AM. Keep it shorter, or move one of them first."
+  Services already held, cancelled ones and shortening never check.
+- **A song counts once a day** (the owner, the same day): the same song at
+  the 7:00 and 9:00 services is one use. Song suggestions for the 9:00
+  service don't hold back the songs confirmed for 7:00 (recent use and
+  familiarity count only the days before), and the song usage report
+  counts that day once, never as "sung again". Songs from earlier days
+  are held back as before.
 - Tests: `apps/worship/tests/test_booked_time.py`.
 
 #### The church menu and Add church (the owner, 1 Dec 2026)

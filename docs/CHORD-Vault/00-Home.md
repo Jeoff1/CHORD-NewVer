@@ -11,8 +11,10 @@ development task.
 **Several services a day (1 Dec 2026), branch `services-same-day`:** a
 church may hold several worship services a day, but no two services, and
 no service and booking, may overlap; Schedule weeks ahead skips taken
-weeks. Services and their playlists are named with their time
-([[Worship]], [[Design-Decisions]], "Several services a day";
+weeks, and a template can't be made long enough to cause an overlap.
+Services and their playlists are named with their time, and a song sung
+at several services in a day counts once ([[Worship]],
+[[Design-Decisions]], "Several services a day";
 [[0013-occasions-module]] amended).
 
 **Every planning step has one layout (1 Dec 2026), branch

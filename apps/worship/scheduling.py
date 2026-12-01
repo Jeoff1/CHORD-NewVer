@@ -177,6 +177,32 @@ def clashes(church, starts_at, ends_at, user, *, exclude=None):
     return sorted(found, key=lambda clash: clash.starts_at)
 
 
+def lengthening_clash(template, user, *, now=None):
+    """Why ``template`` can't take its new, longer length, or "": the first
+    of its upcoming services that would then overlap another service or a
+    booking (owner, 1 Dec 2026). Services already held and cancelled ones
+    don't count. Checking every one also catches two of its own services
+    that would run into each other: the earlier one is the one named."""
+    church = template.church
+    length = datetime.timedelta(minutes=template.length_minutes)
+    upcoming = WorshipService.objects.filter(
+        template=template, is_cancelled=False, starts_at__gte=now or timezone.now()
+    ).order_by("starts_at")
+    for service in upcoming:
+        found = clashes(
+            church, service.starts_at, service.starts_at + length, user, exclude=service
+        )
+        if found:
+            clash = found[0]
+            return (
+                f"At {template.length_minutes} minutes, {service} would overlap "
+                f"{clash.label or 'a booking'} from {clock(clash.starts_at, church)} "
+                f"to {clock(clash.ends_at, church)}. Keep it shorter, or move one "
+                "of them first."
+            )
+    return ""
+
+
 def clock(value, church):
     """A time of day in the church's time zone: 9:00 AM."""
     local = timezone.localtime(value, church_time_zone(church))

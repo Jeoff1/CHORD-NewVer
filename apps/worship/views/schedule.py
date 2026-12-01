@@ -578,6 +578,7 @@ class TemplateFormMixin(ChurchScopedMixin, ChurchFormKwargsMixin, WorshipMixin):
             if self.is_edit
             else {}
         )
+        old_length = self.object.length_minutes if self.is_edit else None
         form = self.get_form()
         slots = self.get_slot_formset()
         if not (form.is_valid() and slots.is_valid()):
@@ -585,6 +586,16 @@ class TemplateFormMixin(ChurchScopedMixin, ChurchFormKwargsMixin, WorshipMixin):
                 self.get_context_data(form=form, slots=slots)
             )
         with transaction.atomic():
+            # A longer template mustn't make its upcoming services overlap
+            # anything (owner, 1 Dec 2026; scheduling.py, "Booked time").
+            if self.is_edit and form.instance.length_minutes > old_length:
+                wait_for_transaction_lock(BOOKINGS)
+                problem = scheduling.lengthening_clash(form.instance, request.user)
+                if problem:
+                    form.add_error("length_minutes", problem)
+                    return self.render_to_response(
+                        self.get_context_data(form=form, slots=slots)
+                    )
             self.object = form.save()
             slots.instance = self.object
             slots.save()

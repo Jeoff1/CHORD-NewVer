@@ -2,6 +2,23 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-01: Longer templates checked; a song counts once a day (branch `services-same-day`)
+
+- **Why:** the owner approved both recommendations for churches with
+  several services a day ([[Design-Decisions]], "Several services a day").
+- **What changed:** `usage.by_song` keeps one use per song per day (it was
+  one per service), so the song usage report counts a day once and never
+  flags it "sung again". `ranking.song_usage` reads only the days before
+  the service, so a song confirmed for an earlier service the same day
+  isn't held back (recent use) or counted (familiarity). Lengthening a
+  template: `scheduling.lengthening_clash` checks its upcoming services
+  at the new length, and the template form refuses with the first clash,
+  under the `BOOKINGS` lock; shortening never checks. No model, route or
+  permission changed; no migration.
+- **Checks:** 7 new tests in `test_booked_time.py` (`OnceADayTests`,
+  `LongerTemplateTests`); `apps.worship` passed (503 before them); the
+  full `scripts/check.ps1` run by the pre-commit hook.
+
 ## 2026-12-01: Several services a day, never overlapping (branch `services-same-day`)
 
 - **Why:** the owner asked whether a church can hold four worship services

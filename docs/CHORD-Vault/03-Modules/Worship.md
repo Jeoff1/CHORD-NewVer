@@ -37,7 +37,11 @@ Built in Phase 3 (`apps/worship`):
   on <date> from <start> to <end>" (a booking the person may not see reads
   "a booking"); the check and the save hold the `BOOKINGS` lock. Notes
   alone never check, so an older overlap doesn't block them. Bookings of a
-  switched-off Occasions Module don't block.
+  switched-off Occasions Module don't block. Making a template longer is
+  refused when one of its upcoming services would then overlap something
+  (`scheduling.lengthening_clash`: "At 120 minutes, <service> would
+  overlap <name> from <start> to <end>. Keep it shorter, or move one of
+  them first."); shortening never checks.
 - **Theme**: one per service, with title, main scripture and notes. It
   records who posted it. Its optional **Series** is no longer asked for or
   shown (28 Nov 2026); one saved before stays. The notes are shown only
@@ -63,8 +67,8 @@ Built in Phase 3 (`apps/worship`):
 - Every change to services, themes, headcounts and templates is in the
   audit trail.
 - Tests: `apps/worship/tests/test_schedule.py`,
-  `apps/worship/tests/test_booked_time.py` (booked time and names with the
-  time).
+  `apps/worship/tests/test_booked_time.py` (booked time, longer
+  templates, names with the time, songs counted once a day).
 
 Built in Phase 4 (`apps/songs`), the **Song Pool**:
 
@@ -177,7 +181,8 @@ Spotify safeguards in `apps/songs`):
      the theme well" below. Familiarity is 0.6 for "the team knows it" plus
      up to 0.4 for past use; recency falls from 1 on the service's day to 0
      at the end of the repeat window. Past use comes from the confirmed
-     lineups of services, not cancelled, that start before this one
+     lineups of services, not cancelled, on the days before this one;
+     an earlier service the same day doesn't count (1 Dec 2026)
      (`ranking.song_usage`, from `usage.py`; Phase 6);
   8. versions (`versions.py`): versions of one song (lyrics at least 0.90
      alike with titles that begin the same way, or 0.95 whatever the
@@ -340,8 +345,9 @@ Built in Phase 6, part B (2026-11-19), **feedback, usage and reports**:
   choice, no reasons, no genre-filter record. Migration `0008` starts
   existing lineups with their placed suggestions as kept.
 - **Song usage** (`usage.py`): every song in the confirmed lineup of a
-  service that isn't cancelled, once per service, with its date in the
-  church's time zone. Computed, never stored.
+  service that isn't cancelled, with its date in the church's time zone,
+  counted **once a day** since 1 Dec 2026 (several services singing it
+  that day are one use, never a repeat). Computed, never stored.
   - `ranking.song_usage(service)` counts the services before it, so
     familiarity (up to 0.4 for five uses) and recent use (the repeat
     window) now count (workflow review F3).

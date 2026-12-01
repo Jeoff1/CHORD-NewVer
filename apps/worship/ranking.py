@@ -56,13 +56,20 @@ class Ranked:
 def song_usage(service):
     """How often, and when last, each song was used before ``service``:
     ``{song_id: Usage}`` from the confirmed lineups of services, not
-    cancelled, that start before it (``usage.py``; workflow review F3)."""
+    cancelled, on the days before it (``usage.py``; workflow review F3). An
+    earlier service the same day doesn't count (owner, 1 Dec 2026): a
+    song it sang isn't held back at the next one."""
+    from django.utils import timezone
+
+    from .scheduling import church_time_zone
     from .usage import by_song, uses
 
+    day = timezone.localtime(service.starts_at, church_time_zone(service.church))
+    day_before = day.date() - datetime.timedelta(days=1)
     return {
         song_id: Usage(times=found.times, last_used=found.last_used)
         for song_id, found in by_song(
-            uses(service.church, before=service.starts_at)
+            uses(service.church, before=service.starts_at, end=day_before)
         ).items()
     }
 
