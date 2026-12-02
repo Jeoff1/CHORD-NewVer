@@ -484,7 +484,7 @@ playback and the Lineup Playlist** ([[Design-Decisions]], Phase 7):
   `playback_context`):
   - it is a green **"Listen" card** in both colour modes since Phase 9A,
     A7 part 2 ([[Design-System]]): full playback, the embedded player, the
-    MP3 or YouTube video of a song that isn't on Spotify, or "No playback for this
+    MP3, YouTube video or both of a song that isn't on Spotify, or "No playback for this
     song" when it has neither;
   - a connected account gets the **Web Playback SDK** (`static/songs/player.js`):
     the song's title and artist (CHORD's own), a cover from the SDK (shown
@@ -500,7 +500,7 @@ playback and the Lineup Playlist** ([[Design-Decisions]], Phase 7):
     retry;
   - without a connection the embedded player shows at once, with a link to
     connect. **Open in Spotify** always shows. A song without a Spotify
-    track ID plays its MP3, or without one its YouTube video; with neither the
+    track ID plays its MP3, its YouTube video or both; with neither the
     card says "No playback for this song", with "Add an MP3 or YouTube video"
     for people who edit songs.
 - **Songs not on Spotify** (2 Dec 2026; [[0017-songs-not-on-spotify]]):

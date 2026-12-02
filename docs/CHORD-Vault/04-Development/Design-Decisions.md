@@ -2045,7 +2045,8 @@ label stays a label.
   When the lineup refuses it (the same title is there), nothing is added.
 - **A double** (the same title and artist in the church's pool) is refused.
 - **YouTube:** only a link to one video is accepted, and only its ID is
-  kept. The "Listen" card shows YouTube's own player and "Open on YouTube".
+  kept. The "Listen" card shows YouTube's own player and "Open on YouTube",
+  on the Song Pool page and the lineup's song page.
   A song with a Spotify track always plays from Spotify.
 - **Title and recording** on the song's page corrects them
   (`songs.change_song`). It is no review of the Worship Check. A corrected
@@ -2070,7 +2071,8 @@ The owner's choices:
 - **Where it plays:** the Song Pool page and the lineup's song page.
 - **The notice:** CHORD's one text, in small print under the song's name, on
   the Song Pool page only. No box to confirm the church's rights.
-- **With a YouTube video too:** only the MP3 plays and shows.
+- **With a YouTube video too:** both show on both pages, the MP3 first. (At
+  first only the MP3 showed; the owner changed it the same day.)
 - **15 MB at most,** and no download button.
 
 Rules: the file must hold real MP3 sound, whatever its name says. It is kept

@@ -1,9 +1,9 @@
 {% load static %}
-{# Playing a song: the "Listen" card (Design-Decisions, Phase 7; the card, Phase 9A A7). Expects `playback` from playback_context() in apps/songs/views.py, and `here` (this page's URL). Five states: full playback in this browser, Spotify's embedded player, the church's MP3 (decision 0018) or the YouTube video (0017) of a song that isn't on Spotify, or no playback. #}
+{# Playing a song: the "Listen" card (Design-Decisions, Phase 7; the card, Phase 9A A7). Expects `playback` from playback_context() in apps/songs/views.py, and `here` (this page's URL). Five states: full playback in this browser, Spotify's embedded player, the church's MP3 (decision 0018), the YouTube video (0017) or both, of a song that isn't on Spotify, or no playback. #}
 <section class="chord-player" id="listen" aria-labelledby="listen-title">
   <div class="chord-player__head">
     <h2 id="listen-title" class="chord-player__title">Listen</h2>
-    {% if playback %}<span class="chord-player__brand">{% if playback.audio %}MP3{% elif playback.youtube %}YouTube{% else %}Spotify{% endif %}</span>{% endif %}
+    {% if playback %}<span class="chord-player__brand">{% if playback.audio_url and playback.youtube_url %}MP3 and YouTube{% elif playback.audio_url %}MP3{% elif playback.youtube_url %}YouTube{% else %}Spotify{% endif %}</span>{% endif %}
   </div>
 
   {% if not playback %}
@@ -15,16 +15,18 @@
       {% if perms.songs.change_song %}<p class="chord-player__links"><a href="{% url 'songs:own_update' public_id=song.public_id %}" data-form-modal data-modal-size="sm">Add an MP3 or YouTube video</a></p>{% endif %}
     </div>
 
-  {% elif playback.audio %}
+  {% elif playback.audio_url or playback.youtube_url %}
+    {% if playback.audio_url %}
     {# The browser's own player, so it works without JavaScript; the file is private (songs:audio). No download button. #}
     <audio class="chord-player__audio" controls controlslist="nodownload" preload="metadata" src="{{ playback.audio_url }}" aria-label="Play {{ playback.title }}"></audio>
-
-  {% elif playback.youtube %}
+    {% endif %}
+    {% if playback.youtube_url %}
     {# YouTube's own player: nothing is downloaded or stored. YouTube refuses to play ("Error 153") unless the page's site is sent as the referrer, which Django's default policy leaves out. #}
-    <div class="chord-player__embed ratio ratio-16x9">
-      <iframe src="{{ playback.embed_url }}" title="{{ playback.title }} on YouTube" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <div class="chord-player__embed ratio ratio-16x9{% if playback.audio_url %} mt-3{% endif %}">
+      <iframe src="{{ playback.youtube_embed }}" title="{{ playback.title }} on YouTube" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
     </div>
-    <p class="chord-player__links"><a href="{{ playback.open_url }}" target="_blank" rel="noopener">Open on YouTube</a></p>
+    <p class="chord-player__links"><a href="{{ playback.youtube_url }}" target="_blank" rel="noopener">Open on YouTube</a></p>
+    {% endif %}
 
   {% elif playback.use_sdk %}
     {# Full playback in this browser with the Web Playback SDK. player.js falls back to the embedded player, inside this card, whenever the SDK can't be used, with a short message and no automatic retry. #}

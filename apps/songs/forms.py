@@ -56,7 +56,7 @@ class OwnSongForm(ChurchFormMixin, forms.ModelForm):
         required=False,
         max_length=300,
         widget=forms.URLInput(attrs={"placeholder": "https://youtu.be/…"}),
-        help_text="Optional. The video plays on the song's page when there is no MP3.",
+        help_text="Optional. The video plays on the song's page.",
     )
 
     class Meta:

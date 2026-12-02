@@ -235,8 +235,9 @@ CHORDS AND PLAYBACK
   artist and, optionally, an MP3 or a YouTube link. From a lineup's "Add a song" it goes
   into the pool and the lineup at once, or not at all. Its MP3 plays on the
   Song Pool page and the lineup song page, for people who add or edit songs
-  and people who see a lineup it is in (decision 0018). Without an MP3, its
-  video plays in YouTube's own player on the lineup song page (decision 0017).
+  and people who see a lineup it is in (decision 0018). Its video plays in
+  YouTube's own player on the same two pages, below the MP3 when it has both
+  (decision 0017).
 - A song with an MP3 shows a small copyright notice on its Song Pool page.
 - Every other song plays from Spotify, on the lineup song page: Web Playback SDK for
   connected Premium users (max 5 users in Development Mode), embed player

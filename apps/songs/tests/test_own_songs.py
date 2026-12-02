@@ -197,13 +197,24 @@ class TitleAndVideoTests(TestCase):
         self.assertNotContains(page, url)
         self.assertNotContains(page, "Not on Spotify")
 
-    def test_the_songs_page_links_the_video_and_the_form(self):
+    def test_the_songs_page_plays_the_video_and_links_the_form(self):
         page = self.client.get(
             reverse("songs:detail", kwargs={"public_id": self.song.public_id})
         )
         self.assertContains(page, "Not on Spotify")
-        self.assertContains(page, f'href="{youtube.watch_url(VIDEO)}"')
+        self.assertContains(page, f'src="{youtube.embed_url(VIDEO)}"')
+        self.assertContains(page, 'referrerpolicy="strict-origin-when-cross-origin"')
+        # Once, in the player's card.
+        self.assertContains(page, f'href="{youtube.watch_url(VIDEO)}"', count=1)
         self.assertContains(page, self.url)
+
+    def test_the_songs_page_has_no_player_without_a_video(self):
+        for song in (make_song(), make_song(spotify_id="")):
+            page = self.client.get(
+                reverse("songs:detail", kwargs={"public_id": song.public_id})
+            )
+            self.assertNotContains(page, 'class="chord-player"')
+            self.assertNotContains(page, "youtube")
 
     def test_people_who_dont_edit_songs_are_refused(self):
         self.client.force_login(make_user(role="scheduler"))

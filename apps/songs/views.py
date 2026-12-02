@@ -139,11 +139,12 @@ class SongDetailView(SongsMixin, DetailView):
         song = self.object
         context.update(song_sheet_context(song, self.request))
         context.update(
-            # Only a church's own MP3 plays here (decision 0018).
+            # A song that isn't on Spotify plays here too: its MP3, its
+            # YouTube video or both (decisions 0017 and 0018).
             **(
-                playback_context(song, self.request.user)
-                if song.audio
-                else {"playback": None}
+                {"playback": None}
+                if song.spotify_id
+                else playback_context(song, self.request.user)
             ),
             ranked_tags=song.ranked_tags(),
             worship_percent=_percent(song.worship_model_score),
@@ -673,29 +674,18 @@ def playback_context(song, user):
     the Web Playback SDK, which needs Premium; the page's script falls back
     to Spotify's embedded player whenever the SDK can't be used. Without a
     connection the embedded player shows at once. "Open in Spotify" always
-    shows. A song that isn't on Spotify plays the church's MP3 (decision 0018),
-    or without one its YouTube video in YouTube's own player (decision 0017);
-    with neither it gets ``None``, and the card says so. The title, artist
-    and length are CHORD's own, from the Song."""
+    shows. A song that isn't on Spotify plays the church's MP3 (decision 0018)
+    and its YouTube video in YouTube's own player (decision 0017), whichever
+    it has; with neither it gets ``None``, and the card says so. The title,
+    artist and length are CHORD's own, from the Song."""
     if not song.spotify_id:
+        playback = {}
         if song.audio and recordings.may_listen(user, song):
-            return {
-                "playback": {
-                    "audio": True,
-                    "audio_url": audio_url(song),
-                    "title": song.title,
-                }
-            }
-        if song.audio or not song.youtube_id:
-            return {"playback": None}
-        return {
-            "playback": {
-                "youtube": True,
-                "embed_url": youtube.embed_url(song.youtube_id),
-                "open_url": song.youtube_url,
-                "title": song.title,
-            }
-        }
+            playback["audio_url"] = audio_url(song)
+        if song.youtube_id:
+            playback["youtube_embed"] = youtube.embed_url(song.youtube_id)
+            playback["youtube_url"] = song.youtube_url
+        return {"playback": {"title": song.title, **playback} if playback else None}
     length = song.length_seconds
     return {
         "playback": {

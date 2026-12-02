@@ -25,7 +25,7 @@ from apps.core.testing import (
     make_song,
     make_user,
 )
-from apps.songs import recordings
+from apps.songs import recordings, youtube
 from apps.songs.models import Song
 from apps.worship.models import Lineup
 
@@ -361,7 +361,6 @@ class PagesTests(RecordingTestCase):
     def test_the_song_pool_page_plays_it_with_the_notice(self):
         page = self.client.get(self.url("detail", self.song))
         self.assertContains(page, self.player)
-        self.assertContains(page, '<span class="chord-player__brand">MP3</span>')
         self.assertContains(page, f"{NOTICE} Hope Chapel for its own worship use.")
         self.assertContains(page, "chord-song-head__notice")
 
@@ -371,14 +370,31 @@ class PagesTests(RecordingTestCase):
         self.assertContains(page, self.player)
         self.assertNotContains(page, NOTICE)
 
-    def test_only_the_mp3_plays_when_there_is_a_video_too(self):
+    def test_the_mp3_and_the_video_both_show_the_mp3_first(self):
         for url in (self.url("detail", self.song), self.lineup_page):
             with self.subTest(url):
                 page = self.client.get(url)
-                self.assertContains(page, self.player)
-                self.assertNotContains(page, "youtube")
+                html = page.content.decode()
+                video = f'src="{youtube.embed_url(VIDEO)}"'
+                self.assertContains(page, self.player, count=1)
+                self.assertContains(page, video, count=1)
+                self.assertLess(html.index(self.player), html.index(video))
+                self.assertContains(page, "Open on YouTube", count=1)
+                self.assertContains(page, ">MP3 and YouTube</span>")
+
+    def test_each_shows_alone_when_it_is_the_only_one(self):
+        Song.objects.update(youtube_id="")
+        page = self.client.get(self.url("detail", self.song))
+        self.assertContains(page, self.player)
+        self.assertContains(page, ">MP3</span>")
+        self.assertNotContains(page, "youtube")
         self.song.audio.delete()
-        self.assertContains(self.client.get(self.lineup_page), "youtube-nocookie.com")
+        Song.objects.update(youtube_id=VIDEO)
+        page = self.client.get(self.url("detail", self.song))
+        self.assertContains(page, "youtube-nocookie.com")
+        self.assertContains(page, ">YouTube</span>")
+        self.assertNotContains(page, "<audio")
+        self.assertNotContains(page, NOTICE)
 
     def test_there_is_no_download_button(self):
         page = self.client.get(self.url("detail", self.song))
@@ -392,6 +408,8 @@ class PagesTests(RecordingTestCase):
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, self.player)
         self.assertNotContains(page, NOTICE)
+        # The video isn't private, so it still shows.
+        self.assertContains(page, "youtube-nocookie.com")
 
     def test_songs_without_an_mp3_show_no_notice(self):
         for song in (make_song(), make_song(spotify_id="", youtube_id=VIDEO)):

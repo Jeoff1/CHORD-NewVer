@@ -14,9 +14,9 @@
         {{ song.artist }}{% if song.album %} · {{ song.album }}{% endif %}{% if song.length_display %} · {{ song.length_display }}{% endif %}
       </div>
       {% if song.spotify_url %}<a href="{{ song.spotify_url }}" class="small" target="_blank" rel="noopener">Open in Spotify</a>
-      {% else %}<span class="chord-pill chord-pill--neutral">Not on Spotify</span>{% if song.youtube_url and not song.audio %} <a href="{{ song.youtube_url }}" class="small ms-1" target="_blank" rel="noopener">Open on YouTube</a>{% endif %}{% endif %}
+      {% else %}<span class="chord-pill chord-pill--neutral">Not on Spotify</span>{% endif %}
       {# The copyright notice of a church's own MP3 (the owner, 2 Dec 2026): here only, in small print. #}
-      {% if playback.audio %}<p class="chord-song-head__notice">This recording was uploaded by {{ church.name }} for its own worship use. Please don't copy or share it without permission from the copyright owner.</p>{% endif %}
+      {% if playback.audio_url %}<p class="chord-song-head__notice">This recording was uploaded by {{ church.name }} for its own worship use. Please don't copy or share it without permission from the copyright owner.</p>{% endif %}
     </div>
     {% if perms.songs.change_song %}
       <div class="chord-song-head__actions">
@@ -87,7 +87,7 @@
     </div>
 
     <div class="col-lg-5">
-      {% if playback.audio %}{% include "songs/includes/player.html" %}{% endif %}
+      {% if playback %}{% include "songs/includes/player.html" %}{% endif %}
       <div class="card shadow-sm">
         <div class="card-body">
           <h2 class="h5">Lyrics</h2>

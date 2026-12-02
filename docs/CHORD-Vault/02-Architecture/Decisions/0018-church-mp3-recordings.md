@@ -24,7 +24,8 @@ and "Spotify only; no practice-track uploads" (the concept brief).
 - There is no download button, but a listener can still save the sound. No
   website can fully prevent that.
 - The notice isn't on the lineup's song page, so Viewers don't see it.
-- An MP3 plays instead of the song's YouTube video.
+- A song may have an MP3 and a YouTube video: both show, the MP3 first (the
+  owner, later the same day; at first the MP3 hid the video).
 - Sound from Spotify or YouTube is still never stored. An MP3 is never model
   input or a training feature.
 - Each file is at most 15 MB. The server's disk must have room for them.

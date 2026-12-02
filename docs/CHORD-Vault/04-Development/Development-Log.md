@@ -2,6 +2,18 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: The MP3 and the YouTube video both show (branch `songs-not-on-spotify`)
+
+- **Why:** the owner added a YouTube link to a song with an MP3 and didn't
+  see it: the MP3 hid the video. They chose to show both.
+- **What changed:** the "Listen" card shows the MP3 and below it the YouTube
+  video. The Song Pool page shows the card for a video too, so its separate
+  "Open on YouTube" link is gone (the card has one). No model change or
+  migration.
+- **Checks:** `test_own_songs.py` and `test_recordings.py`; headless Edge on a
+  throwaway database (dropped after) with a real video. The full
+  `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-02: A church's own MP3 (branch `songs-not-on-spotify`)
 
 - **Why:** the owner: admins and editors should be able to upload an MP3 of
