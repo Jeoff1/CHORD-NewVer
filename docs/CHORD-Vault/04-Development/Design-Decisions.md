@@ -1880,7 +1880,9 @@ on branch `system-roles-and-tags`, pushed as `system-roles-tags-update`.
   on the team with the tag can be assigned to it; people on the team
   choose their own ("My Praise Team tags"); Schedulers and up set anyone's
   on the roster. **Labels** such as Pastor are given only by an
-  Administrator, on the user's page. Tags give no access. The Users list
+  Administrator, on the user's page. A tag's kind (label or Praise Team tag)
+  is chosen when it is added; after that only an Administrator changes it.
+  Tags give no access. The Users list
   shows each person's role and tags and filters by tag.
 - Editors don't get the Users list (the owner: not yet).
 

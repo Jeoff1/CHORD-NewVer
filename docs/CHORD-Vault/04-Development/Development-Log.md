@@ -2,6 +2,22 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Only Administrators change a tag's kind (branch `system-roles-tags-update`)
+
+- **Why:** an Editor could edit a label such as Pastor into a Praise Team
+  tag, which people on the team may then give themselves. The owner decided
+  that only Administrators change an existing tag's kind.
+- **What changed:** `SettingList.locked_fields` names fields that only
+  holders of a permission may change once an item is added; the Tags list
+  locks `is_team_slot` to `accounts.change_user` (the people who give
+  labels). Editors still add tags and choose the new tag's kind, edit
+  everything else, and set people's Praise Team tags. On the edit page they
+  see the choice greyed out with the reason, and a posted change is ignored.
+  Not prevented: an Editor renaming tags. No model change or migration.
+- **Checks:** `TagKindTests` in `accounts/tests/test_role_management.py`
+  (the two about the rule failed before the change). The full
+  `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-02: A team part named like a label stays apart (branch `system-roles-tags-update`)
 
 - **Why:** trying the migration on an old database with harder cases showed

@@ -113,3 +113,78 @@ class TagsListTests(TestCase):
         for key in ("scheduler", "schedule_viewer", "viewer", None):
             self.client.force_login(make_user(role=key))
             self.assertEqual(self.client.get(TAGS).status_code, 403, key)
+
+
+class TagKindTests(TestCase):
+    """A tag's kind (label or Praise Team tag) is chosen when it is added;
+    after that only people who give labels (Administrators) change it."""
+
+    def setUp(self):
+        self.pastor = Tag.objects.get(church=first_church(), name="Pastor")
+        self.vocals = Tag.objects.get(church=first_church(), name="Vocals")
+
+    def edit(self, tag, *, team, **fields):
+        data = {
+            "name": tag.name,
+            "description": "",
+            "sort_order": tag.sort_order,
+            "is_active": "on",
+            **fields,
+        }
+        if team:
+            data["is_team_slot"] = "on"
+        url = reverse("accounts:tags_update", kwargs={"pk": tag.pk})
+        self.assertRedirects(self.client.post(url, data), TAGS)
+        tag.refresh_from_db()
+
+    def test_an_editor_cant_change_an_existing_tags_kind(self):
+        self.client.force_login(make_user(role="editor"))
+        self.edit(self.pastor, team=True)
+        self.assertFalse(self.pastor.is_team_slot)
+        self.edit(self.vocals, team=False)
+        self.assertTrue(self.vocals.is_team_slot)
+
+    def test_an_editor_still_edits_everything_else(self):
+        self.client.force_login(make_user(role="editor"))
+        data = {"name": "Elder", "description": "Leads us", "sort_order": 5}
+        self.edit(self.pastor, team=False, **data, is_active="")
+        for field, value in data.items():
+            self.assertEqual(getattr(self.pastor, field), value)
+        self.assertFalse(self.pastor.is_active)
+
+    def test_an_editor_chooses_the_kind_of_a_new_tag(self):
+        self.client.force_login(make_user(role="editor"))
+        for name, team in (("Violin", True), ("Elder", False)):
+            data = {"name": name, "description": "", "sort_order": 1, "is_active": "on"}
+            if team:
+                data["is_team_slot"] = "on"
+            self.client.post(reverse("accounts:tags_create"), data)
+            tag = Tag.objects.get(church=first_church(), name=name)
+            self.assertEqual(tag.is_team_slot, team)
+
+    def test_an_administrator_changes_the_kind(self):
+        self.client.force_login(make_administrator())
+        self.edit(self.pastor, team=True)
+        self.assertTrue(self.pastor.is_team_slot)
+        self.edit(self.pastor, team=False)
+        self.assertFalse(self.pastor.is_team_slot)
+
+    def test_the_page_shows_the_locked_choice_and_why(self):
+        url = reverse("accounts:tags_update", kwargs={"pk": self.pastor.pk})
+        reason = "Only an Administrator can change this after it is added."
+        self.client.force_login(make_user(role="editor"))
+        page = self.client.get(url)
+        self.assertTrue(page.context["form"].fields["is_team_slot"].disabled)
+        self.assertContains(page, reason)
+        self.client.force_login(make_administrator())
+        page = self.client.get(url)
+        self.assertFalse(page.context["form"].fields["is_team_slot"].disabled)
+        self.assertNotContains(page, reason)
+
+    def test_the_lists_switch_never_changes_the_kind(self):
+        url = reverse("accounts:tags_switch", kwargs={"pk": self.pastor.pk})
+        for user in (make_user(role="editor"), make_administrator()):
+            self.client.force_login(user)
+            self.client.post(url, {"field": "is_team_slot", "is_team_slot": "on"})
+            self.pastor.refresh_from_db()
+            self.assertFalse(self.pastor.is_team_slot)

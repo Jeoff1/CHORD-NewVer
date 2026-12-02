@@ -26,6 +26,8 @@ from apps.church.scoping import ChurchFormMixin
 from .choice_items import ChoiceItem, ChoiceItemQuerySet, ChurchChoiceItem  # noqa: F401
 from .views import FormPageMixin
 
+LOCKED_HELP = "Only an Administrator can change this after it is added."
+
 
 @dataclass
 class SettingList:
@@ -58,6 +60,9 @@ class SettingList:
     # Yes-or-no fields whose column is a switch for people who may change
     # items; ticking it saves at once.
     switches: tuple = ("is_active",)
+    # Fields chosen when an item is added, which only holders of the
+    # permission may change afterwards: {field: permission}.
+    locked_fields: dict = field(default_factory=dict)
     # 2 inside the Settings hub; 1 for a list that is a page of its own,
     # such as Tags under Members in the sidebar.
     heading_level: int = 2
@@ -276,6 +281,15 @@ class SettingUpdateView(_SettingFormView, UpdateView):
         kwargs = super().get_form_kwargs()
         self.before = snapshot(self.object, self.setting_list.audit_fields())
         return kwargs
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        for name, permission in self.setting_list.locked_fields.items():
+            if not self.request.user.has_perm(permission):
+                # Django ignores what is posted for a disabled field.
+                form.fields[name].disabled = True
+                form.fields[name].help_text = LOCKED_HELP
+        return form
 
     def get_page_title(self):
         return f"Edit {self.setting_list.item_name.lower()}: {self.object}"

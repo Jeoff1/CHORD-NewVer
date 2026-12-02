@@ -65,7 +65,8 @@ church's level rows to exactly that after every migration.
   person's Membership, and Team Profiles are gone; Assignments and Swap
   Requests point at the tag. People on the team choose their own Praise
   Team tags; Schedulers and up set anyone's; only an Administrator gives
-  label tags, on the user's page.
+  label tags, on the user's page, and only an Administrator changes a
+  tag's kind once it is added.
 - **Moving existing churches** (migrations `accounts 0014`–`0016`, `teams
   0008`–`0010`): Administrator → Administrator; Pastoral Staff → Editor +
   Pastor tag; Worship Leader → Scheduler + Worship Leader tag; Office Staff

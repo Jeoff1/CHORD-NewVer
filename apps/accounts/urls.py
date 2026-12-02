@@ -19,6 +19,9 @@ TAGS_LIST = SettingList(
     "those people can be assigned to them; an Administrator gives the others "
     "on the user's page.",
     fields=["name", "description", "is_team_slot", "sort_order", "is_active"],
+    # A label stays a label: only people who give labels, on the user's
+    # page, may change a tag's kind once it is added (owner, 2 Dec 2026).
+    locked_fields={"is_team_slot": "accounts.change_user"},
     # A page of its own under Members in the sidebar, not a settings page.
     heading_level=1,
     columns=[

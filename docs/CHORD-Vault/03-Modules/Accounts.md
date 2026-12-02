@@ -115,7 +115,9 @@ what each level may do. Part of the core; it can't be switched off. App:
   tags) and Pastor and Worship Leader (labels) from `tags.seed`. The list
   is at **Members > Tags** (`/accounts/tags/`, a `SettingList`; needs
   `accounts.view_tag`, adding and editing `add_tag` / `change_tag`:
-  Administrators and Editors). An Administrator gives any tag on the
+  Administrators and Editors; a tag's kind is chosen when it is added, and
+  only holders of `accounts.change_user` change it afterwards,
+  `SettingList.locked_fields`). An Administrator gives any tag on the
   user's page; `accounts.set_team_tags` (Scheduler and up) sets someone's
   Praise Team tags on the Team roster, and people on the team choose their
   own. `tags.label_tags(user, church)` names the labels for the lineup
