@@ -193,11 +193,11 @@ still work on their own.
 | ----------------------------------- | ----------------------------------------------- | ------------- |
 | `occasions.view_occasion`           | Seeing occasions in full (list, page, calendar) | Administrator |
 | `occasions.add_occasion` / `change_occasion` | Adding, editing and cancelling occasions | Administrator |
-| `occasions.*_occasiontype`          | The Occasion types settings                     | Editor |
+| `occasions.*_occasiontype`          | The Occasion types settings                     | Administrator |
 | `occasions.request_occasion`        | Requesting; My requests                         | Every church member |
-| `occasions.approve_occasion`        | Approving and declining requests                | Editor |
+| `occasions.approve_occasion`        | Approving and declining requests                | Administrator |
 
-The Administrator holds every permission. Everyone below the Editor sees
+The Administrator holds every permission. Everyone else sees
 others' occasions only as "Booked" ([[0016-system-roles-and-tags]]: the
 owner gave occasions to the Editor).
 
