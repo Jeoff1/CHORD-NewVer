@@ -4,6 +4,8 @@
 {% block title %}Song usage{% endblock %}
 
 {% block content %}
+  {# UI/UX v5: switching report or period changes only this part (static/js/soft_nav.js). #}
+  <div data-soft-region="report" data-soft-paths="{% url 'worship:report_song_usage' %} {% url 'worship:report_attendance' %}">
   {% label "lineup" as lineup_word %}{% label "lineup" plural=True as lineups_word %}{% label "worship_service" plural=True as services_word %}
   {% include "worship/includes/report_header.html" with title="Song usage" %}
   <p class="text-body-secondary">Songs in the confirmed {{ lineups_word|lower }} of {{ services_word|lower }} already held.{% if window_weeks %} Highlighted songs were sung again within {{ window_weeks }} week{{ window_weeks|pluralize }}, the repeat window: more often than the recent-use window allows.{% endif %}</p>
@@ -37,4 +39,5 @@
   {% else %}
     <div class="card shadow-sm">{% if form.is_bound %}{% with none="No song has been sung in a confirmed "|add:lineup_word|lower|add:" yet in this period." %}{% include "includes/empty_state.html" with icon="music-note" title=none %}{% endwith %}{% else %}{% with none="No song has been sung in a confirmed "|add:lineup_word|lower|add:" yet." %}{% include "includes/empty_state.html" with icon="music-note" title=none %}{% endwith %}{% endif %}</div>
   {% endif %}
+  </div>
 {% endblock %}

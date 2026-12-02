@@ -6,6 +6,8 @@
 {% block content %}
   {# The Bookings page's Requests tab (the owner, 1 Dec 2026): pending rows, then decided rows. The waiting count is on the tab. #}
   {% include "occasions/includes/bookings_head.html" %}
+  {# UI/UX v5: the tabs change only this part; the header, the tabs and the address stay (static/js/soft_nav.js). #}
+  <div data-soft-region="bookings" data-soft-history="keep" data-soft-paths="{% url 'occasions:list' %} {% url 'occasions:requests' %} {% url 'occasions:my_requests' %}">
 
   <section class="card shadow-sm mb-4" aria-labelledby="pending-title">
     <div class="card-header-plain"><h2 id="pending-title">Pending ({{ paginator.count }})</h2></div>
@@ -14,12 +16,12 @@
         <li class="chord-row chord-reveal" style="--i: {{ forloop.counter0 }}">
           <span class="chord-date chord-date--gold" aria-hidden="true"><span class="chord-date__month">{{ record.starts_at|date:"M" }}</span><span class="chord-date__day">{{ record.starts_at|date:"j" }}</span></span>
           <div class="chord-row__main">
-            <a href="{% url 'occasions:decide' public_id=record.public_id %}" class="chord-row__title stretched-link">{{ record.occasion_type.name }} for {{ record.occasion_for }}</a>
+            <a data-form-modal data-modal-size="lg" href="{% url 'occasions:decide' public_id=record.public_id %}" class="chord-row__title stretched-link">{{ record.occasion_type.name }} for {{ record.occasion_for }}</a>
             <div class="chord-row__meta">{{ record.starts_at|date:"l, F j, Y · g:i A" }} · asked by {{ record.requester|person_name }}</div>
           </div>
           <div class="chord-row__side">
             {% include "includes/status_pill.html" with status="pending" %}
-            <a href="{% url 'occasions:decide' public_id=record.public_id %}" class="btn btn-sm btn-outline-primary">Decide</a>
+            <a data-form-modal data-modal-size="lg" href="{% url 'occasions:decide' public_id=record.public_id %}" class="btn btn-sm btn-outline-primary">Decide</a>
           </div>
         </li>
       {% empty %}
@@ -53,4 +55,5 @@
       {% endfor %}
     </ul>
   </section>
+  </div>
 {% endblock %}

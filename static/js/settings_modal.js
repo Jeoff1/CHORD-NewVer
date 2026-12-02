@@ -29,9 +29,11 @@
   var progress = modal.querySelector("[data-settings-progress]");
   var search = modal.querySelector("[data-settings-search]");
   var none = modal.querySelector("[data-settings-none]");
+  // Known by path: ?v=, the time the file changed (VersionedStaticFilesStorage), must not load a script twice.
+  function scriptKey(src) { return src.split("?")[0]; }
   var opener = null, currentUrl = null, dirty = false, busy = 0, pushed = false, loadedScripts = {};
 
-  document.querySelectorAll("script[src]").forEach(function (s) { loadedScripts[s.src] = true; });
+  document.querySelectorAll("script[src]").forEach(function (s) { loadedScripts[scriptKey(s.src)] = true; });
 
   function later(fn, ms) { return window.setTimeout(fn, reduced ? 0 : ms); }
   function sameOrigin(url) { try { return new URL(url, location.href).origin === location.origin; } catch (e) { return false; } }
@@ -120,10 +122,10 @@
       var old = queue.shift();
       if (!old) { document.dispatchEvent(new CustomEvent("chord:content", { detail: { root: root } })); return; }
       var src = old.src;
-      if (src && loadedScripts[src]) { old.remove(); next(); return; }
+      if (src && loadedScripts[scriptKey(src)]) { old.remove(); next(); return; }
       var s = document.createElement("script");
       Array.prototype.forEach.call(old.attributes, function (attr) { if (attr.name !== "defer") s.setAttribute(attr.name, attr.value); });
-      if (src) { loadedScripts[src] = true; s.async = false; s.onload = s.onerror = next; }
+      if (src) { loadedScripts[scriptKey(src)] = true; s.async = false; s.onload = s.onerror = next; }
       else s.textContent = old.textContent;
       old.replaceWith(s);
       if (!src) next();
@@ -135,8 +137,8 @@
       if (!document.querySelector('link[rel="stylesheet"][href="' + link.getAttribute("href") + '"]')) document.head.appendChild(link.cloneNode(true));
     });
     doc.querySelectorAll("head script[src]").forEach(function (s) {
-      if (loadedScripts[s.src]) return;
-      loadedScripts[s.src] = true;
+      if (loadedScripts[scriptKey(s.src)]) return;
+      loadedScripts[scriptKey(s.src)] = true;
       var copy = document.createElement("script");
       copy.src = s.src;
       document.head.appendChild(copy);

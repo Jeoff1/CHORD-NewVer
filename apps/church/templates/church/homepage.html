@@ -17,12 +17,16 @@
   {% if public_church.about %}<meta name="description" content="{{ public_church.about|truncatechars:155 }}">{% endif %}
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.3/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/chord.css' %}">
+  {# The shared pop-up, toasts and "Are you sure?" for the managers' tools (UI/UX v5). #}
+  {% if can_edit %}<link rel="stylesheet" href="{% static 'css/components.css' %}">{% endif %}
   <link rel="stylesheet" href="{% static 'css/landing.css' %}">
   {% if user.is_authenticated %}<link rel="stylesheet" href="{% static 'css/account.css' %}">{% endif %}
   <link rel="stylesheet" href="{% static 'css/profile.css' %}">
   <script src="{% static 'church/profile.js' %}" defer></script>
   {% if can_edit %}
     <script src="{% static 'vendor/bootstrap-5.3.3/bootstrap.bundle.min.js' %}" defer></script>
+    <script src="{% static 'js/components.js' %}" defer></script>
+    <script src="{% static 'js/form_modal.js' %}" defer></script>
     <script src="{% static 'church/profile_edit.js' %}" defer></script>
     <script src="{% static 'js/image_crop.js' %}" defer></script>
   {% endif %}
@@ -60,7 +64,14 @@
     {% endif %}
 
     <div class="pf-top">
-      <a class="pf-back" href="{% url 'churches:directory' %}" aria-label="Back to Churches" data-tip="Back to Churches">{% include "includes/icons/arrow-left.html" with size=20 %}</a>
+      {% comment %}Back (UI/UX v5, the adviser): someone who opened the page from their dashboard (the sidebar's Church
+        Menu or church panel, or the account menu, which add ?from=dashboard) goes back to it; everyone else,
+        guests above all, goes to the public Churches directory, never to a signed-in page.{% endcomment %}
+      {% if request.GET.from == "dashboard" and user.is_authenticated and church %}
+        <a class="pf-back" href="{% url 'home' %}" aria-label="Back to Dashboard" data-tip="Back to Dashboard">{% include "includes/icons/arrow-left.html" with size=20 %}</a>
+      {% else %}
+        <a class="pf-back" href="{% url 'churches:directory' %}" aria-label="Back to Churches" data-tip="Back to Churches">{% include "includes/icons/arrow-left.html" with size=20 %}</a>
+      {% endif %}
     </div>
 
     {% comment %}The cover: the church's own banner when it has one (27 Nov 2026; the image fills a 3:1 cover, at most 360 px tall, without stretching), else the green-and-gold banner. The logo overlaps its lower left (28 Nov 2026).{% endcomment %}
@@ -125,6 +136,8 @@
       {% if can_edit %}
         {# The managers' menu (UI/UX owner, 29 Nov 2026): Edit Profile and View as Visitor behind •••. #}
         <div class="pf-head__actions pf-edit">
+          {# UI/UX v5 (the adviser): managers see at once that the page is theirs to edit; ••• keeps both of its actions. #}
+          <button type="button" class="pf-edit-btn" data-bs-toggle="modal" data-bs-target="#pf-editor">{% include "includes/icons/pencil.html" with size=16 %}Edit page</button>
           <div class="pf-pic-menu pf-options" data-pic-menu data-more-menu>
             <button type="button" class="pf-more__btn" aria-haspopup="menu" aria-expanded="false" aria-label="Page options" title="Page options" data-pic-toggle>{% include "includes/icons/dots.html" with size=20 %}</button>
             <div class="pf-pic-menu__list" role="menu" aria-label="Page options" hidden>
@@ -170,7 +183,7 @@
         {% if can_edit %}
           {% comment %}The existing pages that manage what shows here; nothing is duplicated on this page.{% endcomment %}
           <div class="pf-manage pf-edit">
-            {% if perms.announcements.add_announcement %}<a class="pf-btn pf-btn--ghost pf-btn--sm" href="{% url 'announcements:create' %}">{% include "includes/icons/megaphone.html" with size=16 %}New announcement</a>{% endif %}
+            {% if perms.announcements.add_announcement %}<a class="pf-btn pf-btn--ghost pf-btn--sm" data-form-modal href="{% url 'announcements:create' %}">{% include "includes/icons/megaphone.html" with size=16 %}New announcement</a>{% endif %}
             {% if perms.occasions.view_occasiontype %}<a class="pf-btn pf-btn--ghost pf-btn--sm" href="{% url 'occasions:types_list' %}">{% include "includes/icons/gear.html" with size=16 %}Manage booking types</a>{% endif %}
           </div>
         {% endif %}

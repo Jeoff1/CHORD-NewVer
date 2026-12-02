@@ -61,7 +61,7 @@ class ChurchMenuTests(TestCase):
         # They manage it, so its page opens from the menu even when not
         # public, as the page they edit (owner, 1 Dec 2026).
         self.assertIn(
-            f'href="{reverse("churches:home", kwargs={"slug": self.church.slug})}"',
+            f'href="{reverse("churches:home", kwargs={"slug": self.church.slug})}?from=dashboard"',
             panel,
         )
         self.assertIn("Edit church page", panel)
@@ -94,7 +94,7 @@ class ChurchMenuTests(TestCase):
         panel = self.panel(person)
         self.assertIn("View church page", panel)
         self.assertIn(
-            f'href="{reverse("churches:home", kwargs={"slug": self.church.slug})}"',
+            f'href="{reverse("churches:home", kwargs={"slug": self.church.slug})}?from=dashboard"',
             panel,
         )
         self.assertNotIn("Edit church page", panel)

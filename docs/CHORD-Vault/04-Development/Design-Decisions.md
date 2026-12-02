@@ -1438,6 +1438,86 @@ Approved by the UI/UX owner after reviewing the running site:
   Profile modal holds only the church's information (pictures are changed
   on the page). No pencil icon on any Edit Profile button.
 
+#### UI/UX v5 (UI/UX owner, after the SE consultation, 2 Dec 2026)
+
+Branch `joy-ui-ux-v5`. Presentation only: no model, migration, route,
+permission or validation changed, and the lead developer's decisions stand
+(one Bookings page, no step list in the booking pop-ups, no switcher in the
+account menu). Edit booking and Decide, which the lead developer left as
+pages, also open in pop-ups since the UI/UX owner asked on 2 Dec; their
+pages remain).
+
+- **Add forms open in a pop-up** (the adviser). A link marked
+  `data-form-modal` shows its own form page's form in a modal and posts to
+  that page, so validation, permissions and CSRF are the
+  server's as before and there is no second form. The page still opens
+  without JavaScript. Only
+  long workspaces stay pages: registration, the permission matrix, the
+  song page and the chord editor. Settings already shows its add and edit
+  forms inside the Settings modal and is left as it is.
+- **The church page tells its managers it is editable** with an Edit page
+  button beside •••, which keeps Edit Profile and View as Visitor.
+- **Back from the church page** (the adviser): to the dashboard when the
+  page was opened from it (`?from=dashboard`, honoured only for a signed-in
+  person with a current church), otherwise to the public Churches
+  directory; never browser history, never a signed-in page for a guest.
+- **Calendar days are one time-ordered list**, at most three shown with
+  "+N more".
+- **Form labels have no trailing colon.**
+- **Pending, not built** (need the lead developer or official references):
+  the booking form benchmark (wedding, baptism and other forms: fields
+  unchanged until references arrive); printable monthly calendar and
+  assignment schedules with speaker and songs; leaders notified of
+  assignment replies; Roles shown as "Ministry" with a select; the ML
+  justification text. Already built: Accept and Decline on My Schedule
+  with reply badges, and the song usage report. A printable member report
+  is not built (A6).
+- **One page, many sections (2 Dec 2026).** Tabs, filters, searches, pages,
+  calendar months, reports and planning steps change only their part of
+  the page (`static/js/soft_nav.js`). The Bookings tabs keep one address;
+  filters and planning steps keep their own, so they can be shared. The
+  old addresses still work, with or without JavaScript.
+- **Pop-ups never change the address.** Saving closes the pop-up, shows the
+  server's message and refreshes only the page behind. So adding a worship
+  service now stays on the list instead of opening the new service.
+  The church page does the same: its content, the editor's fields and the
+  messages are replaced in place.
+- **Planning steps save in place (2 Dec 2026).** Saving the theme, assigning
+  people, adding, moving, locking or removing songs, confirming and reopening
+  change only the step (`data-soft-post`). Saving the theme or confirming
+  stays on the step instead of going to the service. The server's answer is
+  always what shows. Leaving a step with unsaved typing asks first.
+- **Temporary passwords** from a batch show once in the pop-up; closing it
+  asks first.
+- **Bug found in v5, fixed by System Roles and Tags** (merged 2 Dec 2026):
+  a user's edit page treated the edited
+  person as the signed-in one (Django's default name for the object is
+  `user`), so its header showed their name and "Remove from this church"
+  never appeared. `UserUpdateView` now uses another `context_object_name`.
+
+##### Handover to the lead developer (2 Dec 2026)
+
+The UI/UX owner approved v5 on 2 Dec 2026. **Merged the same day** with
+`system-roles-tags-update` ([[Development-Log]]), so the merging note and the
+backend bug below are done.
+
+- **Merging:** `origin/system-roles-tags-update` (not in `master` yet) changes
+  21 of the same files. A trial merge with v5 found conflicts in 8 of them:
+  `role_confirm_delete.html` (deleted there, changed here), `role_list.html`,
+  `user_list.html`, `my_schedule.html`, `roster.html`, `lineup_detail.html`,
+  `00-Home.md` and `Development-Log.md`. In the HTML files, keep v5's
+  `data-form-modal`, `data-modal-panel`, `data-soft-region` and
+  `data-soft-post` marks. Recheck Roles, Users, My Schedule, the roster and
+  Song Lineup after merging. `master` itself has no new commits.
+- **Backend bug:** "Remove from this church" never shows (above).
+- **Label colons:** `StyledBoundField.label_tag` in `apps/core/forms.py` is
+  v5's only non-test Python change. It affects how labels look, nothing else.
+- **Still needs work:** the pending list above. The "Ministry" wording is
+  being done on `system-roles-tags-update`.
+- **Leftover test pictures:** the project's own tests save tiny pictures (79
+  and 43 bytes) into the real `media/church` folder. Pointing the tests at a
+  temporary folder would stop that. v5 left them alone.
+
 #### Remaining UI/UX tasks (28 Nov 2026)
 
 The full plan, phase by phase, is [[UI-UX-Master-Plan]]; motion follows

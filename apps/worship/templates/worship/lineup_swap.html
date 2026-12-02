@@ -4,9 +4,11 @@
 {% block title %}Swap {{ item.song.title }}{% endblock %}
 
 {% block content %}
+  {# data-modal-panel: what a data-form-modal link shows of this page in a pop-up (static/js/form_modal.js, UI/UX v5). #}
+  <div data-modal-panel="Swap">
   {% label "lineup" as lineup_word %}
   {% url 'worship:lineup' public_id=service.public_id as back_url %}{% include "includes/back_link.html" with url=back_url label=lineup_word %}
-  <h1 class="h3 mb-1">Swap {{ item.song.title }}</h1>
+  <h1 class="h3 mb-1" data-modal-title>Swap {{ item.song.title }}</h1>
   <p class="text-body-secondary">{% if item.slot %}{{ item.slot.name }}{% if item.slot.feel %} ({{ item.slot.get_feel_display|lower }}){% endif %} · {% endif %}Choose another of the ranked songs. Songs already in the {{ lineup_word|lower }}, or with the same title as one, aren't offered.</p>
 
   {% if alternatives %}
@@ -28,4 +30,5 @@
   {% else %}
     <p class="text-body-secondary">No other ranked songs are left. Find songs again on the {% label "worship_service" as service_word %}{{ service_word|lower }} page, or add a song from the pool.</p>
   {% endif %}
+  </div>
 {% endblock %}

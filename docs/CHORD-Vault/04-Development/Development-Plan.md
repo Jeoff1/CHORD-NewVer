@@ -644,7 +644,7 @@ permission-checked; with Teams off there are three steps.
 ## Owner's change: System Roles and Tags (2026-12-02)
 
 **Status: built (2026-12-02) and pushed as branch
-`system-roles-tags-update`, not merged into `master` yet.** The owner's summary of 2 Dec 2026: five fixed System
+`system-roles-tags-update`, merged with UI/UX v5 on 2 Dec 2026.** The owner's summary of 2 Dec 2026: five fixed System
 Roles for access, church-edited Tags for identity, church member as the
 default ([[0016-system-roles-and-tags]]; rules in [[Design-Decisions]],
 "System Roles and Tags").

@@ -13,6 +13,8 @@
       </form>
     {% endif %}
   {% endpage_header %}
+  {# UI/UX v5: filters, search and pages change only this part (static/js/soft_nav.js); the address follows. #}
+  <div data-soft-region="list">
 
   <div class="card shadow-sm">
     <ul class="chord-notifs" data-notif-list>
@@ -34,4 +36,5 @@
     </ul>
   </div>
   {% include "includes/pagination.html" %}
+  </div>
 {% endblock %}

@@ -344,6 +344,24 @@ it, with a notice that it isn't public yet (awaiting the lead developer's approv
   footer are light in light mode ([[Design-System]], "The landing page in
   light mode").
 
+### Screens (UI/UX v5, 2 Dec 2026)
+
+- **Church Menu:** opens under the church panel, or beside the sidebar
+  when it shows icons only; names wrap to two lines; the current church
+  is marked in both themes. Switching and permissions are unchanged.
+- **Church page:** its managers see **Edit page** beside the three-dot
+  menu (the same Edit Profile pop-up; the menu keeps Edit Profile and View
+  as Visitor). The Church Menu, the church panel and the account menu open
+  the page with `?from=dashboard`; then, for a signed-in person, Back goes
+  to the dashboard. Otherwise, and always for guests, Back goes to Churches.
+- **Editing the church page:** saving the details, logo or cover updates the
+  page in place; errors stay in the editor. View as Visitor now really hides
+  the editing tools (its style rule was missing).
+- **Register your church:** the progress first drawn matches the steps
+  (33 % for the signed-in three-step version, 25 % for four); the location
+  picker sits closer to the address.
+- **Church details** (Settings) spaces its fields like other forms.
+
 ## Church settings this module depends on
 
 This module *is* the church's settings: Church Profile details, switched-off

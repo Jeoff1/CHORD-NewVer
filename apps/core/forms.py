@@ -38,6 +38,13 @@ class StyledBoundField(BoundField):
         attrs["class"] = " ".join(c for c in classes if c)
         return attrs
 
+    def label_tag(self, contents=None, attrs=None, label_suffix=None, tag=None):
+        """Labels without Django's trailing colon (UI/UX v5), like the
+        fieldset legends and the registration pages already were."""
+        if label_suffix is None:
+            label_suffix = ""
+        return super().label_tag(contents, attrs, label_suffix=label_suffix, tag=tag)
+
 
 # Widgets drawn with CHORD's own templates (UI/UX owner, 29 Nov 2026): the file inputs, so no form shows
 # the browser's bare file control or a storage path. Same inputs and names; only the look differs.

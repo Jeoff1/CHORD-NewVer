@@ -5,6 +5,8 @@
 
 {% block content %}
   {% include "worship/includes/schedule_header.html" %}
+  {# UI/UX v5: filters, search and pages change only this part (static/js/soft_nav.js); the address follows. #}
+  <div data-soft-region="list">
   {# The Module's tabs are gone: the sidebar holds these pages (UI/UX owner, 28 Nov 2026). #}
 
   {# UI/UX Phase 5: a segmented Upcoming and Past, date tiles, whole rows that open the service, empty states. #}
@@ -73,4 +75,5 @@
     </div>
   </div>
   {% include "includes/pagination.html" %}
+  </div>
 {% endblock %}

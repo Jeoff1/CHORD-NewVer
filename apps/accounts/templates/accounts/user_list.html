@@ -6,8 +6,10 @@
 {% block content %}
   {# UI/UX Phase 8: a people table with initials (no pictures), role chips and status pills; Active, Inactive and All as a segmented filter. #}
   {% page_header "Users" subtitle="Everyone with an account in this church, with their System Role and Ministries here. Everyone is a church member; a role adds access." %}
-    {% if perms.accounts.add_user %}<a href="{% url 'accounts:user_add_existing' %}" class="btn btn-outline-secondary">Add an existing account</a> <a href="{% url 'accounts:user_batch' %}" class="btn btn-outline-secondary">Add users in a batch</a> <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">{% include "includes/icons/person-plus.html" with size=18 %}Add user</a>{% endif %}
+    {% if perms.accounts.add_user %}<a href="{% url 'accounts:user_add_existing' %}" class="btn btn-outline-secondary" data-form-modal data-modal-size="sm">Add an existing account</a> <a data-form-modal href="{% url 'accounts:user_batch' %}" class="btn btn-outline-secondary">Add users in a batch</a> <a href="{% url 'accounts:user_create' %}" class="btn btn-primary" data-form-modal>{% include "includes/icons/person-plus.html" with size=18 %}Add user</a>{% endif %}
   {% endpage_header %}
+  {# UI/UX v5: filters, search and pages change only this part (static/js/soft_nav.js); the address follows. #}
+  <div data-soft-region="list">
 
   <nav aria-label="Which users">
     <ul class="chord-seg">
@@ -65,7 +67,7 @@
               <td>{% if person.is_active %}<span class="chord-pill chord-pill--success">Active</span>{% else %}<span class="chord-pill chord-pill--neutral">Inactive</span>{% endif %}</td>
               <td class="text-end text-nowrap">
                 {% if perms.accounts.change_user %}
-                  <a href="{% url 'accounts:user_update' pk=person.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                  <a data-form-modal href="{% url 'accounts:user_update' pk=person.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
                 {% endif %}
               </td>
             </tr>
@@ -77,4 +79,5 @@
     </div>
   </div>
   {% include "includes/pagination.html" %}
+  </div>
 {% endblock %}

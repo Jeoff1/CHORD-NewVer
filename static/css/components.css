@@ -56,7 +56,10 @@ form label:not(.form-check-label):not(.btn):not(.visually-hidden), .form-label {
 legend.form-label { font-size: 1rem; }
 .form-text { color: var(--bs-secondary-color); }
 .invalid-feedback { display: flex; align-items: flex-start; gap: .35rem; color: var(--chord-danger-text); font-weight: 500; animation: chord-fade-up .2s ease both; }
-.invalid-feedback::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 1.05rem; height: 1.05rem; margin-top: .1rem; border-radius: 50%; background: var(--chord-danger-text); color: var(--bs-body-bg); font-size: .7rem; font-weight: 800; }
+.invalid-feedback::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 1.05rem; height: 1.05rem; margin-top: .12rem; margin-right: .1rem; border-radius: 50%; background: var(--chord-danger-text); color: var(--bs-body-bg); font-size: .7rem; font-weight: 800; }
+/* The field template and the pop-ups add Bootstrap's d-block (display: block !important) to show an error,
+ * which dropped the gap between the "!" and the words; keep it a flex row. */
+.invalid-feedback.d-block { display: flex !important; }
 .alert { border-radius: var(--chord-radius); }
 /* A group of related fields inside a long form. */
 .chord-fieldset { margin: 0 0 1.5rem; padding: 1.25rem 1.25rem .5rem; border: 1px solid var(--bs-border-color); border-radius: var(--chord-radius); }
@@ -72,6 +75,14 @@ legend.form-label { font-size: 1rem; }
 /* --- Page header and breadcrumbs ------------------------------------------- */
 .chord-page-header__text h1, .chord-page-header__text h2 { font-weight: 800; letter-spacing: -.01em; }
 .chord-page-header__subtitle { max-width: 60ch; }
+/* Service names carry their date and time since 1 Dec 2026 ("Sunday Service, Dec 8, 2026, 9:00 AM"): long
+ * headings and back links wrap instead of pushing the page sideways; a back link that wraps keeps soft
+ * corners rather than a stretched pill (UI/UX v5). */
+.chord-page-header__text, .chord-record__main { min-width: 0; }
+.chord-page-header__text h1, .chord-page-header__text h2, .chord-record__title, .chord-page-header__subtitle { overflow-wrap: anywhere; }
+.chord-back-link { max-width: 100%; padding-block: .45rem; border-radius: 22px; line-height: 1.25; }
+.chord-back-link > .chord-icon { flex: none; }
+.chord-back-link > span { min-width: 0; overflow-wrap: anywhere; }
 .chord-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0 0 .5rem; padding: 0; list-style: none; font-size: .88rem; color: var(--bs-secondary-color); }
 .chord-crumbs li + li::before { content: "/"; margin-right: .35rem; opacity: .6; }
 .chord-crumbs a { color: inherit; text-decoration: none; }
@@ -121,14 +132,45 @@ tr[data-href]:focus-within > * { background-color: var(--chord-row-hover); }
 .dropdown-item { border-radius: 8px; transition: background-color .15s ease; }
 .dropdown-toggle::after { transition: transform .2s ease; }
 .dropdown-toggle[aria-expanded="true"]::after { transform: rotate(180deg); }
-@keyframes chord-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* `translate`, not `transform`: Popper places a menu with an inline transform, which a transform animation
+ * (fill: both) would override, leaving the menu at the top left of its box (v5: the Church Menu covered
+ * its own button). The separate property adds to Popper's instead. */
+@keyframes chord-drop { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: none; } }
 
-/* --- Modals ------------------------------------------------------------------- */
-.modal { --bs-modal-border-radius: 18px; --bs-modal-inner-border-radius: 17px; --bs-modal-box-shadow: var(--chord-shadow-lg); --bs-modal-header-padding: 1rem 1.25rem; --bs-modal-padding: 1.25rem; }
-.modal.fade .modal-dialog { transform: translateY(12px) scale(.97); transition: transform .26s var(--chord-ease); }
+/* --- Modals ------------------------------------------------------------------- *
+ * Every modal (UI/UX v5): a white (light) or dark-green (dark) surface, 16 px corners, a quiet divider
+ * above the footer, actions on the right; it fades and scales in from 98 %. .chord-modal adds the v5
+ * sizes (--sm 460 px, --md 600 px, --lg 820 px) and, on a phone, opens as a sheet from the bottom with
+ * the actions full width. The page behind can't scroll (Bootstrap's modal-open). */
+.modal { --bs-modal-border-radius: 16px; --bs-modal-inner-border-radius: 15px; --bs-modal-box-shadow: var(--chord-shadow-lg); --bs-modal-header-padding: 1.05rem 1.35rem; --bs-modal-padding: 1.35rem; --bs-modal-footer-gap: .6rem; --bs-modal-border-color: var(--bs-border-color); }
+.modal.fade .modal-dialog { transform: translateY(8px) scale(.98); transition: transform .22s var(--chord-ease); }
 .modal.show .modal-dialog { transform: none; }
-.modal-title { font-family: Raleway, "Fira Sans Condensed", sans-serif; font-weight: 700; color: var(--chord-heading); }
+.modal-title { font-family: Raleway, "Fira Sans Condensed", sans-serif; font-weight: 700; color: var(--chord-heading); overflow-wrap: anywhere; }
+.modal-backdrop { --bs-backdrop-bg: #0B1F1B; }
 .modal-backdrop.show { opacity: .55; }
+.modal-header { gap: .75rem; }
+.modal-header .btn-close { flex: none; width: 2.25rem; height: 2.25rem; margin: -.4rem -.5rem -.4rem auto; padding: 0; border-radius: 50%; background-size: .8rem; opacity: .6; transition: background-color .15s ease, opacity .15s ease; }
+.modal-header .btn-close:hover, .modal-header .btn-close:focus-visible { background-color: var(--bs-tertiary-bg); opacity: 1; box-shadow: none; outline: 3px solid var(--chord-gold); outline-offset: 0; }
+.modal-header .btn-close:not(:focus-visible) { outline: 0; }
+.modal-footer { gap: .6rem; padding: .85rem 1.35rem; }
+.modal-footer > * { margin: 0; }
+.modal-footer .btn { min-width: 6.5rem; }
+.chord-form-modal .modal-body .chord-form-actions { display: none; }
+.chord-modal--sm .modal-dialog { --bs-modal-width: 460px; }
+.chord-modal--md .modal-dialog { --bs-modal-width: 600px; }
+.chord-modal--lg .modal-dialog { --bs-modal-width: 820px; }
+.chord-modal__intro { margin: -.25rem 0 1rem; color: var(--bs-secondary-color); font-size: .95rem; }
+.chord-modal__error { margin-bottom: 1rem; }
+.chord-modal__loading { display: grid; place-items: center; gap: .75rem; min-height: 10rem; color: var(--bs-secondary-color); }
+.chord-modal .modal-body .row { --bs-gutter-x: 1rem; }
+@media (max-width: 575.98px) {
+  .chord-modal .modal-dialog { height: 100%; min-height: 100%; margin: 0; max-width: none; display: flex; align-items: flex-end; }
+  .chord-modal .modal-content { max-height: 94vh; max-height: 94dvh; border-bottom: 0; border-radius: 18px 18px 0 0; }
+  .chord-modal.fade .modal-dialog { transform: translateY(28px); }
+  .chord-modal.show .modal-dialog { transform: none; }
+  .chord-modal .modal-footer { padding-bottom: max(.85rem, env(safe-area-inset-bottom)); }
+  .chord-modal .modal-footer .btn { flex: 1 1 0; }
+}
 
 /* The shared confirm dialog (components.js: forms and buttons with data-confirm, and hx-confirm). */
 .chord-confirm { width: min(440px, calc(100vw - 24px)); padding: 0; border: 1px solid var(--bs-border-color); border-radius: 18px; background: var(--chord-raised); color: var(--bs-body-color); box-shadow: var(--chord-shadow-lg); }
@@ -205,7 +247,17 @@ td > .chord-empty { padding-block: 1.75rem; }
 [data-bs-theme=dark] .chord-seg a[aria-current] { background: #E5C690; color: #060F00; }
 .chord-seg a:focus-visible { outline: 3px solid var(--chord-gold); outline-offset: 1px; }
 .chord-seg__count { min-width: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--bs-secondary-bg); color: var(--bs-body-color); font-size: .75rem; line-height: 1.4rem; text-align: center; }
-.chord-seg a[aria-current] .chord-seg__count { background: rgba(229, 198, 144, .2); color: inherit; }
+.chord-seg a[aria-current] .chord-seg__count { background: #E5C690; color: #173630; }
+[data-bs-theme=dark] .chord-seg a[aria-current] .chord-seg__count { background: #173630; color: #E5C690; }
+/* A count that needs action (Requests waiting): gold on the quiet tab too, so it is noticed. */
+.chord-seg__count--alert { background: #F3E6C9; color: #173630; font-weight: 700; }
+[data-bs-theme=dark] .chord-seg__count--alert { background: rgba(229, 198, 144, .22); color: #E5C690; }
+@media (max-width: 575.98px) {
+  /* Tabs scroll sideways inside their own pill instead of wrapping into a second row. */
+  .chord-seg { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .chord-seg::-webkit-scrollbar { display: none; }
+  .chord-seg a { flex: none; }
+}
 
 .chord-date { display: grid; place-items: center; align-content: center; flex: none; width: 56px; height: 60px; border-radius: 12px; background: #173630; color: #E5C690; line-height: 1; text-align: center; }
 .chord-date__month { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
@@ -229,6 +281,13 @@ td > .chord-empty { padding-block: 1.75rem; }
 .chord-row__chev { color: var(--bs-secondary-color); transition: transform .18s ease, color .18s ease; }
 .chord-row:hover .chord-row__chev { transform: translateX(3px); color: var(--bs-body-color); }
 .chord-row.is-muted .chord-row__title { color: var(--bs-secondary-color); text-decoration: line-through; }
+@media (max-width: 575.98px) {
+  /* A phone keeps the date, the words and a lone chevron on one line (the chevron used to drop below). */
+  .chord-row { padding: .8rem .9rem; gap: .5rem .8rem; }
+  .chord-row__main { flex-basis: 9rem; }
+  .chord-row .chord-date { width: 48px; height: 54px; }
+  .chord-row .chord-date__day { font-size: 1.25rem; }
+}
 
 .chord-dl { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .75rem 1.5rem; margin: 0; }
 .chord-dl dt { color: var(--bs-secondary-color); font-weight: 600; }
@@ -260,6 +319,35 @@ td > .chord-empty { padding-block: 1.75rem; }
 .chord-wizard__panel { min-width: 0; margin: 0; padding: 0; border: 0; animation: chord-fade-up .22s var(--chord-ease) both; }
 .chord-wizard__panel > .mb-3:last-of-type { margin-bottom: 0 !important; }
 .chord-wizard__count { margin-right: auto; color: var(--bs-secondary-color); font-size: .85rem; }
+/* UI/UX v5: a steady 560 px pop-up, still anchored near the top (the lead developer's choice, so the title
+ * never jumps); the body keeps a minimum height so short steps don't make it shrink and grow; only the
+ * fields move between steps (a short slide from the right going on, from the left going back). The footer
+ * holds "Step 2 of 4 · When" over a thin progress bar, then Cancel or Back, then Next or the save. */
+.chord-step-modal .modal-dialog { --bs-modal-width: 560px; }
+@media (min-width: 576px) { .chord-step-modal .modal-dialog { margin-top: min(8vh, 4.5rem); } }
+.chord-step-modal .modal-body { min-height: 13.5rem; overflow-x: hidden; }
+.chord-wizard__progress { display: flex; flex-direction: column; gap: .4rem; min-width: 0; margin-right: auto; }
+.chord-wizard__progress .chord-wizard__count { margin: 0; color: var(--bs-body-color); font-size: .88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chord-wizard__name { color: var(--bs-secondary-color); font-weight: 500; }
+.chord-wizard__bar { display: block; width: 8.5rem; height: 4px; overflow: hidden; border-radius: 999px; background: var(--bs-secondary-bg); }
+.chord-wizard__bar > span { display: block; width: var(--chord-step-progress, 25%); height: 100%; border-radius: inherit; background: #173630; transition: width .3s var(--chord-ease); }
+[data-bs-theme=dark] .chord-wizard__bar > span { background: #E5C690; }
+.chord-wizard__panel.is-forward { animation: chord-step-forward .22s var(--chord-ease) both; }
+.chord-wizard__panel.is-back { animation: chord-step-back .22s var(--chord-ease) both; }
+@keyframes chord-step-forward { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes chord-step-back { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+/* A clash or other whole-form problem: easy to notice, at the top of the step. */
+.chord-step-modal [data-step-alert] { display: flex; gap: .6rem; align-items: flex-start; font-weight: 500; }
+.chord-step-modal [data-step-alert]::before { content: "!"; display: inline-grid; place-items: center; flex: none; width: 1.3rem; height: 1.3rem; margin-top: .05rem; border-radius: 50%; background: var(--chord-danger-text); color: var(--bs-body-bg); font-size: .8rem; font-weight: 800; }
+.chord-step-modal [data-step-alert][hidden] { display: none; }
+@media (max-width: 575.98px) {
+  .chord-wizard__progress { flex: 1 0 100%; }
+  .chord-wizard__bar { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chord-wizard__panel.is-forward, .chord-wizard__panel.is-back { animation: none; }
+  .chord-wizard__bar > span { transition: none; }
+}
 
 /* --- Searchable dropdowns (owner, 2 Dec 2026; static/js/pick.js) ---------------------------------
  * .chord-pick wraps a <details>: the summary looks like a select, and its panel like .dropdown-menu
@@ -447,3 +535,26 @@ form.form-switch[hx-post].is-saving .form-check-input { cursor: progress; }
   form.form-switch[hx-post].is-saving::after { animation-duration: 1.6s; }
   form.form-switch[hx-post].is-saved::after, form.form-switch[hx-post].is-failed .form-check-input { animation: none; }
 }
+
+/* --- One page, many sections (UI/UX v5; static/js/soft_nav.js) ------------------------------------
+ * The part of the page a tab, filter, page or planning step changes: it dims with a thin gold bar only
+ * while a request is running, then the new content fades in; the rest of the page never moves. */
+[data-soft-region] { position: relative; }
+[data-soft-region].is-loading { opacity: .55; transition: opacity .15s ease; pointer-events: none; }
+[data-soft-region].is-loading::before { content: ""; position: absolute; top: -8px; left: 0; z-index: 3; width: 30%; height: 3px; border-radius: 3px; background: var(--chord-gold, #E5C690); animation: chord-soft-bar 1s ease-in-out infinite; }
+[data-soft-region].is-swapped { animation: chord-soft-in .2s var(--chord-ease) both; }
+@keyframes chord-soft-in { from { opacity: .35; } to { opacity: 1; } }
+@keyframes chord-soft-bar { 0% { left: 0; width: 15%; } 50% { left: 35%; width: 40%; } 100% { left: 85%; width: 15%; } }
+.chord-seg a { transition: background-color .22s var(--chord-ease), color .22s var(--chord-ease); }
+@media (prefers-reduced-motion: reduce) {
+  [data-soft-region].is-swapped, [data-soft-region].is-loading::before { animation: none; }
+  [data-soft-region].is-loading { transition: none; }
+}
+
+/* A page with several parts inside a pop-up ([data-modal-panel]): the pop-up is the card, so the page's own
+ * columns stack and its first card loses its frame (UI/UX v5). */
+.chord-form-modal [data-modal-panel].row { display: block; margin: 0; }
+.chord-form-modal [data-modal-panel].row > * { width: auto; max-width: none; padding: 0; }
+.chord-form-modal [data-modal-panel] .card { box-shadow: none !important; background: transparent; }
+.chord-form-modal [data-modal-panel].row > div > .card:first-of-type, .chord-form-modal [data-modal-panel] .card.border-danger { border: 0 !important; }
+.chord-form-modal [data-modal-panel].row > div > .card:first-of-type > .card-body, .chord-form-modal [data-modal-panel] .card.border-danger > .card-body { padding: 0 !important; }

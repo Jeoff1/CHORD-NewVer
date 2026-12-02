@@ -62,8 +62,8 @@
         <form class="au-form au-rg__form" id="au-form" method="post" enctype="multipart/form-data" novalidate data-au-form data-au-wizard-form>
           <div class="au-work__in">
             <div class="au-prog" data-au-steps-only hidden>
-              <div class="au-prog__row"><b data-au-prog-label>Step 1 of {{ step_count }} · Church information</b><span data-au-prog-pct>25%</span></div>
-              <div class="au-prog__bar" role="progressbar" aria-label="Registration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" data-au-prog-bar><div class="au-prog__fill" data-au-prog-fill></div></div>
+              <div class="au-prog__row"><b data-au-prog-label>Step 1 of {{ step_count }} · Church information</b><span data-au-prog-pct>{% widthratio 1 step_count 100 %}%</span></div>
+              <div class="au-prog__bar" role="progressbar" aria-label="Registration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{% widthratio 1 step_count 100 %}" data-au-prog-bar><div class="au-prog__fill" data-au-prog-fill style="width: {% widthratio 1 step_count 100 %}%"></div></div>
             </div>
 
             {% csrf_token %}

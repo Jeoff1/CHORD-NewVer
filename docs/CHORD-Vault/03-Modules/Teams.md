@@ -182,6 +182,14 @@ From [[UI-UX-Master-Plan]] §13:
 - The calendar is in [[Worship]] (`worship/calendar.html`).
 - Tests: `apps/teams/tests/test_schedule_screens_ui.py`.
 
+### Screens (UI/UX v5, 2 Dec 2026)
+
+Add blackout dates, Ask for a swap and My Praise Team ministries (My Schedule) and
+the roster's Edit ministries open as Form Pop-ups ([[Glossary]]). Who may open the
+roster and edit ministries is unchanged by UI/UX v5 (System Roles decide).
+
+Assigning someone on the Praise Team step saves in place.
+
 ## Church settings this module depends on
 
 - The church's **Tags**, those marked Praise Team tags (names, order,

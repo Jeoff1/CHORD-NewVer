@@ -47,6 +47,16 @@
   }
 
   function setUp() {
+    // The Church Menu opens under its panel, or beside the sidebar when it shows icons only, where the
+    // panel is just the logo (UI/UX v5). Bootstrap reads "dropend" each time the menu opens.
+    var churchMenu = document.querySelector(".chord-sb__switch");
+    if (churchMenu) {
+      churchMenu.addEventListener("show.bs.dropdown", function () {
+        var beside = root.classList.contains("chord-sb-icons") && window.matchMedia("(min-width: 768px)").matches;
+        churchMenu.classList.toggle("dropend", beside);
+      });
+    }
+
     var toggle = document.querySelector("[data-chord-sidebar-toggle]");
     if (toggle) {
       syncToggle(toggle);

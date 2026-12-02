@@ -6,8 +6,10 @@
 {% block content %}
   {# UI/UX Phase 9: a church news feed: the author's initials, who it is for as a chip, the date, the text; Archive asks first. These are the team's announcements; only public ones reach the church page (announcements/includes/homepage_public.html). #}
   {% page_header "Announcements" subtitle="News for the whole team, or for one service's team." %}
-    {% if perms.announcements.add_announcement %}<a href="{% url 'announcements:create' %}" class="btn btn-primary">{% include "includes/icons/megaphone.html" with size=18 %}Post an announcement</a>{% endif %}
+    {% if perms.announcements.add_announcement %}<a href="{% url 'announcements:create' %}" data-form-modal class="btn btn-primary">{% include "includes/icons/megaphone.html" with size=18 %}Post an announcement</a>{% endif %}
   {% endpage_header %}
+  {# UI/UX v5: filters, search and pages change only this part (static/js/soft_nav.js); the address follows. #}
+  <div data-soft-region="list">
 
   <div class="chord-feed">
     {% for announcement in object_list %}
@@ -35,4 +37,5 @@
     {% endfor %}
   </div>
   {% include "includes/pagination.html" %}
+  </div>
 {% endblock %}

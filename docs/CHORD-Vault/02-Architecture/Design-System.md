@@ -348,8 +348,87 @@ top, so the title stays put while steps change height.
 - **Errors** under each field as the server words them, the box marked
   invalid and described by the message; typing clears it. Enter in a box
   moves on. The save button spins while saving.
-- Motion stops under `prefers-reduced-motion`; on phones the modal fills
-  the width.
+- Motion stops under `prefers-reduced-motion`; on phones the modal opens
+  as a sheet from the bottom (UI/UX v5, below).
+
+### UI/UX v5 (2 Dec 2026)
+
+The footer reads "Step 2 of 4 · When" over a thin progress bar
+(`.chord-wizard__progress`, `.chord-wizard__bar`), then Cancel on the first
+step (Back after it), then Next or the save. The dialog stays 560 px wide
+(`.chord-step-modal`), still near the top, with a minimum body height so
+short steps don't shrink it; only the fields move, sliding in from the
+right going on and from the left going back. On phones it opens as a sheet
+from the bottom (`.chord-modal`). A whole-form problem (a clash) shows in a
+red alert with a "!" at the top of the step.
+
+## Form pop-ups (UI/UX v5, 2 Dec 2026)
+
+Add and Edit forms that open over the page ([[Glossary]], "Form Pop-up";
+`static/js/form_modal.js`). A link gets `data-form-modal` (and
+`data-modal-size="sm"`, `"md"` by default, or `"lg"`); its target must be a
+`form_page.html` page, whose form, title and intro are marked
+`data-modal-form`, `data-modal-title` and `data-modal-intro`.
+
+- **Look:** the shared modal (16 px corners, a 98 % scale-in, a quiet
+  round X, a divider above the footer), centred; widths 460, 600 or 820 px;
+  the body scrolls on its own while the header and footer stay; on phones
+  a sheet from the bottom with full-width buttons. The form's own button
+  row is hidden; the footer's Cancel and save (the form's own label) stand
+  in for it.
+- **Behaviour:** focus goes to the first field (or the first with an
+  error); errors come back from the server in place, with what was typed;
+  the save button spins and can't be pressed twice; a save
+  closes the pop-up, shows the server's toast and refreshes only the page
+  behind (`chordSoftRefresh()`); the address never changes. Leaving after typing asks first. Escape
+  and the X close; focus returns to the link. The page behind can't
+  scroll.
+- **More than a form:** mark a page's content `data-modal-panel` and all of
+  it shows (Decide, Edit user, Add a song, a batch's result). Searches and
+  links to other forms stay inside. `data-modal-done` refreshes the page
+  behind on closing; `data-modal-once` asks before closing.
+- **Not for:** registration, the permission matrix, the song page, the chord
+  editor, or anything inside the Settings modal (it shows its forms itself).
+
+## One page, many sections (UI/UX v5, 2 Dec 2026)
+
+`static/js/soft_nav.js` (loaded by `base.html`) swaps one marked part of a
+page. Mark it `data-soft-region="NAME"`; list the other pages it may show in
+`data-soft-paths` (default: the page's own path); add
+`data-soft-history="keep"` to keep one address. Links and GET forms inside
+it, or inside `data-soft-nav="NAME"`, are then handled. Elements with an
+`id` and `data-soft-sync` (tabs, counts) are updated in place.
+
+- Back, Forward and reload show the right section. A newer click cancels
+  an older request. The part dims only while a request runs.
+- If the answer has no such part, or fails, the page opens normally.
+- `data-soft-post` (planning): the part's forms also save in place. The part
+  is locked until the answer arrives. `data-soft-home` names the page whose
+  redirect means "stay here". A redirect anywhere else is followed.
+- Used by Bookings, Worship Services, Calendar, planning steps, reports,
+  Users, Audit log, Song Pool, Notifications and Announcements.
+- **Planning on phones and tablets:** the header's buttons sit under the
+  step bar, so the bar stays at one height on all four steps.
+
+## Shared fixes (UI/UX v5, 2 Dec 2026)
+
+- **Dropdown motion** animates `translate`, not `transform`, so Popper's
+  placement holds (the Church Menu had opened over its own button).
+- **Errors** keep the gap after their "!" even with Bootstrap's `d-block`.
+- **Labels** have no trailing colon.
+- **Long names:** service names carry their date and time, so page
+  headings and record titles break anywhere, and a back link that wraps
+  keeps soft corners.
+- **Phones:** segmented tabs scroll sideways in their pill; record rows
+  keep a lone chevron on the first line.
+- **Calendar days:** one list in time order (CSS `order` from the time, so
+  without JavaScript too), the time in bold, three shown and "+N more".
+- **Church Menu:** under the panel, or beside the icon-only sidebar
+  (`dropend`, set by `church/sidebar.js`); 264 px wide; names on up to two
+  lines; the current church in a tinted row with a green (light) or gold
+  (dark) bar and the tick.
+- **Church page:** a green Edit page pill beside the three-dot menu for
+  managers.
 
 ## File upload and crop (29 Nov 2026)
 

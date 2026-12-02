@@ -17,7 +17,7 @@
             <span class="chord-row__title">{{ name }}</span>
             <div class="chord-row__meta">{% for part in parts %}<span class="chord-chip">{{ part }}</span>{% empty %}<span class="chord-pill chord-pill--warning">No Praise Team ministries yet</span>{% endfor %}</div>
           </div>{% endwith %}
-          <div class="chord-row__side">{% if perms.accounts.set_team_tags %}<a href="{% url 'teams:person_tags' pk=person.pk %}" class="btn btn-sm btn-outline-secondary">{% include "includes/icons/pencil.html" with size=14 %}Edit ministries</a>{% endif %}</div>
+          <div class="chord-row__side">{% if perms.accounts.set_team_tags %}<a href="{% url 'teams:person_tags' pk=person.pk %}" data-form-modal data-modal-size="sm" class="btn btn-sm btn-outline-secondary">{% include "includes/icons/pencil.html" with size=14 %}Edit ministries</a>{% endif %}</div>
         </li>
       {% empty %}
         <li>{% include "includes/empty_state.html" with icon="people" title="No one is on the team yet." %}</li>

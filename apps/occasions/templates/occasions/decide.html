@@ -4,12 +4,14 @@
 {% block title %}{{ record }}{% endblock %}
 
 {% block content %}
+  {# data-modal-panel: what a data-form-modal link shows of this page in a pop-up (static/js/form_modal.js, UI/UX v5). #}
+  <div data-modal-panel="Booking request">
   {# Deciding a booking request (UI/UX Phase 4): the record header, the request, then Approve and Decline. #}
   {% url 'occasions:requests' as back_url %}{% include "includes/back_link.html" with url=back_url label="Booking requests" %}
   <div class="chord-record">
     <span class="chord-date chord-date--gold" aria-hidden="true"><span class="chord-date__month">{{ record.starts_at|date:"M" }}</span><span class="chord-date__day">{{ record.starts_at|date:"j" }}</span></span>
     <div class="chord-record__main">
-      <h1 class="h3 chord-record__title">{{ record.occasion_type.name }} for {{ record.occasion_for }}</h1>
+      <h1 class="h3 chord-record__title" data-modal-title>{{ record.occasion_type.name }} for {{ record.occasion_for }}</h1>
       <div class="chord-record__when">
         <span>Asked by {{ record.requester|person_name }} on {{ record.created_at|date:"M j, Y" }}</span>
         {% if record.status == "approved" %}{% include "includes/status_pill.html" with status="accepted" pill_text=record.get_status_display %}{% elif record.status == "declined" %}{% include "includes/status_pill.html" with status="declined" pill_text=record.get_status_display %}{% elif record.status == "pending" %}{% include "includes/status_pill.html" with status="pending" pill_text=record.get_status_display %}{% else %}{% include "includes/status_pill.html" with status="none" pill_text=record.get_status_display %}{% endif %}
@@ -63,5 +65,6 @@
         </section>
       </div>
     {% endif %}
+  </div>
   </div>
 {% endblock %}

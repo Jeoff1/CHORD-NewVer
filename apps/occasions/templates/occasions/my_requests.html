@@ -5,6 +5,8 @@
 {% block content %}
   {# The Bookings page's My requests tab (the owner, 1 Dec 2026), or the whole page for people who don't see the church's bookings: request rows with status pills. #}
   {% include "occasions/includes/bookings_head.html" %}
+  {# UI/UX v5: the tabs change only this part; the header, the tabs and the address stay (static/js/soft_nav.js). #}
+  <div data-soft-region="bookings" data-soft-history="keep" data-soft-paths="{% url 'occasions:list' %} {% url 'occasions:requests' %} {% url 'occasions:my_requests' %}">
 
   <div class="card shadow-sm">
     <ul class="chord-rows">
@@ -32,4 +34,5 @@
     </ul>
   </div>
   {% include "includes/pagination.html" %}
+  </div>
 {% endblock %}

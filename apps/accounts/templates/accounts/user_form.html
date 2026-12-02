@@ -1,6 +1,9 @@
 {% extends "form_page.html" %}
 {% load people %}
 
+{# In a pop-up everything here shows, not only the form (UI/UX v5). #}
+{% block panel_attrs %} data-modal-panel{% endblock %}
+
 {% block form_extra %}
   {% if consequences %}
     <div class="alert alert-warning" role="alert">

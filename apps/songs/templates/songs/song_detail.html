@@ -21,7 +21,7 @@
           {% csrf_token %}
           <button type="submit" class="btn btn-outline-secondary">Check again</button>
         </form>
-        <a href="{% url 'songs:update' public_id=song.public_id %}" class="btn btn-outline-primary">Edit</a>
+        <a href="{% url 'songs:update' public_id=song.public_id %}" data-form-modal class="btn btn-outline-primary">Edit</a>
       </div>
     {% endif %}
   </div>

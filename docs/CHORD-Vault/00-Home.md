@@ -9,7 +9,7 @@ development task.
 ## Current status
 
 **System Roles and Tags (2 Dec 2026), branch `system-roles-tags-update`,
-not merged:** how much a person can do is one of five fixed System Roles
+merged with UI/UX v5:** how much a person can do is one of five fixed System Roles
 (Administrator, Editor, Scheduler, Schedule Viewer, Viewer) or none, and
 who they are in the church is Tags the church edits (Pastor, Vocals,
 Guitar); everyone in a church is a church member. Tags replaced Team Parts,
@@ -19,6 +19,20 @@ the mark reads "Edited by <name> (<tags>)"), and existing churches move
 over by migration ([[0016-system-roles-and-tags]], which replaces
 [[0003-editable-roles]]; [[Accounts]], [[Teams]], [[Worship]],
 [[Design-Decisions]], "System Roles and Tags").
+
+**UI/UX v5 (2 Dec 2026), branch `joy-ui-ux-v5`, merged with System Roles
+and Tags:** after the SE
+consultation, Add and Edit forms open as Form Pop-ups over their page
+(worship services, users, announcements, Praise Team ministries, blackout dates,
+swaps, songs); the booking pop-ups, All Bookings, the Church Menu (which no
+longer opens over its own button), the three-step Add church and the
+planning steps are polished; the church page shows its managers Edit page
+and goes Back to the dashboard when opened from it; calendar days list
+services and bookings in time order with "+N more". Tabs, filters and
+planning steps change only their part of the page, and pop-ups never change
+the address. Presentation only; the
+booking form benchmark, printable schedules and reply notifications to
+leaders wait ([[Design-Decisions]], "UI/UX v5").
 
 **Several services a day (1 Dec 2026), branch `services-same-day`:** a
 church may hold several worship services a day, but no two services, and

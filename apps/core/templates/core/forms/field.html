@@ -13,7 +13,7 @@
     {% endfor %}
 {% elif field.use_fieldset %}
   <fieldset{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>
-    {% if field.label %}<legend class="form-label fs-6">{{ field.label }}{% if field.widget_type == "pickmany" or field.widget_type == "pickone" %}{{ field.form.label_suffix }}{% endif %}</legend>{% endif %}
+    {% if field.label %}<legend class="form-label fs-6">{{ field.label }}</legend>{% endif %}
     {{ field }}
 {% else %}
   <div>

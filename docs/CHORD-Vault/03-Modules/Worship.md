@@ -764,6 +764,29 @@ highlighted), an empty state. Attendance: summary counts (services,
 average headcount), the table, an empty state. Same data and CSV.
 Tests: `apps/worship/tests/test_report_screens.py`.
 
+### Screens (UI/UX v5, 2 Dec 2026)
+
+- **Add and Edit worship service** open as Form Pop-ups ([[Glossary]]);
+  the form and its overlap check are the page's own. Saving stays on
+  the page and refreshes it. `service_form.js` (the template's next day and time) is
+  delegated so it works there too.
+- **Planning steps:** the step bar's tick and ring play once per service
+  in a browser session (`data-steps-key`, `.is-settled`), so moving
+  between Theme, the team, Song Lineup and Confirm changes only the
+  content under the bar.
+- **Calendar:** each day's services and bookings form one list in time
+  order, the time in bold; a day with more than three shows three and
+  "+N more" / "Show less".
+- **One page:** the list's filters, the calendar's months, the reports
+  and the planning steps change only their part ([[Design-System]], "One
+  page, many sections"). Confirm shows the service and theme in its header
+  like the other steps.
+- **Long service names** (with their date and time) wrap in headings and
+  back links.
+
+Planning forms save in place, and Add a song, Swap, and Key and notes open
+in pop-ups. Saving the theme or confirming stays on the step.
+
 ## Permissions
 
 | Permission                                   | Allows                                   |

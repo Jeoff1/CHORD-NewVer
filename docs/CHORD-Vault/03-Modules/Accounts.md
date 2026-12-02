@@ -291,6 +291,13 @@ saves it too: in the background (JSON), or without JavaScript returning to
 `next`. Anyone signed in; not audited. Tests:
 `apps/accounts/tests/test_appearance.py`.
 
+### Screens (UI/UX v5, 2 Dec 2026)
+
+Add user and Add an existing account open as Form Pop-ups ([[Glossary]]);
+so do Edit user and Add users in a batch (its one-time passwords show in
+the pop-up). System Roles and the permission matrix are read-only pages.
+Form labels have no trailing colon (`StyledBoundField`).
+
 ## Permissions
 
 | Permission                            | Allows                                  |

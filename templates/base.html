@@ -15,6 +15,10 @@
   <script src="{% static 'js/pick.js' %}" defer></script>
   <script src="{% static 'vendor/bootstrap-5.3.3/bootstrap.bundle.min.js' %}" defer></script>
   <script src="{% static 'vendor/htmx-2.0.4/htmx.min.js' %}" defer></script>
+  {# Add and Edit forms in a pop-up from links with data-form-modal (UI/UX v5); carries a save's toast to the next page. #}
+  <script src="{% static 'js/form_modal.js' %}" defer></script>
+  {# Tabs, filters, pages and planning steps change only their part of the page (UI/UX v5). #}
+  <script src="{% static 'js/soft_nav.js' %}" defer></script>
   {% if user.is_authenticated and church %}
     {% comment %}The signed-in sidebar (dashboard redesign, 27 Nov 2026): its stylesheet and script. The person's choice of a full or icon-only sidebar comes from the chord_sidebar cookie (on the html tag above), so the page arrives drawn that way; with no choice yet, a tablet starts icon-only.{% endcomment %}
     <link rel="stylesheet" href="{% static 'css/sidebar.css' %}">

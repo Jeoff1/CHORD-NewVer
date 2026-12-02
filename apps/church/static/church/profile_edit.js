@@ -26,6 +26,14 @@
   }
 
   /* ---- Camera menus on the cover and the logo ---- */
+  document.addEventListener("click", function (event) {
+    document.querySelectorAll("[data-pic-menu]").forEach(function (box) {
+      if (box.contains(event.target)) return;
+      var toggle = box.querySelector("[data-pic-toggle]"), list = box.querySelector('[role="menu"]');
+      if (list) list.hidden = true;
+      if (toggle) toggle.setAttribute("aria-expanded", "false");
+    });
+  });
   function setUpMenus() {
     document.querySelectorAll("[data-pic-menu]").forEach(function (box) {
       var toggle = box.querySelector("[data-pic-toggle]");
@@ -40,7 +48,6 @@
         toggle.setAttribute("aria-expanded", opening ? "true" : "false");
         if (opening) { var first = list.querySelector('[role="menuitem"]'); if (first) first.focus(); }
       });
-      document.addEventListener("click", function (event) { if (!box.contains(event.target)) close(); });
       box.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && !list.hidden) { close(); toggle.focus(); }
         if ((event.key === "Enter" || event.key === " ") && event.target.matches("label[role='menuitem']")) {
@@ -70,11 +77,70 @@
           close();
           box.classList.add("is-uploading");
           box.insertAdjacentHTML("beforeend", '<span class="pf-uploading" role="status"><span class="pf-spin" aria-hidden="true"></span>Uploading…</span>');
-          input.form.submit();
+          postInPlace(input.form);
         });
       });
     });
   }
+
+  /* ---- Saving without leaving the page (UI/UX v5) ----
+   * The editor, the picture uploads and the Remove buttons post in the background. The server answers
+   * as before. Saved (or a picture refused): it redirects with its message waiting, so this page is
+   * fetched again and only the church's content, the editor's fields and the messages are replaced:
+   * the address (with ?from=dashboard), the scroll and the open section stay. The editor's errors come
+   * back as the page with the editor open; only the editor is replaced. If the background post fails,
+   * the form is sent the normal way. */
+  var reEditor = null;
+  function refresh() {
+    return fetch(location.href, { credentials: "same-origin", headers: { Accept: "text/html" } })
+      .then(function (response) { if (!response.ok) throw new Error("page"); return response.text(); })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var main = document.getElementById("pf-main"), fresh = doc.getElementById("pf-main");
+        if (!main || !fresh) throw new Error("no main");
+        var open = main.querySelector('.pf-tab[aria-selected="true"]');
+        main.innerHTML = fresh.innerHTML;
+        document.title = doc.title;
+        var editor = doc.querySelector("#pf-editor [data-editor-form]");
+        if (editor && reEditor) reEditor(editor, false);
+        setUpMenus();
+        setUpPreview();
+        document.dispatchEvent(new CustomEvent("chord:content", { detail: { root: main } }));
+        var tab = open && document.getElementById(open.id);
+        if (tab) tab.click();
+        doc.querySelectorAll(".pf-toast").forEach(function (el) {
+          // The server's own toast, with its icon.
+          var region = document.querySelector(".pf-toasts");
+          if (!region) { region = document.createElement("div"); region.className = "pf-toasts"; region.setAttribute("aria-live", "polite"); document.body.prepend(region); }
+          el = document.importNode(el, true);
+          region.appendChild(el);
+          arm(el);
+        });
+      })
+      .catch(function () { window.location.reload(); });
+  }
+  window.chordSoftRefresh = refresh; // after New announcement's pop-up saves (form_modal.js)
+
+  function postInPlace(form, onErrors) {
+    return fetch(form.action, { method: "POST", body: new FormData(form), credentials: "same-origin", redirect: "manual", headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (response) {
+        if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) return refresh().then(function () { return true; });
+        return response.text().then(function (html) {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          if (onErrors && onErrors(doc)) return false;
+          window.location.reload();
+        });
+      }, function () { HTMLFormElement.prototype.submit.call(form); });
+  }
+  document.addEventListener("submit", function (event) {
+    var form = event.target;
+    if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.hasAttribute("data-editor-form")) return;
+    if (!/\/church\/profile\/edit\/?$/.test(new URL(form.action, location.href).pathname)) return;
+    event.preventDefault();
+    var button = event.submitter;
+    if (button) { button.disabled = true; button.classList.add("is-busy"); }
+    postInPlace(form);
+  });
 
   /* ---- The editor modal ---- */
   function setUpEditor() {
@@ -96,15 +162,38 @@
       }
     });
     modalEl.addEventListener("hidden.bs.modal", function () { discarding = false; discard.hidden = true; });
-    discard.querySelector("[data-discard-yes]").addEventListener("click", function () { discarding = true; dirty = false; form.reset(); modal.hide(); });
-    discard.querySelector("[data-discard-no]").addEventListener("click", function () { discard.hidden = true; });
+    function bindDiscard() {
+      discard = form.querySelector("[data-discard]");
+      discard.querySelector("[data-discard-yes]").addEventListener("click", function () { discarding = true; dirty = false; form.reset(); modal.hide(); });
+      discard.querySelector("[data-discard-no]").addEventListener("click", function () { discard.hidden = true; });
+    }
+    bindDiscard();
 
-    form.addEventListener("submit", function () {
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (sending) return;
       sending = true;
       var save = form.querySelector("[data-save]");
       save.disabled = true;
       save.innerHTML = '<span class="pf-spin" aria-hidden="true"></span>Saving…';
+      postInPlace(form, function (doc) {
+        // Errors: the server's editor, with its messages and what was typed, replaces this one.
+        var fresh = doc.querySelector("#pf-editor [data-editor-form]");
+        if (!fresh) return false;
+        reEditor(fresh, true);
+        var invalid = form.querySelector(".is-invalid");
+        if (invalid) invalid.focus();
+        return true;
+      }).then(function (saved) { if (saved) modal.hide(); });
     });
+
+    reEditor = function (fresh, changed) {
+      form.innerHTML = fresh.innerHTML;
+      bindDiscard();
+      sending = false;
+      dirty = changed;
+      document.dispatchEvent(new CustomEvent("chord:content", { detail: { root: form } }));
+    };
 
     if (modalEl.hasAttribute("data-open-on-load")) {
       dirty = true;

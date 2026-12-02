@@ -4,7 +4,8 @@
  * saved; PopupFormMixin in occasions/views.py) and goes on only when the steps so far have no errors, so a
  * clash shows on the When step. The last step saves in the background and goes to the page the server names;
  * errors bring back the first step that has one. There is no step list (the owner, 1 Dec 2026): Back goes
- * back, and "Step 1 of 4" in the footer says where the person is.
+ * back, and "Step 1 of 4" in the footer says where the person is. UI/UX v5: the step's name and a progress bar
+ * beside it, Cancel on the first step, and the fields slide in from the right going on (left going back).
  * Any link to the form's own page opens the pop-up instead. Without this script those links open that page.
  */
 (function () {
@@ -34,6 +35,9 @@
   var next = box.querySelector("[data-step-next]");
   var save = box.querySelector("[data-step-submit]");
   var count = box.querySelector("[data-step-count]");
+  var nameLabel = box.querySelector("[data-step-name-label]");
+  var bar = box.querySelector("[data-step-bar]");
+  var cancel = box.querySelector("[data-step-cancel]");
   var alertBox = box.querySelector("[data-step-alert]");
   var last = panels.length;
   var current = 1;
@@ -42,15 +46,38 @@
 
   // --- Moving between steps --------------------------------------------------------------------
 
+  // The step's name, from its panel's heading for screen readers ("Step 2 of 4: When").
+  function stepName(step) {
+    var legend = panels[step - 1].querySelector("legend");
+    var text = legend ? legend.textContent : "";
+    return text.slice(text.indexOf(":") + 1).trim();
+  }
+
+  // UI/UX v5: only the fields move (forward slides in from the right, back from the left); the footer
+  // shows the step's name and a progress bar, and Cancel on the first step where Back is later.
   function show(step) {
+    var direction = step > current ? "is-forward" : step < current ? "is-back" : "";
     current = step;
-    panels.forEach(function (panel, i) { panel.hidden = i + 1 !== step; });
+    panels.forEach(function (panel, i) {
+      panel.hidden = i + 1 !== step;
+      panel.classList.remove("is-forward", "is-back");
+      if (i + 1 === step && direction) {
+        void panel.offsetWidth;
+        panel.classList.add(direction);
+      }
+    });
     back.hidden = step === 1;
+    if (cancel) cancel.hidden = step !== 1;
     next.hidden = step === last;
     save.hidden = step !== last;
     count.textContent = "Step " + step + " of " + last;
+    if (nameLabel) nameLabel.textContent = "· " + stepName(step);
+    if (bar) bar.style.setProperty("--chord-step-progress", Math.round((step / last) * 100) + "%");
     focusStep();
   }
+
+  // Opening again starts from a clean first step's view of the footer (the fields keep what was typed).
+  box.addEventListener("show.bs.modal", function () { if (current === 1) show(1); });
 
   function focusStep() {
     var panel = panels[current - 1];
@@ -138,6 +165,7 @@
     button.classList.toggle("is-busy", on);
     if (on) button.setAttribute("aria-busy", "true"); else button.removeAttribute("aria-busy");
     back.disabled = on;
+    if (cancel) cancel.disabled = on;
   }
 
   function send(checkOnly) {
@@ -190,6 +218,18 @@
     setBusy(save, true);
     send(false).then(function (result) {
       if (result.status === 200 && result.body.redirect) {
+        // UI/UX v5: stay on the Bookings page. The pop-up closes and starts fresh next time, and only
+        // the list under the tabs is fetched again (soft_nav.js), with the server's toast; the address
+        // never changes. Without soft_nav.js, go to the page the server names, as before.
+        if (window.chordSoftRefresh) {
+          setBusy(save, false);
+          modal.hide();
+          form.reset();
+          clearErrors();
+          show(1);
+          window.chordSoftRefresh();
+          return;
+        }
         leaving = true;
         window.location.assign(result.body.redirect);
         return;

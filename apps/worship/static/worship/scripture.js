@@ -111,4 +111,6 @@
   } else {
     setUpAll();
   }
+  // A planning step brought in without reloading the page (static/js/soft_nav.js, UI/UX v5).
+  document.addEventListener("chord:content", setUpAll);
 })();
