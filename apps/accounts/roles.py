@@ -75,6 +75,20 @@ MEMBER_PERMISSIONS = (
     "occasions.request_occasion",
 )
 
+# Temporary Admin Access (decision 0020): who may be lent it, and what the
+# Administrator never lends. Without these a borrower can't make themselves
+# an Administrator, pass the access on, or change how the church is set up.
+ADMIN_ACCESS = "accounts.hold_admin_access"
+NEVER_LENT = frozenset(
+    {
+        "accounts.view_user",
+        "accounts.add_user",
+        "accounts.change_user",
+        "accounts.view_role",
+        "church.change_churchprofile",
+    }
+)
+
 # On the team: the lineups and chord sheets of the services they are assigned
 # to (``lineups.visible_to``), only once confirmed; assignments, swaps,
 # blackout dates and their own Praise Team ministries.
@@ -130,6 +144,8 @@ SCHEDULER_ONLY = [
 ]
 
 EDITOR_ONLY = [
+    # May stand in for the Administrator when asked (decision 0020)
+    ADMIN_ACCESS,
     # The settings that choose songs, and the report on them
     "songs.view_themetag",
     "songs.add_themetag",
@@ -179,13 +195,8 @@ def managed_permission_apps():
     ]
 
 
-def managed_permissions():
-    """Permissions CHORD's models declare, in matrix order.
-
-    Only declared permissions count, so a stale row left in the database
-    (e.g. a permission a model no longer declares) never shows.
-    """
-    wanted = Q(pk__in=[])
+def _declared_permissions():
+    """``(app_label, model_name, codenames)`` for each managed model."""
     for label in managed_permission_apps():
         for model in django_apps.get_app_config(label).get_models():
             opts = model._meta
@@ -193,11 +204,32 @@ def managed_permissions():
                 f"{action}_{opts.model_name}" for action in opts.default_permissions
             ]
             codenames += [codename for codename, _ in opts.permissions]
-            wanted |= Q(
-                content_type__app_label=opts.app_label,
-                content_type__model=opts.model_name,
-                codename__in=codenames,
-            )
+            yield opts.app_label, opts.model_name, codenames
+
+
+def lent_permission_names():
+    """The "app_label.codename" permissions Temporary Admin Access adds: the
+    Administrator's, except those ``NEVER_LENT`` (decision 0020)."""
+    return {
+        f"{app_label}.{codename}"
+        for app_label, _, codenames in _declared_permissions()
+        for codename in codenames
+    } - NEVER_LENT
+
+
+def managed_permissions():
+    """Permissions CHORD's models declare, in matrix order.
+
+    Only declared permissions count, so a stale row left in the database
+    (e.g. a permission a model no longer declares) never shows.
+    """
+    wanted = Q(pk__in=[])
+    for app_label, model_name, codenames in _declared_permissions():
+        wanted |= Q(
+            content_type__app_label=app_label,
+            content_type__model=model_name,
+            codename__in=codenames,
+        )
     return (
         Permission.objects.filter(wanted)
         .select_related("content_type")
@@ -244,7 +276,7 @@ def sync_levels(church=None):
                 role.permissions.set(_permissions_named(level_permission_names(key)))
 
 
-def _holders(church, roles_condition):
+def _holders(church, roles_condition, **membership_fields):
     """A condition on User: an active Membership in ``church`` whose role
     matches ``roles_condition`` (a Q on Role)."""
     from .models import Membership, Role
@@ -254,7 +286,18 @@ def _holders(church, roles_condition):
             church=church,
             is_active=True,
             role__in=Role.objects.filter(roles_condition),
+            **membership_fields,
         )
+    )
+
+
+def _has_permission(perm):
+    """A condition on Role: it holds ``perm``."""
+    app_label, codename = perm.split(".")
+    return Q(
+        pk__in=Permission.objects.filter(
+            content_type__app_label=app_label, codename=codename
+        ).values("group")
     )
 
 
@@ -270,12 +313,13 @@ def users_with_perm(church, perm, *, include_superusers=False):
     if perm in MEMBER_PERMISSIONS:
         condition = _members(church)
     else:
-        app_label, codename = perm.split(".")
-        condition = _holders(
-            church,
-            Q(permissions__content_type__app_label=app_label)
-            & Q(permissions__codename=codename),
-        )
+        condition = _holders(church, _has_permission(perm))
+        if perm in lent_permission_names():
+            condition |= _holders(
+                church,
+                _has_permission(ADMIN_ACCESS),
+                admin_access_since__isnull=False,
+            )
     if include_superusers:
         condition |= Q(is_superuser=True)
     return get_user_model().objects.filter(condition, is_active=True).distinct()

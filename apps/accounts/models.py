@@ -174,14 +174,25 @@ class Membership(models.Model):
     tags = models.ManyToManyField(Tag, blank=True, related_name="memberships")
     is_active = models.BooleanField("Active", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Temporary Admin Access (decision 0020): when an Administrator turned it
+    # on for this person, or empty. Use ``admin_access.lend`` and ``end``.
+    admin_access_since = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["created_at", "pk"]
         default_permissions = ()
+        permissions = [
+            ("hold_admin_access", "Can be given temporary Admin access"),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["user", "church"], name="one_membership_per_church"
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["church"],
+                condition=models.Q(admin_access_since__isnull=False),
+                name="one_admin_access_per_church",
+            ),
         ]
 
     def __str__(self):

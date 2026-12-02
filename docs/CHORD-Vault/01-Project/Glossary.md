@@ -79,6 +79,12 @@ rename or delete them or change their permissions
 in the church is their Tags, not their role.
 _Avoid_: user type, position, custom role
 
+**Temporary Admin Access** ("Admin access" on screen):
+Most of the Administrator's access, lent by an Administrator to one Editor (or
+Scheduler and Editor) until an Administrator turns it off. It isn't a System
+Role: the person keeps their own ([[0020-temporary-admin-access]]).
+_Avoid_: acting admin, stand-in (the test doubles and the keyword engine)
+
 **Ministry** (`Tag` in the code):
 A label a church gives its people, such as Pastor, Worship Leader, Vocals
 or Guitar, from a Church-edited List (Members > Ministries). A person can

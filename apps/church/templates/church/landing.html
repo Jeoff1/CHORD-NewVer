@@ -340,7 +340,7 @@ Was blind, but now I see</pre>
         <ul>
           {% if user.is_authenticated %}
             <li><a href="{% url 'home' %}">Dashboard</a></li>
-            {% if church and church.show_in_directory or church and perms.church.change_churchprofile %}<li><a href="{% url 'churches:home' slug=church.slug %}">My Church</a></li>{% endif %}
+            {% if church and church.show_in_directory or church and perms.church.change_church_page %}<li><a href="{% url 'churches:home' slug=church.slug %}">My Church</a></li>{% endif %}
           {% else %}
             <li><a href="{% url 'accounts:login' %}">Sign in</a></li>
             <li><a href="{% url 'churches:register' %}">Sign up</a></li>

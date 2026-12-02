@@ -53,6 +53,7 @@ OBJECT_URLS = {
     "accounts:user_password": lambda o: {"pk": o["admin"].pk},
     "accounts:user_remove": lambda o: {"pk": o["admin"].pk},
     "accounts:user_welcome": lambda o: {"pk": o["admin"].pk},
+    "accounts:user_admin_access": lambda o: {"pk": o["admin"].pk},
     "church:switch": lambda o: {"slug": o["church"].slug},
     "accounts:tags_update": lambda o: {"pk": o["person_tag"].pk},
     "accounts:tags_switch": lambda o: {"pk": o["person_tag"].pk},

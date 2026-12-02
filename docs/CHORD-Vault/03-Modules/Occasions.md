@@ -197,7 +197,9 @@ still work on their own.
 | `occasions.request_occasion`        | Requesting; My requests                         | Every church member |
 | `occasions.approve_occasion`        | Approving and declining requests                | Administrator |
 
-The Administrator holds every permission. Everyone else sees
+The Administrator holds every permission, and an Editor given Temporary Admin
+Access holds these too while it is on ([[0020-temporary-admin-access]]).
+Everyone else sees
 others' occasions only as "Booked" ([[0019-scheduler-and-editor-jobs]]:
 the owner gave occasions to the Administrator alone).
 

@@ -73,6 +73,14 @@ permissions; code checks permissions, never a level.
   church has no Church Spotify Account). The church may also connect one
   Church Spotify Account in church settings, used only for playlists. The
   app's own Spotify credentials are set in .env when CHORD is installed.
+- Temporary Admin Access ([[0020-temporary-admin-access]], 2026-12-03): when an
+  Admin can't be active, they turn on Admin access for one Editor, or Scheduler
+  and Editor, on that person's page in Users. The person keeps their own role
+  and can also do what the Admin does (bookings, the church page, the
+  Scheduler's job, the Audit Trail), except users and roles, and the church's
+  settings and Modules. It has no end date: an Admin turns it off. One person
+  per church at a time, shown by a banner to them and a label on the Users list,
+  and written to the Audit Trail.
 - Tags: the church's own list (Members > Ministries; Administrators and
   Schedulers), such as Pastor, Worship Leader, Vocals, Guitar. A person can
   have many; they give no access. Praise Team tags are the voices and

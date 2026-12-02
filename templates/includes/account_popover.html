@@ -35,7 +35,7 @@
     <hr>
     {% if variant == "public" %}
       <a role="menuitem" class="acct__item" href="{% url 'home' %}">{% include "includes/icons/home.html" with size=18 %}Dashboard</a>
-      {% if church and church.show_in_directory or church and perms.church.change_churchprofile %}<a role="menuitem" class="acct__item" href="{% url 'churches:home' slug=church.slug %}?from=dashboard">{% include "includes/icons/people.html" with size=18 %}My Church</a>{% endif %}
+      {% if church and church.show_in_directory or church and perms.church.change_church_page %}<a role="menuitem" class="acct__item" href="{% url 'churches:home' slug=church.slug %}?from=dashboard">{% include "includes/icons/people.html" with size=18 %}My Church</a>{% endif %}
     {% else %}
       {% if "teams" in enabled_modules and perms.teams.view_assignment %}<a role="menuitem" class="acct__item" href="{% url 'teams:my_schedule' %}">{% include "includes/icons/calendar.html" with size=18 %}My schedule</a>{% endif %}
       <a role="menuitem" class="acct__item" href="{% url 'public_requests:my_requests' %}">{% include "includes/icons/inbox.html" with size=18 %}My requests at any church</a>

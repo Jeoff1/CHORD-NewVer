@@ -185,7 +185,9 @@ Workflow rules that hold in every phase:
 - The pastor's decision on a lineup is final. Build this as a permission
   (`worship.finalize_lineup`) held by the Scheduler and Editor levels
   (decisions 0008, 0016 and 0019), never as a check on a role name, so it follows the core rule above. Access comes only
-  from the fixed System Roles; Ministries (Pastor, Guitar; `Tag` in the
+  from the fixed System Roles, plus Temporary Admin Access, which an
+  Administrator lends one Editor (decision 0020: never users and roles, or the
+  church's settings and Modules); Ministries (Pastor, Guitar; `Tag` in the
   code) never give access.
 - If a task would break any rule in this file or an agreed decision, stop
   and ask me first. Explain the conflict and suggest an option that keeps

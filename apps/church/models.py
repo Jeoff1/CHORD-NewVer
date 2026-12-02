@@ -180,6 +180,9 @@ class ChurchProfile(TimeStampedModel):
 
     class Meta:
         default_permissions = ("change",)
+        # The church page (the CMS) apart from the church's settings, so that
+        # Temporary Admin Access can include one without the other (0020).
+        permissions = [("change_church_page", "Can edit the church page")]
         ordering = ["pk"]
 
     def __str__(self):

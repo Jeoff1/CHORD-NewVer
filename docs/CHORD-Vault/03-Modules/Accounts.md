@@ -100,6 +100,20 @@ what each level may do. Part of the core; it can't be switched off. App:
   Django's `Group.name` holds a hidden internal name. Nobody adds, edits
   or deletes a role (`Role` declares only the `view` permission; the
   admin site shows them read-only).
+- **Temporary Admin Access** (`admin_access.py`;
+  [[0020-temporary-admin-access]]): `Membership.admin_access_since` is set
+  while it is on, for at most one person per church (a database constraint
+  too). `lend` and `end` turn it on and off, from the person's page in Users
+  (POST `users/<pk>/admin-access/`, needs `accounts.change_user`), each in the
+  Audit Trail as "Temporary Admin access". Who may hold it: an active person
+  whose role has `accounts.hold_admin_access` (Editor, Scheduler and Editor)
+  and who isn't an Administrator or a superuser. While on,
+  `membership_permissions` and `users_with_perm` add
+  `roles.lent_permission_names()`: every managed permission except
+  `roles.NEVER_LENT` (users, roles, `church.change_churchprofile`). Saving a
+  role that can't hold it, or an inactive account, ends it; a role changed
+  another way gives nothing. `has_admin_access` (context processor) shows the
+  banner in `base.html`. Tests: `apps/accounts/tests/test_admin_access.py`.
 - **Church member:** everyone with an active Membership, with or without a
   role (no role row). `roles.MEMBER_PERMISSIONS`:
   `worship.view_worshipservice` (the schedule, the calendar, each
@@ -307,6 +321,7 @@ Form labels have no trailing colon (`StyledBoundField`).
 | `accounts.view_role`                  | Seeing the System Roles and the matrix  |
 | `accounts.view_tag` / `add_tag` / `change_tag` | Seeing and keeping the Tags list |
 | `accounts.set_team_tags`              | Setting someone's Praise Team tags      |
+| `accounts.hold_admin_access`          | May be given Temporary Admin Access     |
 
 Who holds what is fixed in code (`roles.py`); see
 [[0016-system-roles-and-tags]].

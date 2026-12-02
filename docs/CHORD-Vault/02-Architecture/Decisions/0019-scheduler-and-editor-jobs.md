@@ -21,6 +21,10 @@ who holds the final say in [[0008-final-say-permission]].
 | Song settings; song usage report | Yes | No | Yes |
 | Announcements; attendance; the Ministries list | Yes | Yes | No |
 
+> **Added to by [[0020-temporary-admin-access]]** (the owner, 3 Dec 2026): an
+> Administrator can lend one Editor bookings, the church page and more while
+> they can't be active.
+
 - **Scheduler and Editor** is a role of its own that holds both, for one
   person who does both jobs.
 - **Many people** may hold the same role. The Administrator gives it.

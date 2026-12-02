@@ -8,6 +8,12 @@ development task.
 
 ## Current status
 
+**Temporary Admin access (3 Dec 2026), branch `temporary-admin-access`:** when
+an Administrator can't be active, they can turn on Admin access for one Editor
+on that person's page in Users, until they turn it off. It leaves out users and
+roles, and the church's settings and Modules ([[0020-temporary-admin-access]];
+[[Accounts]], [[Design-Decisions]], "Temporary Admin access").
+
 **Scheduler and Editor are separate jobs (2 Dec 2026), branch
 `scheduler-editor-roles`:** the Scheduler creates and edits worship services;
 the Editor keeps the song settings; both build and confirm lineups, assign the

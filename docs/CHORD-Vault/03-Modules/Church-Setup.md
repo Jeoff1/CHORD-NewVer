@@ -90,12 +90,13 @@ of the core and can't be switched off. App: `apps/church`.
   [[Design-Decisions]], "The church menu and Add church"): for a person
   with more than one church (`context_processors.my_churches`: their
   active memberships, every church for a superuser) or who holds
-  `church.change_churchprofile` in the Current Church (only the
-  Administrator role by default). It lists their churches, the current
-  one ticked, each other one a switch; then, with that permission, Edit
-  church page (the church's page, where its managers edit it in place)
-  and Add church, which opens Register your church; without it, View
-  church page when the page is public. The new church is separate: nothing is copied and nobody
+  `church.change_church_page` or `church.change_churchprofile` in the Current
+  Church (only the Administrator role; the first is also lent with Temporary
+  Admin Access, [[0020-temporary-admin-access]]). It lists their churches, the
+  current one ticked, each other one a switch; then, with the first, Edit
+  church page (the church's page, where its managers edit it in place), and
+  with the second Add church, which opens Register your church; without the
+  first, View church page when the page is public. The new church is separate: nothing is copied and nobody
   else is added. Anyone else keeps the plain panel. The account menu no
   longer switches; the plain top bar for people with no church keeps a
   list for superusers.
@@ -266,8 +267,8 @@ of the core and can't be switched off. App: `apps/church`.
 
 Only churches with "Show the church publicly" on have public pages; for
 any other church (and an unknown address) every public page is 404, to
-everyone, its own people too, except that the people who manage a church
-(`church.change_churchprofile`) can open its own Church Homepage to edit
+everyone, its own people too, except that the people who manage the church's
+page (`church.change_church_page`) can open its own Church Homepage to edit
 it, with a notice that it isn't public yet (awaiting the lead developer's approval,
 [[Design-Decisions]], "Signed-in website access and the Church CMS").
 

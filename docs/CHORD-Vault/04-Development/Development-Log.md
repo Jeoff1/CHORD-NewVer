@@ -2,6 +2,22 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: Temporary Admin access (branch `temporary-admin-access`)
+
+- **Why:** the owner: the Administrator should be able to give an Editor Admin
+  permissions for the times they can't be active. Their answers are in
+  [[Design-Decisions]], "Temporary Admin access".
+- **What changed:** `apps/accounts/admin_access.py`; `accounts 0019` adds
+  `Membership.admin_access_since`, one per church; the card on a user's page,
+  the banner, and the labels on Users and System Roles. Editing the church page
+  is its own permission (`church 0007`). [[0020-temporary-admin-access]] added;
+  `AGENTS.md`, [[workflow-spec]], [[Glossary]] and the module notes updated.
+- **Checks:** `test_admin_access.py` (41 tests) and the isolation test. 31
+  checks in headless Edge on a throwaway database (dropped after): turning it on
+  and off from the pop-up, the banner on a computer and a phone, what is refused,
+  and 90 pages opened as the Editor with Admin access. The full
+  `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-03: Everyone sees the calendar (branch `scheduler-editor-roles`)
 
 - **Why:** the owner: Viewers and default members still see the calendar of

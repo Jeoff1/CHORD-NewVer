@@ -45,6 +45,29 @@
       </div>
     </section>
   {% endif %}
+  {% if admin_access %}
+    {# Temporary Admin Access (decision 0020): only for people who may be given it; one at a time. #}
+    <section class="card shadow-sm mt-4" aria-labelledby="admin-access">
+      <div class="card-body p-4">
+        <h2 class="h5" id="admin-access">Temporary Admin access{% if admin_access.since %} <span class="chord-pill chord-pill--accent fw-normal">On</span>{% endif %}</h2>
+        <p class="small text-body-secondary">For when an Administrator can't be active. {{ object|person_name }} keeps their own role and can also do what an Administrator does, such as bookings and the church page, but can't manage users and roles, or change the church's settings and Modules. It stays on until you turn it off.</p>
+        {% if admin_access.since %}
+          <p class="mb-3">On since {{ admin_access.since|date:"M j, Y, g:i A" }}.</p>
+          <form method="post" action="{% url 'accounts:user_admin_access' pk=object.pk %}">
+            {% csrf_token %}
+            <button type="submit" name="turn" value="off" class="btn btn-outline-danger">Turn off Admin access</button>
+          </form>
+        {% elif admin_access.other %}
+          <p class="mb-0">{{ admin_access.other|person_name }} has Admin access now. Only one person can have it: <a href="{% url 'accounts:user_update' pk=admin_access.other.pk %}">turn theirs off first</a>.</p>
+        {% else %}
+          <form method="post" action="{% url 'accounts:user_admin_access' pk=object.pk %}" data-confirm="They can do what an Administrator does, except managing users and roles and changing the church's settings and Modules, until you turn it off." data-confirm-title="Give {{ object|person_name }} Admin access?" data-confirm-action="Turn on">
+            {% csrf_token %}
+            <button type="submit" name="turn" value="on" class="btn btn-outline-primary">Turn on Admin access</button>
+          </form>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
   {% if object.pk != user.pk %}
     <section class="card shadow-sm mt-4" aria-labelledby="leave-church">
       <div class="card-body p-4">

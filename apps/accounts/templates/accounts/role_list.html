@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load people ui %}
 
 {% block title %}System Roles{% endblock %}
 
@@ -31,6 +31,17 @@
         <p class="mb-0 text-body-secondary">Everyone in this church is a church member, with or without a role: they see the calendar of services, announcements and their own account, and can request bookings. They don't see lineups, song pages or chord sheets. Nobody assigns it.</p>
       </div>
       <span class="chord-chip flex-shrink-0">{{ member_count }} without a role</span>
+    </div>
+  </div>
+
+  {# Temporary Admin Access (decision 0020): not a role; turned on and off on the person's page in Users. #}
+  <div class="card shadow-sm mt-3">
+    <div class="card-body d-flex align-items-start gap-3">
+      <div class="flex-grow-1">
+        <h2 class="h5 mb-1">Temporary Admin access</h2>
+        <p class="mb-0 text-body-secondary">When an Administrator can't be active, they can give one Editor, or Scheduler and Editor, Admin access until they turn it off. It leaves out users and roles, and the church's settings and Modules. Turn it on or off on that person's page in Users.</p>
+      </div>
+      <span class="chord-chip flex-shrink-0">{% if admin_access_holder %}On: {{ admin_access_holder|person_name }}{% else %}Off{% endif %}</span>
     </div>
   </div>
 {% endblock %}

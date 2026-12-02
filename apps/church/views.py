@@ -29,6 +29,8 @@ from .modules import MODULES_BY_CODE
 from .registration import mark_set_up, register_church
 
 MANAGE_PERMISSION = "church.change_churchprofile"
+# The church page (the CMS) apart from the settings (decision 0020).
+PAGE_PERMISSION = "church.change_church_page"
 
 
 def profile_audit_fields():
@@ -473,8 +475,8 @@ class ChurchHomepageView(TemplateView):
 
 def manages_page(request, slug):
     """Whether the person edits the church page at ``slug`` (Church CMS, UI/UX
-    owner, 28 Nov 2026): it is their Current Church and they may change its
-    profile. Permissions come only from the Current Church, so nobody edits
+    owner, 28 Nov 2026): it is their Current Church and they may edit its
+    page. Permissions come only from the Current Church, so nobody edits
     another church's page from here."""
     church = getattr(request, "church", None)
     user = request.user
@@ -482,7 +484,7 @@ def manages_page(request, slug):
         user.is_authenticated
         and church is not None
         and church.slug == slug
-        and user.has_perm(MANAGE_PERMISSION)
+        and user.has_perm(PAGE_PERMISSION)
     )
 
 
@@ -553,7 +555,7 @@ class ChurchProfileEditView(LoginRequiredMixin, PermissionRequiredMixin, View):
     contact, logo, banner, visibility), ``logo`` or ``banner`` (a new picture
     from the page's camera buttons), ``logo-remove`` or ``banner-remove``."""
 
-    permission_required = MANAGE_PERMISSION
+    permission_required = PAGE_PERMISSION
     http_method_names = ["post"]
     PICTURES = {"logo": "details", "banner": "homepage"}
 

@@ -30,7 +30,7 @@ from apps.audit.models import AuditEvent, SignInEvent
 from apps.audit.services import diff, record_change, snapshot
 from apps.core.views import FilteredListView, FormPageMixin
 
-from . import batch, role_changes, verification
+from . import admin_access, batch, role_changes, verification
 from .forms import (
     AddExistingAccountForm,
     AppearanceForm,
@@ -67,6 +67,9 @@ def user_audit_fields(church):
         "Active": "is_active",
         "System Role": lambda user: _role_title(user, church),
         "Ministries": lambda user: [tag.name for tag in user.tags_in(church)],
+        admin_access.AUDIT_LABEL: lambda user: (
+            "On" if admin_access.is_on(user, church) else ""
+        ),
     }
 
 
@@ -373,7 +376,14 @@ class UserCreateView(StaffMixin, FormPageMixin, CreateView):
 
 # "Roles" is how entries before System Roles (2 Dec 2026) recorded them, and
 # "Tags" how entries before the word Ministry did.
-HISTORY_FIELDS = ("System Role", "Roles", "Ministries", "Tags", "Active")
+HISTORY_FIELDS = (
+    "System Role",
+    "Roles",
+    "Ministries",
+    "Tags",
+    "Active",
+    admin_access.AUDIT_LABEL,
+)
 HISTORY_LABELS = {"Tags": "Ministries"}
 
 
@@ -443,10 +453,29 @@ class UserUpdateView(StaffMixin, FormPageMixin, UpdateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["role_history"] = role_history(self.object, self.request.church)
+        context["admin_access"] = self.get_admin_access()
         context["can_resend_welcome"] = may_resend_welcome(
             self.object, self.request.church
         )
         return context
+
+    def get_admin_access(self):
+        """The Temporary Admin Access card (decision 0020), or None for
+        someone who can't be given it. ``other`` has it now instead."""
+        church = self.request.church
+        # Read again: a form that didn't validate has changed self.object.
+        membership = (
+            Membership.objects.filter(user=self.object.pk, church=church)
+            .select_related("user", "role")
+            .first()
+        )
+        if membership is None or not admin_access.may_be_lent(membership):
+            return None
+        holder = admin_access.holder(church)
+        return {
+            "since": membership.admin_access_since,
+            "other": holder.user if holder and holder.pk != membership.pk else None,
+        }
 
     def form_valid(self, form):
         found = role_changes.consequences(
@@ -591,6 +620,7 @@ class RoleListView(StaffMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         church = self.request.church
+        holder = admin_access.holder(church)
         levels = (
             Role.objects.filter(church=church, key__in=LEVEL_KEYS)
             .annotate(
@@ -607,6 +637,7 @@ class RoleListView(StaffMixin, TemplateView):
             member_count=Membership.objects.filter(
                 church=church, is_active=True, role=None
             ).count(),
+            admin_access_holder=holder.user if holder else None,
         )
         return context
 
@@ -727,16 +758,43 @@ class RemoveMembershipView(StaffMixin, View):
             )
             return back
         role = _role_title(person, church)
+        changes = {
+            "Membership": ["In this church", "Removed"],
+            "System Role": [role, ""],
+        }
+        if admin_access.is_on(person, church):
+            changes[admin_access.AUDIT_LABEL] = ["On", ""]
         person.memberships.filter(church=church).delete()
         record_change(
-            request.user,
-            person,
-            AuditEvent.Action.CHANGED,
-            {"Membership": ["In this church", "Removed"], "System Role": [role, ""]},
-            church=church,
+            request.user, person, AuditEvent.Action.CHANGED, changes, church=church
         )
         messages.success(request, f"{person.username} was removed from this church.")
         return redirect("accounts:user_list")
+
+
+class AdminAccessView(StaffMixin, View):
+    """Turn Temporary Admin Access on or off for a person (POST ``turn``;
+    decision 0020). Only someone who manages users may, so the person who
+    was lent the access can't."""
+
+    permission_required = "accounts.change_user"
+
+    def post(self, request, pk):
+        person = get_object_or_404(church_users(request), pk=pk)
+        back = redirect("accounts:user_update", pk=person.pk)
+        membership = person.memberships.get(church=request.church)
+        name = person.get_full_name() or person.get_username()
+        if request.POST.get("turn") == "off":
+            admin_access.end(membership, request.user)
+            messages.success(request, f"Admin access is off for {name}.")
+            return back
+        try:
+            admin_access.lend(membership, request.user)
+        except admin_access.AdminAccessRefused as refused:
+            messages.error(request, str(refused))
+            return back
+        messages.success(request, f"{name} has Admin access until you turn it off.")
+        return back
 
 
 # --- First sign-in and accounts in a batch (29 Nov 2026) ----------------------

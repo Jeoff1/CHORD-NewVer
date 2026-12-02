@@ -62,7 +62,21 @@ def church(request):
         "modules_switched_on": bool(entries),
         "enabled_modules": {entry.code for entry in entries},
         "my_churches": my_churches(user),
+        "has_admin_access": has_admin_access(user, profile),
     }
+
+
+def has_admin_access(user, church):
+    """Whether ``user`` works with Temporary Admin Access in ``church`` now
+    (decision 0020), for the banner. Someone who manages users has full
+    access of their own."""
+    from apps.accounts import admin_access, roles
+
+    if user is None or not user.is_authenticated or church is None:
+        return False
+    if user.has_perm("accounts.change_user") or not user.has_perm(roles.ADMIN_ACCESS):
+        return False
+    return admin_access.is_on(user, church)
 
 
 def my_churches(user):

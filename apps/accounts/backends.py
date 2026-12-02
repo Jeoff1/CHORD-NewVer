@@ -3,7 +3,8 @@
 A user's permissions come from their active Membership in the **Current
 Church**, and nothing else: not ``user.groups``, and not permissions given
 straight to a user. Every church member holds ``MEMBER_PERMISSIONS``; their
-System Role, if any, adds its own. Every ``has_perm``,
+System Role, if any, adds its own, and so does Temporary Admin Access while
+an Administrator has it turned on for them (decision 0020). Every ``has_perm``,
 ``PermissionRequiredMixin`` and template ``perms`` check stays Django's
 own, and now answers for the Current Church. Active superusers hold every
 permission (Django checks that before asking any backend).
@@ -64,11 +65,11 @@ def membership_permissions(user, church):
     """The "app_label.codename" permissions ``user`` holds through their
     active Membership in ``church``: none without one."""
     from .models import Membership
-    from .roles import MEMBER_PERMISSIONS
+    from .roles import ADMIN_ACCESS, MEMBER_PERMISSIONS, lent_permission_names
 
     membership = (
         Membership.objects.filter(user=user, church=church, is_active=True)
-        .only("role_id")
+        .only("role_id", "admin_access_since")
         .first()
     )
     if membership is None:
@@ -81,4 +82,6 @@ def membership_permissions(user, church):
                 group=membership.role_id
             ).values_list("content_type__app_label", "codename")
         }
+    if membership.admin_access_since is not None and ADMIN_ACCESS in held:
+        held |= lent_permission_names()
     return held

@@ -114,6 +114,8 @@
 
   <main {% if user.is_authenticated and church %}class="chord-app__main" id="chord-main"{% else %}class="container py-4"{% endif %}>
     {% include "includes/messages.html" %}
+    {# Temporary Admin Access (decision 0020): on until an Administrator turns it off, so no date. #}
+    {% if has_admin_access %}<div class="alert alert-warning chord-admin-access" role="status"><strong>You have Admin access.</strong> You can't manage users and roles, or change the church's settings and Modules.</div>{% endif %}
     {% if settings_menu.current %}
       {% comment %}The Settings hub (Phase 9A A7): every registered settings page, and its add and edit pages, sits beside the side menu.{% endcomment %}
       {# No Dashboard button: the sidebar already has it (UI/UX owner, 29 Nov 2026). #}

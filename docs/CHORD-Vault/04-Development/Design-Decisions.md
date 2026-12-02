@@ -1309,7 +1309,8 @@ by the UI/UX owner; branch `joy-ui-ux-v3`).
   church's page with a small "View page" mark, when that page can be
   opened.
 - **Church CMS:** the people who manage the church
-  (`church.change_churchprofile`, a permission, not a role name) edit its
+  (`church.change_church_page` since [[0020-temporary-admin-access]], a
+  permission, not a role name) edit its
   page from the page itself: hover or focus the cover or logo for a camera
   menu (change or remove; logo 512 × 512 px, cover 1920 × 640 px), and
   **Edit profile** opens a modal with a live preview, Church information
@@ -2067,6 +2068,29 @@ Tests: `test_who_does_what` in `apps/accounts/tests/test_roles.py` checks the
 whole table. Lineups: `test_lineup_rules.py` and `test_lineup_views.py`.
 Bookings: `test_occasions.py`. Services: `test_schedule.py`. What a Viewer
 sees: `apps/worship/tests/test_own_services.py`.
+
+---
+
+## Temporary Admin access (owner, 2026-12-03; [[0020-temporary-admin-access]])
+
+The owner's choices:
+
+- **Who:** an Editor, or someone with Scheduler and Editor.
+- **How it ends:** only when an Administrator turns it off. No date.
+- **What it gives:** everything an Administrator has, except users and roles,
+  and the church's settings (Church details, Modules, Public homepage and
+  Spotify). They may see the Audit Trail.
+- **How many:** one person per church.
+- **Where:** the person's page in Users. It starts at once.
+- **How people know:** a banner for the person ("You have Admin access."), and
+  a label on the Users list. No email.
+- **Booking types** and other lists that belong to a job stay included; only
+  the church's own settings above are left out.
+- **The church page** is included: its own permission,
+  `church.change_church_page`, replaces `church.change_churchprofile` for
+  editing it (28 Nov 2026's Church CMS).
+
+Tests: `apps/accounts/tests/test_admin_access.py`.
 
 ---
 

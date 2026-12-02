@@ -62,7 +62,7 @@
               <td><span class="chord-song-cell"><span class="chord-person chord-person--sm" aria-hidden="true">{{ person.initials }}</span><span class="fw-semibold">{{ person.get_full_name|default:"—" }}</span></span></td>
               <td>{{ person.username }}</td>
               <td>{{ person.email|default:"—" }}</td>
-              <td>{% for membership in person.church_memberships %}{% if membership.role %}<span class="chord-chip">{{ membership.role.title }}</span>{% else %}<span class="text-body-secondary">Church member</span>{% endif %}{% endfor %}</td>
+              <td>{% for membership in person.church_memberships %}{% if membership.role %}<span class="chord-chip">{{ membership.role.title }}</span>{% if membership.admin_access_since %} <span class="chord-pill chord-pill--accent">Admin access</span>{% endif %}{% else %}<span class="text-body-secondary">Church member</span>{% endif %}{% endfor %}</td>
               <td>{% for membership in person.church_memberships %}{% for each in membership.tags.all %}<span class="chord-chip">{{ each.name }}</span> {% empty %}<span class="text-body-secondary">—</span>{% endfor %}{% endfor %}</td>
               <td>{% if person.is_active %}<span class="chord-pill chord-pill--success">Active</span>{% else %}<span class="chord-pill chord-pill--neutral">Inactive</span>{% endif %}</td>
               <td class="text-end text-nowrap">

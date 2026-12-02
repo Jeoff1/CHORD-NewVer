@@ -125,6 +125,11 @@ urlpatterns = [
         name="user_password",
     ),
     path(
+        "users/<int:pk>/admin-access/",
+        views.AdminAccessView.as_view(),
+        name="user_admin_access",
+    ),
+    path(
         "users/<int:pk>/welcome/",
         views.UserResendWelcomeView.as_view(),
         name="user_welcome",

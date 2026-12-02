@@ -6,6 +6,7 @@ from django.db import models
 
 from apps.core.widgets import NotedSelect, PickMany
 
+from . import admin_access
 from .memberships import (
     AccountNotFound,
     find_account,
@@ -95,7 +96,12 @@ class RolesMixin:
     def save_roles(self, user):
         membership, _ = Membership.objects.get_or_create(user=user, church=self.church)
         membership.role = self.cleaned_data["role"]
-        membership.save(update_fields=["role"])
+        # Someone who can't be lent Admin access any more loses it for good,
+        # so going back to their old role doesn't bring it back (0020). The
+        # view records it with the rest of the change.
+        if not admin_access.may_be_lent(membership):
+            membership.admin_access_since = None
+        membership.save(update_fields=["role", "admin_access_since"])
         membership.tags.set(self.cleaned_data["tags"])
 
 
