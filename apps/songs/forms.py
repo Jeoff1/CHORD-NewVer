@@ -6,6 +6,7 @@ from django.db.models import Q
 from apps.church.scoping import ChurchFormMixin
 from apps.core.music import KEY_CHOICES
 
+from . import pool, youtube
 from .chords import MAX_LENGTH
 from .models import Song, ThemeTag, WorshipCheckSettings
 
@@ -27,9 +28,9 @@ class SongForm(ChurchFormMixin, forms.ModelForm):
             "worship_check": "Only worship songs are suggested for services.",
             "feel": "Song slots ask for a feel, so set the one the team plays.",
             "team_knows": "Songs the team knows rank higher in suggestions.",
-            "recording_key": "The key the Spotify recording is in, so musicians "
-            "can practise along with it. Spotify doesn't say; leave blank when "
-            "you don't know it.",
+            "recording_key": "The key the recording is in, so musicians can "
+            "practise along with it. Spotify doesn't say; leave blank when you "
+            "don't know it.",
         }
 
     def __init__(self, *args, **kwargs):
@@ -42,6 +43,59 @@ class SongForm(ChurchFormMixin, forms.ModelForm):
             ("", "Not set"),
             *self.fields["feel"].choices[1:],
         ]
+
+
+class OwnSongForm(ChurchFormMixin, forms.ModelForm):
+    """A song that isn't on Spotify, typed by hand (decision 0017): what it
+    is and, if it has one, its YouTube video."""
+
+    youtube_link = forms.CharField(
+        label="YouTube link",
+        required=False,
+        max_length=300,
+        widget=forms.URLInput(attrs={"placeholder": "https://youtu.be/…"}),
+        help_text="Optional. The team can then play the video on the song's page.",
+    )
+
+    class Meta:
+        model = Song
+        fields = ["title", "artist"]
+        labels = {"artist": "Artist or writer"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["youtube_link"].initial = self.instance.youtube_url
+
+    def clean_title(self):
+        return " ".join(self.cleaned_data["title"].split())
+
+    def clean_artist(self):
+        return " ".join(self.cleaned_data["artist"].split())
+
+    def clean_youtube_link(self):
+        link = self.cleaned_data["youtube_link"].strip()
+        if not link:
+            return ""
+        video = youtube.video_id(link)
+        if not video:
+            raise forms.ValidationError(
+                "That isn't a link to a YouTube video. Copy the link from the "
+                "video's Share button."
+            )
+        return video
+
+    def clean(self):
+        cleaned = super().clean()
+        title, artist = cleaned.get("title"), cleaned.get("artist")
+        if title and artist:
+            known = pool.same_song(self.church, title, artist, besides=self.instance)
+            if known is not None:
+                self.add_error("title", f"{known} is already in the song pool.")
+        return cleaned
+
+    def save(self, commit=True):
+        self.instance.youtube_id = self.cleaned_data["youtube_link"]
+        return super().save(commit)
 
 
 class SpotifyTrackForm(forms.Form):

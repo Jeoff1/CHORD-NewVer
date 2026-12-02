@@ -133,6 +133,11 @@ urlpatterns = [
         name="lineup_add",
     ),
     path(
+        "services/<uuid:public_id>/lineup/add/own/",
+        lineups.AddOwnSongView.as_view(),
+        name="lineup_add_own",
+    ),
+    path(
         "services/<uuid:public_id>/lineup/regenerate/",
         lineups.RegenerateView.as_view(),
         name="lineup_regenerate",

@@ -2,6 +2,23 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Songs not on Spotify (branch `songs-not-on-spotify`)
+
+- **Why:** the owner: an admin or editor may want a song Spotify doesn't
+  have. They chose adding it by hand and a YouTube link.
+- **What changed:** Add by hand on the Song Pool; Add it by hand in a
+  lineup's Add a song; Title and video on the song's page; the "Listen" card
+  plays the YouTube video. New: `songs/youtube.py`, `Song.youtube_id`
+  (migration `songs 0010`, one empty column; applied to the development
+  database), `OwnSongForm`, three pages. The player's frame sends the site
+  as its referrer, without which YouTube answers "Error 153".
+  [[0017-songs-not-on-spotify]] added; `AGENTS.md`, [[Concept-Brief]],
+  [[Glossary]], [[workflow-spec]] and [[Design-Decisions]] updated.
+- **Checks:** `test_own_songs.py` and `test_lineup_own_song.py`. 22 checks in
+  headless Edge on a throwaway database (dropped after): adding, errors, the
+  lineup, confirming, the team's player, a real YouTube video playing, a
+  phone width. The full `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-02: Role notes say bookings (branch `merge-roles-and-ui-v5`)
 
 - **Why:** the owner asked to change occasions to bookings: three notes

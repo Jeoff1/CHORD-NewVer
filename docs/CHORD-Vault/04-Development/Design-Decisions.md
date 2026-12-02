@@ -1871,6 +1871,8 @@ one's own may come later).
   (`lineups.start`; needs `worship.add_lineup` and `change_lineup`; not
   for a cancelled or past service). If that first song is refused, no
   empty lineup is left behind.
+- **A song that isn't on Spotify** may be typed in since 2026-12-02 ("Songs
+  not on Spotify" below; [[0017-songs-not-on-spotify]]).
 - **Add a song:** search the pool by title or artist, choose the slot (the
   one clicked is chosen), or "Find it on Spotify", which adds the track to
   the pool and comes back to the same page looking for it.
@@ -2030,6 +2032,33 @@ label stays a label.
   Viewer with a "Check" entry, and a Team Profile part becomes a Praise
   Team tag kept by its assignment; a part named like a label is kept apart
   from it.
+
+---
+
+## Songs not on Spotify (owner, 2026-12-02; [[0017-songs-not-on-spotify]])
+
+- **Add by hand** on the Song Pool, or **Add it by hand** in a lineup's Add
+  a song, for people with `songs.add_song` (and `worship.change_lineup` in a
+  lineup): title, artist or writer, and an optional YouTube link. Both are
+  Form Pop-ups.
+- **From a lineup** the song goes into the pool and the chosen slot at once.
+  When the lineup refuses it (the same title is there), nothing is added.
+- **A double** (the same title and artist in the church's pool) is refused.
+- **YouTube:** only a link to one video is accepted, and only its ID is
+  kept. The "Listen" card shows YouTube's own player and "Open on YouTube".
+  A song with a Spotify track always plays from Spotify.
+- **Title and video** on the song's page corrects them
+  (`songs.change_song`). It is no review of the Worship Check. A corrected
+  title or artist looks the lyrics up again when they were missing or the
+  lookup failed. A Spotify song keeps what Spotify says (404).
+- **Like any new song:** not checked yet, lyrics looked up at LRCLIB, left
+  out of the Spotify playlist, never model input beyond its lyrics.
+- **Not built:** audio upload, typed lyrics, links to other sites, and
+  linking a song added by hand to a Spotify track later.
+
+Tests: `apps/songs/tests/test_own_songs.py` (links, adding, correcting,
+playing) and `apps/worship/tests/test_lineup_own_song.py` (into a lineup, or
+not at all; slots; permissions). `test_isolation.py` covers both pages.
 
 ---
 

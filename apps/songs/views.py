@@ -11,7 +11,7 @@ from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views import View
 from django.views.decorators.cache import never_cache
-from django.views.generic import DetailView, TemplateView, UpdateView
+from django.views.generic import CreateView, DetailView, TemplateView, UpdateView
 
 from apps.audit.models import AuditEvent
 from apps.audit.services import diff, record_change, snapshot
@@ -24,10 +24,11 @@ from apps.church.scoping import (
 from apps.core.music import Feel
 from apps.core.views import FilteredListView, FormPageMixin
 
-from . import connections, pool, sheets
+from . import connections, pool, sheets, youtube
 from .analysis import apply_check_rules
 from .forms import (
     ChordSheetForm,
+    OwnSongForm,
     SongForm,
     SpotifyTrackForm,
     WorshipCheckSettingsForm,
@@ -227,6 +228,89 @@ class SongUpdateView(
         return response
 
 
+OWN_SONG_INTRO = (
+    "For a song that isn't on Spotify, such as one your church wrote. It can go "
+    "in a lineup like any other song, but not in the Spotify playlist."
+)
+
+
+def record_new_song(user, song):
+    """The audit trail of a song just added to the pool."""
+    record_change(
+        user,
+        song,
+        AuditEvent.Action.CREATED,
+        diff({}, snapshot(song, pool.SONG_AUDIT_FIELDS)),
+    )
+
+
+class OwnSongCreateView(ChurchFormKwargsMixin, SongsMixin, FormPageMixin, CreateView):
+    """Add a song that isn't on Spotify to the pool (decision 0017)."""
+
+    permission_required = "songs.add_song"
+    model = Song
+    form_class = OwnSongForm
+    page_title = "Add a song by hand"
+    intro = OWN_SONG_INTRO
+    submit_label = "Add song"
+
+    def get_success_url(self):
+        return song_url(self.object)
+
+    def get_cancel_url(self):
+        return reverse("songs:list")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        record_new_song(self.request.user, self.object)
+        messages.success(self.request, f"{self.object} was added to the song pool.")
+        return response
+
+
+class OwnSongUpdateView(
+    ChurchScopedMixin, ChurchFormKwargsMixin, SongsMixin, FormPageMixin, UpdateView
+):
+    """The title, artist and YouTube video of a song that isn't on Spotify.
+    What Spotify says about its own tracks isn't edited, so those are 404."""
+
+    permission_required = "songs.change_song"
+    model = Song
+    form_class = OwnSongForm
+    slug_field = "public_id"
+    slug_url_kwarg = "public_id"
+    intro = "This song isn't on Spotify, so you can change what it's called here."
+
+    def get_queryset(self):
+        return super().get_queryset().filter(spotify_id="")
+
+    def get_page_title(self):
+        return f"Title and video: {self.object}"
+
+    def get_success_url(self):
+        return song_url(self.object)
+
+    def get_cancel_url(self):
+        return song_url(self.object)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        self.before = snapshot(self.object, pool.SONG_AUDIT_FIELDS)
+        return kwargs
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        if {"title", "artist"} & set(form.changed_data):
+            pool.corrected(self.object)
+        record_change(
+            self.request.user,
+            self.object,
+            AuditEvent.Action.CHANGED,
+            diff(self.before, snapshot(self.object, pool.SONG_AUDIT_FIELDS)),
+        )
+        messages.success(self.request, f"{self.object} was saved.")
+        return response
+
+
 class SongCheckAgainView(SongsMixin, View):
     """Queue a song for a fresh lyrics lookup and analysis."""
 
@@ -309,12 +393,7 @@ class SpotifyAddView(SongsMixin, View):
             return redirect("songs:spotify_search")
         song, created = pool.add_from_spotify(track, request.church)
         if created:
-            record_change(
-                request.user,
-                song,
-                AuditEvent.Action.CREATED,
-                diff({}, snapshot(song, pool.SONG_AUDIT_FIELDS)),
-            )
+            record_new_song(request.user, song)
             messages.success(
                 request,
                 f"{song} was added. Its lyrics are fetched and analysed the "
@@ -565,10 +644,21 @@ def playback_context(song, user):
     the Web Playback SDK, which needs Premium; the page's script falls back
     to Spotify's embedded player whenever the SDK can't be used. Without a
     connection the embedded player shows at once. "Open in Spotify" always
-    shows. A song without a Spotify track gets ``None``, and the card says
-    so. The title, artist and length are CHORD's own, from the Song."""
+    shows. A song that isn't on Spotify plays its YouTube video in YouTube's
+    own player (decision 0017); without a video it gets ``None``, and the
+    card says so. The title, artist and length are CHORD's own, from the
+    Song."""
     if not song.spotify_id:
-        return {"playback": None}
+        if not song.youtube_id:
+            return {"playback": None}
+        return {
+            "playback": {
+                "youtube": True,
+                "embed_url": youtube.embed_url(song.youtube_id),
+                "open_url": song.youtube_url,
+                "title": song.title,
+            }
+        }
     length = song.length_seconds
     return {
         "playback": {

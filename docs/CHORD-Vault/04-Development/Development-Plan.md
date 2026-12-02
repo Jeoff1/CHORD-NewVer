@@ -662,6 +662,15 @@ default ([[0016-system-roles-and-tags]]; rules in [[Design-Decisions]],
   copy of the development database.
 - [ ] The owner's click-through, then merging into `master`.
 
+## Owner's change: songs not on Spotify (2026-12-02)
+
+**Status: built (2026-12-02) on branch `songs-not-on-spotify`.** Rules in
+[[Design-Decisions]], "Songs not on Spotify"; [[0017-songs-not-on-spotify]].
+
+- [x] Add a song by hand, from the Song Pool or straight into a lineup.
+- [x] An optional YouTube video, played on the lineup song page.
+- [ ] The owner's click-through.
+
 ## Phase 9: Learning to rank
 
 **Built only if time remains after Phase 9A** (owner's choice, 2026-11-24).

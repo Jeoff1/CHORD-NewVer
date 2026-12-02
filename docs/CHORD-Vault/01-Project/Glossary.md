@@ -249,11 +249,13 @@ _Avoid_: campaign, season (a season is a time of year)
 
 **Song Pool**:
 Every song the system has checked, with its lyrics and analysis. It grows
-from Spotify with each Theme; there is no typing songs in by hand.
+from Spotify with each Theme, and people may add a song that isn't on
+Spotify by hand (decision 0017).
 _Avoid_: song database, catalogue
 
 **Song**:
-One track in the Song Pool: what Spotify says it is, its lyrics from
+One track in the Song Pool: what Spotify says it is (or what a person typed,
+when it isn't on Spotify), its lyrics from
 LRCLIB, its Worship Check, Theme Tags, Feel, and whether the team knows
 it.
 _Avoid_: track (Spotify's word for the recording)

@@ -21,7 +21,8 @@ keeps the one-click path.
 - **Keep the suggestions as the starting point**, with a separate "Start
   empty" button. Smaller change, but suggestions stay the main thing,
   which is what the owner asked to change.
-- **Let people type a song that isn't on Spotify.** Left for later (owner):
+- **Let people type a song that isn't on Spotify.** Left for later (owner;
+  built since 2026-12-02, [[0017-songs-not-on-spotify]]):
   songs come from the church's song pool or from Spotify, so every song
   has playback and a playlist track. The owner may later want people to
   upload their own songs.

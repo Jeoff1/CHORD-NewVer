@@ -231,7 +231,11 @@ CHORDS AND PLAYBACK
 - Full lyrics on the song page are shown only to people who plan (Worship
   Leader and Pastoral Staff by default), through a permission. Team members
   see the words through the chord sheet.
-- Playback is Spotify only, on the lineup song page: Web Playback SDK for
+- A song that isn't on Spotify is added by hand (songs.add_song): its title,
+  artist and, optionally, a YouTube link. From a lineup's "Add a song" it goes
+  into the pool and the lineup at once, or not at all. Its video plays in
+  YouTube's own player on the lineup song page (decision 0017).
+- Every other song plays from Spotify, on the lineup song page: Web Playback SDK for
   connected Premium users (max 5 users in Development Mode), embed player
   otherwise. No audio is stored. Whenever the SDK can't be used, including a
   429, the player shows a short message and falls back to the embed player or

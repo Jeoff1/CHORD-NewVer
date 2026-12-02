@@ -8,6 +8,12 @@ development task.
 
 ## Current status
 
+**Songs not on Spotify (2 Dec 2026), branch `songs-not-on-spotify`:** people
+who add songs may type one in, from the Song Pool or straight into a lineup,
+with a YouTube link the team can play on the song's page. Such a song isn't
+in the Spotify playlist ([[0017-songs-not-on-spotify]]; [[Worship]],
+[[Design-Decisions]], "Songs not on Spotify").
+
 **System Roles and Tags (2 Dec 2026), branch `system-roles-tags-update`,
 merged with UI/UX v5:** how much a person can do is one of five fixed System Roles
 (Administrator, Editor, Scheduler, Schedule Viewer, Viewer) or none, and

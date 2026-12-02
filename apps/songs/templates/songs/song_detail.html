@@ -13,7 +13,8 @@
       <div class="text-body-secondary">
         {{ song.artist }}{% if song.album %} · {{ song.album }}{% endif %}{% if song.length_display %} · {{ song.length_display }}{% endif %}
       </div>
-      {% if song.spotify_url %}<a href="{{ song.spotify_url }}" class="small" target="_blank" rel="noopener">Open in Spotify</a>{% endif %}
+      {% if song.spotify_url %}<a href="{{ song.spotify_url }}" class="small" target="_blank" rel="noopener">Open in Spotify</a>
+      {% else %}<span class="chord-pill chord-pill--neutral">Not on Spotify</span>{% if song.youtube_url %} <a href="{{ song.youtube_url }}" class="small ms-1" target="_blank" rel="noopener">Open on YouTube</a>{% endif %}{% endif %}
     </div>
     {% if perms.songs.change_song %}
       <div class="chord-song-head__actions">
@@ -21,6 +22,7 @@
           {% csrf_token %}
           <button type="submit" class="btn btn-outline-secondary">Check again</button>
         </form>
+        {% if not song.spotify_id %}<a href="{% url 'songs:own_update' public_id=song.public_id %}" data-form-modal data-modal-size="sm" class="btn btn-outline-secondary">Title and video</a>{% endif %}
         <a href="{% url 'songs:update' public_id=song.public_id %}" data-form-modal class="btn btn-outline-primary">Edit</a>
       </div>
     {% endif %}

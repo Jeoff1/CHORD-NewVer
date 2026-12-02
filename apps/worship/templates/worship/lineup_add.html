@@ -39,6 +39,10 @@
     </div>
   {% endif %}
 
+  {% if own_song_url %}
+    {# A song that isn't on Spotify (decision 0017): its form opens in this same pop-up. #}
+    <p class="{% if spotify_url %}mb-2{% else %}mb-0{% endif %}">Not on Spotify? <a href="{{ own_song_url }}" class="fw-semibold">Add it by hand</a>, with a YouTube link if it has one.</p>
+  {% endif %}
   {% if spotify_url %}
     <p class="mb-0">Not in the pool? <a href="{{ spotify_url }}" class="fw-semibold">Find it on Spotify</a>, add it to the pool, then add it here.</p>
   {% endif %}

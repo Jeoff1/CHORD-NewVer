@@ -8,6 +8,7 @@ draft again, they see only a note that it is being revised.
 """
 
 from django.contrib import messages
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,19 +16,24 @@ from django.utils import formats
 from django.utils.functional import cached_property
 from django.utils.http import urlencode
 from django.views import View
-from django.views.generic import TemplateView, UpdateView
+from django.views.generic import FormView, TemplateView, UpdateView
 
 from apps.audit.models import AuditEvent
 from apps.audit.services import diff, record_change, snapshot
-from apps.church.scoping import get_in_church
+from apps.church.scoping import ChurchFormKwargsMixin, get_in_church
 from apps.core.views import FormPageMixin
 from apps.songs import connections
 from apps.songs.models import ChordSheet, Song
-from apps.songs.views import playback_context, song_sheet_context
+from apps.songs.views import (
+    OWN_SONG_INTRO,
+    playback_context,
+    record_new_song,
+    song_sheet_context,
+)
 from apps.teams.views import service_team_context
 
 from .. import lineups, playlists, suggesting
-from ..forms import LineupItemForm
+from ..forms import LineupItemForm, LineupOwnSongForm
 from ..models import Lineup, LineupItem, SearchRun, Suggestion
 from ..planning import CONFIRM, SONGS, planning_context, plans, songs_step_label
 from .base import ServiceMixin
@@ -446,13 +452,11 @@ class SwapView(ItemMixin, TemplateView):
         return redirect(self.lineup_url())
 
 
-class AddSongView(ServiceMixin, TemplateView):
-    """Add a song of the person's own choosing (decision 0015): from the
-    song pool, searching by title or artist, or from Spotify into the pool
-    first. Adding the first song starts the lineup."""
+class AddingMixin(ServiceMixin):
+    """A page that adds a song to the service's lineup, refused (with the
+    reason) when the lineup can't be changed or started."""
 
     permission_required = CHANGE
-    template_name = "worship/lineup_add.html"
 
     @cached_property
     def lineup(self):
@@ -470,6 +474,14 @@ class AddSongView(ServiceMixin, TemplateView):
             messages.error(request, str(refusal))
             return redirect(lineup_url(self.service))
         return super().get(request, *args, **kwargs)
+
+
+class AddSongView(AddingMixin, TemplateView):
+    """Add a song of the person's own choosing (decision 0015): from the
+    song pool, searching by title or artist, or from Spotify into the pool
+    first. Adding the first song starts the lineup."""
+
+    template_name = "worship/lineup_add.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -498,8 +510,22 @@ class AddSongView(ServiceMixin, TemplateView):
             )
             if user.has_perm("songs.add_song") and spotify_configured()
             else None,
+            own_song_url=self._own_song_url(query, slot)
+            if user.has_perm("songs.add_song")
+            else None,
         )
         return context
+
+    def _own_song_url(self, query, slot):
+        """Add a song that isn't on Spotify, with what was searched for as
+        its title and the same slot chosen."""
+        url = reverse(
+            "worship:lineup_add_own", kwargs={"public_id": self.service.public_id}
+        )
+        chosen = {"title": query} if query else {}
+        if slot.isdigit():
+            chosen["slot"] = slot
+        return f"{url}?{urlencode(chosen)}" if chosen else url
 
     def post(self, request, public_id):
         song = get_in_church(
@@ -512,6 +538,46 @@ class AddSongView(ServiceMixin, TemplateView):
             )
         if _start_and(request, self.service, lineups.add_from_pool, song, slot):
             messages.success(request, f"{song.title} was added.")
+        return redirect(lineup_url(self.service))
+
+
+class AddOwnSongView(AddingMixin, ChurchFormKwargsMixin, FormPageMixin, FormView):
+    """Add a song that isn't on Spotify (decision 0017): into the pool and
+    this lineup at once. When the lineup refuses it, nothing is added."""
+
+    permission_required = (CHANGE, "songs.add_song")
+    form_class = LineupOwnSongForm
+    page_title = "Add a song that isn't on Spotify"
+    intro = OWN_SONG_INTRO
+    submit_label = "Add song"
+
+    def get_initial(self):
+        return {
+            "title": self.request.GET.get("title", "").strip()[:100],
+            "slot": self.request.GET.get("slot", ""),
+        }
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["slots"] = lineups.open_slots(self.lineup, self.service)
+        return kwargs
+
+    def get_cancel_url(self):
+        return lineup_url(self.service)
+
+    def form_valid(self, form):
+        user = self.request.user
+        with transaction.atomic():
+            song = form.save()
+            record_new_song(user, song)
+            slot = form.cleaned_data["slot"]
+            added = _start_and(
+                self.request, self.service, lineups.add_from_pool, song, slot
+            )
+            if not added:
+                transaction.set_rollback(True)
+        if added:
+            messages.success(self.request, f"{song.title} was added.")
         return redirect(lineup_url(self.service))
 
 

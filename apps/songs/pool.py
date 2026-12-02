@@ -1,5 +1,6 @@
-"""Rules for the song pool: adding songs found on Spotify, fetching their
-lyrics, and working through the songs that still need lyrics or analysis.
+"""Rules for the song pool: adding songs found on Spotify or typed by hand,
+fetching their lyrics, and working through the songs that still need lyrics
+or analysis.
 
 Fetching and analysing run outside web requests (``manage.py
 process_songs`` now, the search worker from Phase 5), because LRCLIB wants
@@ -19,6 +20,7 @@ SONG_AUDIT_FIELDS = {
     "Artist": "artist",
     "Album": "album",
     "Spotify track ID": "spotify_id",
+    "YouTube video": "youtube_url",
     "Lyrics": lambda song: song.get_lyrics_status_display(),
     "Worship check": lambda song: song.get_worship_check_display(),
     "Feel": lambda song: song.get_feel_display(),
@@ -40,6 +42,24 @@ def add_from_spotify(track, church):
             "length_seconds": track.length_seconds,
         },
     )
+
+
+def same_song(church, title, artist, *, besides=None):
+    """A song already in the church's pool with this title and artist, or
+    None. ``besides``: the song being edited, which isn't its own double."""
+    songs = Song.objects.for_church(church).filter(
+        title__iexact=title, artist__iexact=artist
+    )
+    if besides is not None and besides.pk:
+        songs = songs.exclude(pk=besides.pk)
+    return songs.first()
+
+
+def corrected(song):
+    """Look the lyrics up again after a song typed by hand had its title or
+    artist corrected, unless they were found before (decision 0017)."""
+    if song.lyrics_status in (Song.LyricsStatus.MISSING, Song.LyricsStatus.FAILED):
+        check_again(song)
 
 
 def primary_artist(artist):

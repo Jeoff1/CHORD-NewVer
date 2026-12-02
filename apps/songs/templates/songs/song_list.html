@@ -8,7 +8,8 @@
     {% more_menu %}
       {% if settings_menu.category_urls.worship %}<li><a class="dropdown-item" href="{{ settings_menu.category_urls.worship }}">Worship settings</a></li>{% endif %}
     {% endmore_menu %}
-    {% if perms.songs.add_song %}<a href="{% url 'songs:spotify_search' %}" class="btn btn-primary">{% include "includes/icons/search.html" with size=18 %}Find on Spotify</a>{% endif %}
+    {# Add by hand: a song that isn't on Spotify (decision 0017). #}
+    {% if perms.songs.add_song %}<a href="{% url 'songs:create' %}" data-form-modal data-modal-size="sm" class="btn btn-outline-secondary">{% include "includes/icons/plus.html" with size=18 %}Add by hand</a> <a href="{% url 'songs:spotify_search' %}" class="btn btn-primary">{% include "includes/icons/search.html" with size=18 %}Find on Spotify</a>{% endif %}
   {% endpage_header %}
   {# UI/UX v5: filters, search and pages change only this part (static/js/soft_nav.js); the address follows. #}
   <div data-soft-region="list">

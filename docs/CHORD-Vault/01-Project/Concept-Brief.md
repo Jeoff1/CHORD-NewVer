@@ -64,8 +64,9 @@ edits the lineup directly or sends it back with notes.
 
 The people who plan choose the lineup's songs; the suggestion pipeline
 below helps them (decision 0015). A song is added from the church's song
-pool, or found on Spotify and added to the pool first. There is no manual
-song upload (a church may later want to upload its own songs). Every song
+pool, or found on Spotify and added to the pool first. A song that isn't on
+Spotify is typed in by hand, with a YouTube link if it has one (decision
+0017); there is no audio upload. Every song
 the system checks is saved, so the song pool grows from Spotify with each
 theme. Spotify supplies the candidates and the playback; the model reads
 only LRCLIB lyrics, the church's theme text (with the passage's Bible

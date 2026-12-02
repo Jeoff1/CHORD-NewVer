@@ -7,6 +7,7 @@ from django.forms import inlineformset_factory
 from apps.church.scoping import ChurchFormMixin
 from apps.core.storage import PrivateFileInput
 from apps.core.widgets import MomentField
+from apps.songs.forms import OwnSongForm
 from apps.songs.models import ThemeTag
 
 from . import sermons
@@ -369,6 +370,20 @@ class SeasonForm(ChurchFormMixin, forms.ModelForm):
                 "run over the new year.",
             )
         return cleaned
+
+
+class LineupOwnSongForm(OwnSongForm):
+    """A song that isn't on Spotify, and the empty slot it goes in."""
+
+    slot = forms.ModelChoiceField(
+        queryset=None, required=False, empty_label="At the end, without a slot"
+    )
+
+    def __init__(self, *args, slots, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["slot"].queryset = TemplateSlot.objects.filter(
+            pk__in=[slot.pk for slot in slots]
+        )
 
 
 class LineupItemForm(forms.ModelForm):

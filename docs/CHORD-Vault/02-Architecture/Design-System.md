@@ -791,9 +791,11 @@ The chord sheet's chords stay monospace, so they line up over the lyrics.
 2. **Embedded player** (not connected): Spotify's iframe inside the card,
    "Open in Spotify" and, when connections are set up, "Connect your
    Spotify account".
-3. **No playback** (the song has no Spotify track): a muted play icon, "No
-   playback for this song" and why. No link to fix it: CHORD has no page
-   that links an existing song to a track.
+3. **YouTube** (the song isn't on Spotify and has a video): YouTube's own
+   player at 16:9 inside the card, and "Open on YouTube".
+4. **No playback** (no Spotify track and no video): a muted play icon, "No
+   playback for this song" and why, with "Add a YouTube video" for people
+   who edit songs.
 
 Touch targets are at least 44px; with `prefers-reduced-motion` the
 progress bar doesn't animate.

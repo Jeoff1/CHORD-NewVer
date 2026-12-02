@@ -67,7 +67,13 @@ urlpatterns = [
         views.SpotifyPlayerTokenView.as_view(),
         name="spotify_player_token",
     ),
+    path("new/", views.OwnSongCreateView.as_view(), name="create"),
     path("<uuid:public_id>/", views.SongDetailView.as_view(), name="detail"),
+    path(
+        "<uuid:public_id>/title-and-video/",
+        views.OwnSongUpdateView.as_view(),
+        name="own_update",
+    ),
     path("<uuid:public_id>/edit/", views.SongUpdateView.as_view(), name="update"),
     path(
         "<uuid:public_id>/check-again/",

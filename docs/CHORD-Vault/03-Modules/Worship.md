@@ -72,7 +72,8 @@ Built in Phase 3 (`apps/worship`):
 
 Built in Phase 4 (`apps/songs`), the **Song Pool**:
 
-- **Song** (`models.py`): Spotify track ID (unique when given), title,
+- **Song** (`models.py`): Spotify track ID (unique when given), YouTube video
+  ID (for a song that isn't on Spotify), title,
   artist, album and length; lyrics with their status (not looked up yet,
   found, not found, instrumental, lookup failed); the Worship Check with
   its score; Feel; Theme Tags with each tag's score; the lyrics embedding
@@ -482,8 +483,9 @@ playback and the Lineup Playlist** ([[Design-Decisions]], Phase 7):
 - **Playback** on the lineup song page (`songs/includes/player.html`,
   `playback_context`):
   - it is a green **"Listen" card** in both colour modes since Phase 9A,
-    A7 part 2 ([[Design-System]]): full playback, the embedded player, or
-    "No playback for this song" when the song has no Spotify track;
+    A7 part 2 ([[Design-System]]): full playback, the embedded player, the
+    YouTube video of a song that isn't on Spotify, or "No playback for this
+    song" when it has neither;
   - a connected account gets the **Web Playback SDK** (`static/songs/player.js`):
     the song's title and artist (CHORD's own), a cover from the SDK (shown
     in the browser only, never stored), a progress bar with the time, back
@@ -498,8 +500,13 @@ playback and the Lineup Playlist** ([[Design-Decisions]], Phase 7):
     retry;
   - without a connection the embedded player shows at once, with a link to
     connect. **Open in Spotify** always shows. A song without a Spotify
-    track ID gets the card with "No playback for this song" and no link to
-    fix it (no page links an existing song to a track yet).
+    track ID plays its YouTube video; without one the card says "No playback
+    for this song", with "Add a YouTube video" for people who edit songs.
+- **Songs not on Spotify** (2 Dec 2026; [[0017-songs-not-on-spotify]]):
+  `OwnSongForm` (title, artist, YouTube link; `songs/youtube.py` reads the
+  link) at `songs:create`, `songs:own_update` ("Title and video") and, with a
+  slot, `worship:lineup_add_own`. Rules in [[Design-Decisions]], "Songs not on
+  Spotify".
 - **Church Spotify Account** (`ChurchSpotifyAccount`, at most one per church;
   [[0011-church-spotify-account]]): an optional church setting on the
   **Spotify** tab of church settings (`/worship/songs/spotify/church/`),
@@ -797,8 +804,8 @@ in pop-ups. Saving the theme or confirming stays on the step.
 | `worship.record_attendance`                  | Recording a headcount                    |
 | `worship.*_servicetemplate`, `*_sermonseries` | The settings lists                      |
 | `songs.view_song`                            | The song list and song pages             |
-| `songs.change_song`                          | Correcting a song; Check again           |
-| `songs.add_song`                             | Find on Spotify                          |
+| `songs.change_song`                          | Correcting a song; Check again; Title and video |
+| `songs.add_song`                             | Find on Spotify; Add by hand             |
 | `songs.*_themetag`, `*_trustedartist`        | The song settings lists                  |
 | `worship.suggest_songs`                      | The suggestions panel; asking for suggestions |
 | `worship.view_searchrun`                     | "About this search" in the panel         |

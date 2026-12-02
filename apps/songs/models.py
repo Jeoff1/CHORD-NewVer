@@ -14,6 +14,8 @@ from apps.core.models import PublicIdModel, TimeStampedModel
 from apps.core.music import KEY_CHOICES, Feel
 from apps.core.setting_lists import ChurchChoiceItem
 
+from . import youtube
+
 
 def word_set(text):
     """Lower-case words of a comma- or space-separated text."""
@@ -59,8 +61,9 @@ class SongQuerySet(models.QuerySet):
 
 
 class Song(PublicIdModel, TimeStampedModel):
-    """A song in the pool. Spotify supplies what it is and how to play it;
-    the lyrics come from LRCLIB, and only the lyrics are analysed."""
+    """A song in the pool. Spotify supplies what it is and how to play it,
+    or a person adds it by hand (no Spotify track ID; decision 0017). The
+    lyrics come from LRCLIB, and only the lyrics are analysed."""
 
     class LyricsStatus(models.TextChoices):
         PENDING = "pending", "Not looked up yet"
@@ -74,13 +77,15 @@ class Song(PublicIdModel, TimeStampedModel):
         ACCEPTED = "accepted", "Worship song"
         REJECTED = "rejected", "Not a worship song"
 
-    # What the song is (from Spotify; never model input).
+    # What the song is (from Spotify, or typed by hand; never model input).
     church = church_foreign_key()
     spotify_id = models.CharField("Spotify track ID", max_length=64, blank=True)
     title = models.CharField(max_length=300)
     artist = models.CharField(max_length=300)
     album = models.CharField(max_length=300, blank=True)
     length_seconds = models.PositiveIntegerField("Length", null=True, blank=True)
+    # Only the video's ID, to play it in YouTube's own player (decision 0017).
+    youtube_id = models.CharField("YouTube video", max_length=11, blank=True)
 
     # Lyrics (from LRCLIB; private to this installation).
     lyrics = models.TextField(blank=True)
@@ -145,8 +150,8 @@ class Song(PublicIdModel, TimeStampedModel):
         max_length=4,
         choices=KEY_CHOICES,
         blank=True,
-        help_text="The key the Spotify recording is in, so musicians can play "
-        "along with it. Leave blank when you don't know it.",
+        help_text="The key the recording is in, so musicians can play along "
+        "with it. Leave blank when you don't know it.",
     )
 
     objects = church_scoped_manager(SongQuerySet)
@@ -172,6 +177,10 @@ class Song(PublicIdModel, TimeStampedModel):
         if self.spotify_id:
             return f"https://open.spotify.com/track/{self.spotify_id}"
         return ""
+
+    @property
+    def youtube_url(self):
+        return youtube.watch_url(self.youtube_id) if self.youtube_id else ""
 
     @property
     def length_display(self):

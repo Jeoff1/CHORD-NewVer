@@ -115,6 +115,10 @@ condition against this rule.
   (`apps/songs/spotify.py`) applies them; never call Spotify around it.
   The worker holds a PostgreSQL advisory lock (`apps/core/locks.py`), so a
   second worker or `process_songs` refuses to start.
+- **YouTube plays songs that aren't on Spotify** (decision 0017). Store
+  only the video's ID and play it in YouTube's own embedded player. CHORD
+  never calls YouTube's API and never downloads a video or its sound. The
+  video is never model input or a training feature.
 - **LRCLIB requests go one at a time,** and every result is cached.
 - **OpenStreetMap** (map tiles and Nominatim's address lookup) is used
   only by the browser, in the church address's location picker

@@ -59,6 +59,7 @@ OBJECT_URLS = {
     "notifications:open": lambda o: {"pk": o["notification"].pk},
     "songs:detail": lambda o: {"public_id": o["song"].public_id},
     "songs:update": lambda o: {"public_id": o["song"].public_id},
+    "songs:own_update": lambda o: {"public_id": o["song"].public_id},
     "songs:check_again": lambda o: {"public_id": o["song"].public_id},
     "songs:chordsheet": lambda o: {"public_id": o["song"].public_id},
     "songs:chordsheet_approve": lambda o: {"pk": o["sheet"].pk},
@@ -89,6 +90,7 @@ OBJECT_URLS = {
         "pk": o["suggestion"].pk,
     },
     "worship:lineup_add": lambda o: {"public_id": o["service"].public_id},
+    "worship:lineup_add_own": lambda o: {"public_id": o["service"].public_id},
     "worship:lineup_regenerate": lambda o: {"public_id": o["service"].public_id},
     "worship:lineup_confirm": lambda o: {"public_id": o["service"].public_id},
     "worship:lineup_save_playlist": lambda o: {"public_id": o["service"].public_id},
@@ -141,6 +143,7 @@ OBJECT_URLS = {
 NOT_CHECKED_WITH_OWN = {
     "teams:assignment_remove",  # needs a real assignment
     "worship:theme_document",  # needs a real sermon PDF (test_sermon_pdf.py)
+    "songs:own_update",  # 404 for a Spotify song (songs/tests/test_own_songs.py)
 }
 
 # URLs taking an argument that is not another church's record, and why.
