@@ -28,10 +28,9 @@ from apps.core.storage import private_file_response
 from apps.core.views import FilteredListView, FormPageMixin
 from apps.teams.views import service_team_context
 
-from .. import bible, bookings, lineups, scheduling
+from .. import bible, bookings, editions, lineups, scheduling
 from ..forms import (
     AttendanceForm,
-    BibleSettingsForm,
     ScheduleAheadForm,
     ServiceForm,
     SlotFormSet,
@@ -188,7 +187,11 @@ class ServiceDetailView(ServiceMixin, DetailView):
         theme = service.posted_theme
         context.update(
             theme=theme,
-            scripture=scripture_context(theme.scripture, service.church)
+            scripture=scripture_context(
+                theme.scripture,
+                service.church,
+                editions.for_theme(theme, service.church),
+            )
             if theme and theme.scripture
             else None,
             can_plan=can_plan(user),
@@ -390,12 +393,16 @@ class ThemeView(ServiceMixin, FormPageMixin, UpdateView):
         return response
 
 
-def scripture_context(reference, church):
-    """A Main scripture passage for ``scripture_passage.html``."""
+def scripture_context(reference, church, edition):
+    """A Main scripture passage for ``scripture_passage.html``, from the Bible
+    ``edition``; nothing when no Bible is on (decision 0021)."""
+    if edition is None:
+        return {"reference": "", "passage": None}
     reference = (reference or "").strip()
     passage = bible.parse(
         reference,
         deuterocanon=BibleSettings.load(church).include_deuterocanon,
+        edition=edition,
     )
     verses = passage.verses() if passage else []
     return {
@@ -403,8 +410,15 @@ def scripture_context(reference, church):
         "passage": passage,
         "verses": verses,
         "cut": len(verses) >= bible.MAX_VERSES,
-        "source": bible.SOURCE,
+        "source": edition.name,
     }
+
+
+def chosen_edition(request):
+    """The Bible picked in the theme form (``?bible=``), else the first on."""
+    return editions.pick(
+        editions.available(request.church), request.GET.get("bible", "")
+    )
 
 
 class ScriptureSuggestView(WorshipMixin, View):
@@ -414,9 +428,15 @@ class ScriptureSuggestView(WorshipMixin, View):
 
     def get(self, request):
         typed = request.GET.get("scripture", "")[:100]
-        suggestions = bible.suggest(
-            typed,
-            deuterocanon=BibleSettings.load(request.church).include_deuterocanon,
+        edition = chosen_edition(request)
+        suggestions = (
+            bible.suggest(
+                typed,
+                deuterocanon=BibleSettings.load(request.church).include_deuterocanon,
+                edition=edition,
+            )
+            if edition
+            else []
         )
         return render(
             request,
@@ -439,49 +459,15 @@ class ScripturePassageView(WorshipMixin, View):
 
     def get(self, request):
         context = scripture_context(
-            request.GET.get("scripture", "")[:100], request.church
+            request.GET.get("scripture", "")[:100],
+            request.church,
+            chosen_edition(request),
         )
         if request.GET.get("live") and context["passage"] is None:
             # While typing or browsing, half a reference ("Jo", "John ") shows
             # nothing rather than "Not found".
             return HttpResponse("")
         return render(request, "worship/includes/scripture_passage.html", context)
-
-
-class BibleSettingsView(WorshipMixin, FormPageMixin, UpdateView):
-    """Which books the church's Bible has (Phase 9C)."""
-
-    permission_required = "worship.change_biblesettings"
-    form_class = BibleSettingsForm
-    page_title = "Bible"
-    intro = (
-        "The Main scripture of a theme suggests passages as it is typed and "
-        "shows their text, from the World English Bible (public domain). The "
-        "66 books shared by every church's Bible are always offered."
-    )
-    success_url = reverse_lazy("worship:bible_settings")
-
-    def get_object(self, queryset=None):
-        return BibleSettings.load(self.request.church)
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        self.before = snapshot(self.object, BIBLE_AUDIT_FIELDS)
-        return kwargs
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        record_change(
-            self.request.user,
-            self.object,
-            AuditEvent.Action.CHANGED,
-            diff(self.before, snapshot(self.object, BIBLE_AUDIT_FIELDS)),
-        )
-        messages.success(self.request, "The Bible settings were saved.")
-        return response
-
-
-BIBLE_AUDIT_FIELDS = {"Deuterocanonical books": "include_deuterocanon"}
 
 
 class ThemeDocumentView(ServiceMixin, View):

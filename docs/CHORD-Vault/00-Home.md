@@ -8,6 +8,12 @@ development task.
 
 ## Current status
 
+**A church's own Bibles (3 Dec 2026), branch `own-bibles`:** the Administrator
+uploads free-to-use Bibles (CSV, JSON, XML or VPL) on the Bible settings page
+and turns each on or off, the World English Bible too. When more than one is on,
+a theme picks one ([[0021-church-bibles]]; [[Worship]], [[Design-Decisions]], "A
+church's own Bibles").
+
 **Temporary Admin access (3 Dec 2026), branch `temporary-admin-access`:** when
 an Administrator can't be active, they can turn on Admin access for one Editor
 on that person's page in Users, until they turn it off. It leaves out users and

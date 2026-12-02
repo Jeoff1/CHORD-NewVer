@@ -16,7 +16,8 @@ the songs, a listen-along track, a chord sheet, and the right key for the
 band.
 
 - The pastor posts the service's theme, and may attach the sermon as a
-  PDF; the main scripture is chosen from a stored public-domain Bible.
+  PDF; the main scripture is chosen from a stored Bible: a public-domain
+  one, or the church's own.
 - The pastor or worship leader builds the lineup slot by slot, choosing
   songs on their own judgement. Beside it, the system suggests songs whose
   lyrics fit the message, found on Spotify, to add one at a time or to

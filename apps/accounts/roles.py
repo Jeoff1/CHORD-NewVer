@@ -122,7 +122,8 @@ PLANNING = [
 ]
 
 SCHEDULER_ONLY = [
-    # Worship services, templates, themes and the Bible books they use
+    # Worship services, templates, themes and the Bible books they use (the
+    # Bibles themselves are the Administrator's, worship.manage_bibles)
     "worship.add_worshipservice",
     "worship.change_worshipservice",
     "worship.change_theme",

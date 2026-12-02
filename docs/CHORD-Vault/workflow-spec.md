@@ -67,7 +67,7 @@ permissions; code checks permissions, never a level.
   name ([[0008-final-say-permission]]). Below, "the pastor" means anyone who
   holds it.
 - Admin: the church page, bookings and their types, users and roles,
-  settings, Modules and the church. The Administrator level always holds
+  the church's Bibles, settings, Modules and the church. The Administrator level always holds
   every permission. Spotify has one connection per user: each user connects
   their own Spotify account (for playback, and for saving playlists when the
   church has no Church Spotify Account). The church may also connect one
@@ -99,9 +99,12 @@ The service page guides the people who plan through four steps, with a
 next-step panel naming what to do and one button for it:
   Theme -> Praise Team -> Song Lineup -> Confirm
 - Theme: the pastor posts the theme, and may attach the sermon as a PDF
-  (private to the people who plan). The Main scripture browses the stored
+  (private to the people who plan). The Main scripture browses a stored
   Bible (click it: books, then chapters, then verses) or suggests
-  passages as it is typed, and shows the passage's text at once. Suggestions
+  passages as it is typed, and shows the passage's text at once. The Bible is
+  the World English Bible, or one the Admin uploaded ([[0021-church-bibles]]);
+  when more than one is on, the theme picks one, and when none is, the
+  reference is typed and no passage shows. Suggestions
   read all of it: title, passage text, notes and PDF.
 - Praise Team (the church's "team" Label; only while Teams is on): assign
   who serves that day. Suggested, never required: "Skip for now" goes on to

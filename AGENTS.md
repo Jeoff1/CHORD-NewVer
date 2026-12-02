@@ -135,6 +135,10 @@ condition against this rule.
 - Lyrics, chord sheets and uploaded MP3s are copyrighted: keep them inside the
   church's installation, and never put them in fixtures, seed data, the vault or
   logs. Seed data may use public-domain hymns only.
+- **A church's own Bibles** (decision 0021) are ones its Administrator confirmed
+  are free to use. CHORD can't check that, so treat their text the same way: it
+  stays in the church's installation. CHORD itself ships only the public-domain
+  World English Bible.
 
 ## Documentation: the Obsidian vault
 

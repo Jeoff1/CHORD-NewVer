@@ -55,6 +55,7 @@ SERVICE_AUDIT_FIELDS = {
 THEME_AUDIT_FIELDS = {
     "Title": "title",
     "Main scripture": "scripture",
+    "Bible": lambda theme: theme.bible.name if theme.bible else "",
     "Notes": "notes",
     "Series": "series",
     # The file's name only; its text is never copied into the audit trail.

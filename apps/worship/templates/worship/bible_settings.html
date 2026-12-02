@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Bible{% endblock %}
+
+{% block content %}
+  {# Bible settings (decision 0021): the church's Bibles, which the Administrator uploads and turns on or off, and the books they offer. #}
+  {% load ui %}
+  {% page_header "Bible" level=2 %}
+    {% if can_manage and can_upload %}<a href="{% url 'worship:bible_upload' %}" class="btn btn-primary">Upload a Bible</a>{% endif %}
+  {% endpage_header %}
+  <p class="text-body-secondary">The Bibles used for a theme's Main scripture. When more than one is on, the person writing a theme picks one. When all are off, they type the reference and no passage shows.</p>
+
+  <div class="card shadow-sm mb-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Bible</th>
+            <th scope="col">Books</th>
+            <th scope="col">On</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="fw-semibold">{{ default_bible }}</span> <span class="chord-chip">Default</span></td>
+            <td>66{% if object.include_deuterocanon %} + 15{% endif %}</td>
+            <td>
+              {% if can_manage %}{% url 'worship:bible_default_switch' as default_url %}{% include "core/includes/active_switch.html" with item=default_bible value=use_default field="is_active" switch_url=default_url %}
+              {% elif use_default %}<span class="chord-pill chord-pill--success">On</span>
+              {% else %}<span class="chord-pill chord-pill--neutral">Off</span>{% endif %}
+            </td>
+            <td></td>
+          </tr>
+          {% for each in bibles %}
+            <tr>
+              <td><span class="fw-semibold">{{ each.name }}</span></td>
+              <td>{{ each.book_count }}</td>
+              <td>
+                {% if can_manage %}{% url 'worship:bible_switch' pk=each.pk as switch_url %}{% include "core/includes/active_switch.html" with item=each value=each.is_active field="is_active" switch_url=switch_url %}
+                {% elif each.is_active %}<span class="chord-pill chord-pill--success">On</span>
+                {% else %}<span class="chord-pill chord-pill--neutral">Off</span>{% endif %}
+              </td>
+              <td class="text-end">
+                {% if can_manage %}
+                  <form method="post" action="{% url 'worship:bible_delete' pk=each.pk %}" data-confirm="Its text is removed for good. Themes keep their references, such as John 3:16. To stop using it for now, turn it off instead." data-confirm-title="Delete {{ each.name }}?" data-confirm-action="Delete">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete<span class="visually-hidden"> {{ each.name }}</span></button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if can_manage and not can_upload %}<p class="text-body-secondary">A church can keep {{ max_bibles }} Bibles of its own. Delete one to upload another.</p>{% endif %}
+
+  <div class="card shadow-sm">
+    <div class="card-body p-4">
+      <h3 class="h5">Books</h3>
+      <p class="text-body-secondary">The 66 books shared by every church's Bible are always offered, when the Bible has them.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form }}
+        <div class="chord-form-actions"><button type="submit" class="btn btn-primary">Save</button></div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

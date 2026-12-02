@@ -4,7 +4,7 @@ from apps.core.setting_lists import SettingList, setting_list_urls
 
 from .forms import SeasonForm
 from .models import Season
-from .views import lineups, reports, schedule, suggestions
+from .views import bibles, lineups, reports, schedule, suggestions
 
 app_name = "worship"
 
@@ -207,8 +207,28 @@ urlpatterns = [
     ),
     path(
         "settings/bible/",
-        schedule.BibleSettingsView.as_view(),
+        bibles.BibleSettingsView.as_view(),
         name="bible_settings",
+    ),
+    path(
+        "settings/bible/upload/",
+        bibles.BibleUploadView.as_view(),
+        name="bible_upload",
+    ),
+    path(
+        "settings/bible/default/switch/",
+        bibles.BibleSwitchView.as_view(),
+        name="bible_default_switch",
+    ),
+    path(
+        "settings/bible/<int:pk>/switch/",
+        bibles.BibleSwitchView.as_view(),
+        name="bible_switch",
+    ),
+    path(
+        "settings/bible/<int:pk>/delete/",
+        bibles.BibleDeleteView.as_view(),
+        name="bible_delete",
     ),
     path(
         "settings/suggestions/",

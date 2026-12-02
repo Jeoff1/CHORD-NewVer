@@ -10,8 +10,10 @@ from apps.core.widgets import MomentField
 from apps.songs.forms import OwnSongForm
 from apps.songs.models import ThemeTag
 
-from . import sermons
+from . import bible, editions, sermons
+from .bible import files as bible_files
 from .models import (
+    Bible,
     BibleSettings,
     LineupItem,
     Season,
@@ -149,6 +151,8 @@ class ScriptureInput(forms.TextInput):
                 "data-scripture-input": "",
             }
         )
+        # The Bible picked in the same form, when there is a choice.
+        widget["attrs"]["hx-include"] = "#id_bible"
         widget.update(list_id=list_id, passage_url=self.passage_url)
         return context
 
@@ -173,14 +177,27 @@ class ThemeForm(ChurchFormMixin, forms.ModelForm):
         sermon = labels.get("sermon")
         suggest_url, passage_url = scripture_urls
         scripture = self.fields["scripture"]
-        scripture.widget = ScriptureInput(
-            suggest_url=suggest_url, passage_url=passage_url
-        )
-        scripture.help_text = (
-            "Click to browse the books, then a chapter and a verse, or type "
-            "one, such as Jn 3:16 or Ps 23. The passage's text helps song "
-            "suggestions match."
-        )
+        bibles = editions.available(self.church)
+        if bibles:
+            scripture.widget = ScriptureInput(
+                suggest_url=suggest_url, passage_url=passage_url
+            )
+            scripture.help_text = (
+                "Click to browse the books, then a chapter and a verse, or type "
+                "one, such as Jn 3:16 or Ps 23. The passage's text helps song "
+                "suggestions match."
+            )
+        # Which Bible, only when there is a choice (decision 0021).
+        if len(bibles) > 1:
+            now = editions.pick(bibles, editions.value_of(self.instance.bible_id))
+            self.fields["bible"] = forms.ChoiceField(
+                label="Bible",
+                choices=[(each.value, each.name) for each in bibles],
+                initial=now.value,
+                required=False,
+                help_text="The Bible the Main scripture is read from.",
+            )
+            self.order_fields(["title", "bible", "scripture"])
         self.fields["notes"].label = f"{sermon} notes"
         document = self.fields["document"]
         document.label = f"{sermon} PDF"
@@ -211,6 +228,10 @@ class ThemeForm(ChurchFormMixin, forms.ModelForm):
     def save(self, commit=True):
         if self.document_text is not None:
             self.instance.document_text = self.document_text
+        picked = self.cleaned_data.get("bible")
+        if picked:
+            own = picked != bible.WEB.value
+            self.instance.bible_id = int(picked) if own else None
         return super().save(commit)
 
 
@@ -218,6 +239,56 @@ class BibleSettingsForm(forms.ModelForm):
     class Meta:
         model = BibleSettings
         fields = ["include_deuterocanon"]
+
+
+class BibleUploadForm(forms.Form):
+    """A Bible of the church's own (decision 0021). ``contents`` is what was
+    read from the file."""
+
+    name = forms.CharField(
+        max_length=100,
+        label="Name of the Bible",
+        help_text="It shows beside each passage, such as Ang Biblia 1905.",
+    )
+    file = forms.FileField(
+        label="Bible file",
+        help_text=f"Accepted files: {bible_files.ACCEPTED}. Up to 15 MB.",
+        widget=forms.FileInput(attrs={"accept": ",".join(bible_files.EXTENSIONS)}),
+    )
+    free_to_use = forms.BooleanField(
+        label="I know this Bible is free to use",
+        help_text="We recommend a public domain Bible, or one whose license lets "
+        "churches use it. Many modern Bibles, such as the NIV and ESV, are "
+        "copyrighted. CHORD can't check this for you.",
+        error_messages={
+            "required": "Only upload a Bible that is free to use, then tick this."
+        },
+    )
+    contents = None
+
+    def __init__(self, *args, church, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.church = church
+
+    def clean_name(self):
+        name = " ".join(self.cleaned_data["name"].split())
+        taken = Bible.objects.for_church(self.church).filter(name__iexact=name)
+        if name.lower() == bible.SOURCE.lower() or taken.exists():
+            raise forms.ValidationError("There is already a Bible with this name.")
+        return name
+
+    def clean_file(self):
+        upload = self.cleaned_data["file"]
+        self.contents = bible_files.read(upload)
+        return upload
+
+    def clean(self):
+        if Bible.objects.for_church(self.church).count() >= editions.MAX_BIBLES:
+            raise forms.ValidationError(
+                f"A church can keep {editions.MAX_BIBLES} Bibles of its own. Delete "
+                "one to upload another."
+            )
+        return super().clean()
 
 
 class AttendanceForm(forms.ModelForm):

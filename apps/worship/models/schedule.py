@@ -177,12 +177,14 @@ class WorshipService(PublicIdModel, TimeStampedModel):
 
 
 class BibleSettings(models.Model):
-    """Which books the church's Bible has (Phase 9C). The 66 books shared by
+    """Which Bible and books the church uses (Phase 9C). The 66 books shared by
     every church's Bible are always offered; the deuterocanonical books
     only when the church includes them (decision 0001: practice, never
-    identity). One row per church."""
+    identity). One row per church. Its own Bibles are ``Bible`` rows
+    (decision 0021)."""
 
     church = church_settings_field()
+    use_default = models.BooleanField("On", default=True, editable=False)
     include_deuterocanon = models.BooleanField(
         "Include the deuterocanonical books",
         default=False,
@@ -244,8 +246,18 @@ class Theme(TimeStampedModel):
     )
     # The text read from the PDF when it was attached; what suggestions use.
     document_text = models.TextField(blank=True, editable=False)
-    # The Main scripture passage's text (World English Bible), kept when the
-    # theme is saved; what suggestions use.
+    # The church's own Bible the passage is read from; none means the World
+    # English Bible. Read it with ``editions.for_theme`` (decision 0021).
+    bible = models.ForeignKey(
+        "worship.Bible",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+    )
+    # The Main scripture passage's text, kept when the theme is saved; what
+    # suggestions use.
     scripture_text = models.TextField(blank=True, editable=False)
     posted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -278,11 +290,18 @@ class Theme(TimeStampedModel):
         )
 
     def save(self, *args, **kwargs):
-        from apps.worship import bible
+        from apps.worship import bible, editions
 
-        self.scripture_text = bible.passage_text(
-            self.scripture,
-            deuterocanon=BibleSettings.load(self.service.church).include_deuterocanon,
+        church = self.service.church
+        edition = editions.for_theme(self, church) if self.scripture else None
+        self.scripture_text = (
+            bible.passage_text(
+                self.scripture,
+                deuterocanon=BibleSettings.load(church).include_deuterocanon,
+                edition=edition,
+            )
+            if edition
+            else ""
         )
         update_fields = kwargs.get("update_fields")
         if update_fields is not None:

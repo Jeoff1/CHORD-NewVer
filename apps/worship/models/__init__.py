@@ -1,3 +1,4 @@
+from .bibles import Bible, BibleBook
 from .lineups import Lineup, LineupItem, SuggestionFeedback
 from .schedule import (
     BibleSettings,
@@ -10,6 +11,8 @@ from .schedule import (
 from .suggestions import SearchRun, Season, Suggestion, SuggestionSettings
 
 __all__ = [
+    "Bible",
+    "BibleBook",
     "BibleSettings",
     "Lineup",
     "LineupItem",

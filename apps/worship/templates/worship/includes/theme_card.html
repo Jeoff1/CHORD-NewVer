@@ -10,7 +10,7 @@
       <p class="chord-theme-title">{{ theme.title }}</p>
       {% if theme.scripture %}<p class="mb-0"><span class="chord-theme-scripture">{% include "includes/icons/book.html" with size=16 %}{{ theme.scripture }}</span></p>{% endif %}
       {% if scripture.passage %}
-        {# The passage's text (Phase 9C): public domain, for everyone who sees the theme. #}
+        {# The passage's text (Phase 9C), for everyone who sees the theme; none when no Bible is on (decision 0021). #}
         <details class="mt-3">
           <summary class="fw-semibold" style="min-height: 44px; display: flex; align-items: center">Read {{ scripture.passage.reference }}</summary>
           {% include "worship/includes/scripture_passage.html" with passage=scripture.passage verses=scripture.verses cut=scripture.cut source=scripture.source reference=scripture.reference %}

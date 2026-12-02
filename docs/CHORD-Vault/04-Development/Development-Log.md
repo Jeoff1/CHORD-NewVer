@@ -2,6 +2,24 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: A church's own Bibles (branch `own-bibles`)
+
+- **Why:** the owner: the Administrator should be able to upload their own
+  Bible, and turn the default one off on the Bible settings page. Their answers
+  are in [[Design-Decisions]], "A church's own Bibles".
+- **What changed:** `bible/files.py` reads CSV, JSON, XML and VPL; `bible/` now
+  works on an `Edition`; `editions.py`, `views/bibles.py` and the Bible settings
+  and upload pages; a Bible dropdown on the theme form. `worship 0019` adds
+  `Bible`, `BibleBook`, `Theme.bible` and `BibleSettings.use_default`.
+  [[0021-church-bibles]] added; `AGENTS.md`, [[workflow-spec]],
+  [[Concept-Brief]], [[Glossary]] and [[Worship]] updated.
+- **Checks:** 58 new tests and the isolation test. The whole World English Bible
+  was written in 15 file layouts and read back word for word. In headless Edge
+  on a throwaway database (dropped after): uploading a CSV and a 4 MB JSON,
+  refused files, turning each on and off, the theme's dropdown, browsing and
+  passage, deleting, a Scheduler's view, and a phone. The full
+  `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-03: Temporary Admin access (branch `temporary-admin-access`)
 
 - **Why:** the owner: the Administrator should be able to give an Editor Admin

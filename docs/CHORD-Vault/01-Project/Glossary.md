@@ -236,11 +236,18 @@ _Avoid_: tempo, energy (Spotify no longer gives either)
 
 **Theme**:
 What a Worship Service's message is about: a title, a main scripture
-(with its passage's text from the World English Bible when it names a
+(with its passage's text from the theme's Bible when it names a
 passage), notes and, optionally, the **Sermon PDF** (the sermon the pastor will
 preach from; named with the "sermon" Label). Song suggestions start from
 all of it, read in passages when it is long.
 _Avoid_: topic, sermon (the sermon is the talk; the Theme describes it)
+
+**Bible**:
+A Bible the Main scripture is read from: the World English Bible, the
+**default** that comes with CHORD, or a church's **own**, uploaded by its
+Administrator. Each is on or off ([[0021-church-bibles]]). `Edition` in the
+code.
+_Avoid_: version, translation (a church may have two of the same)
 
 **Deuterocanonical books**:
 The books in some churches' Bibles and not others' (Tobit, Judith,

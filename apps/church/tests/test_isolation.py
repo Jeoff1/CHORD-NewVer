@@ -43,7 +43,7 @@ from apps.notifications.models import Notification
 from apps.occasions.models import OccasionRequest, OccasionType
 from apps.songs.models import ThemeTag, TrustedArtist
 from apps.teams.models import BlackoutDate, SwapRequest
-from apps.worship.models import Season, SermonSeries, ServiceTemplate
+from apps.worship.models import Bible, Season, SermonSeries, ServiceTemplate
 
 # Every URL taking an object: its name, and its arguments from one church's
 # records. ``own=False`` skips checking it with the church's own records.
@@ -115,6 +115,8 @@ OBJECT_URLS = {
         "action": "lock",
     },
     "worship:template_update": lambda o: {"pk": o["template"].pk},
+    "worship:bible_switch": lambda o: {"pk": o["bible"].pk},
+    "worship:bible_delete": lambda o: {"pk": o["bible"].pk},
     "worship:seasons_update": lambda o: {"pk": o["season"].pk},
     "worship:seasons_switch": lambda o: {"pk": o["season"].pk},
     "occasions:detail": lambda o: {"public_id": o["occasion"].public_id},
@@ -258,6 +260,7 @@ def build(church, marker):
         "item": lineup.items.first(),
         "template": service.template,
         "series": series,
+        "bible": Bible.objects.create(church=church, name=f"{marker} Bible"),
         "season": Season.objects.create(
             church=church,
             name=f"{marker} Season",

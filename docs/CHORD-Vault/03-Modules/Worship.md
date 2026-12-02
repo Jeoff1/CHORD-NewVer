@@ -679,6 +679,16 @@ Phase 9C (2026-11-26), **guided service planning** ([[Design-Decisions]],
   passage's text in `scripture_text`, part of the theme's body for
   suggestions. **Bible settings** (`BibleSettings`,
   `worship:bible_settings`) include the deuterocanonical books.
+- **A church's own Bibles** ([[0021-church-bibles]]): `Bible` and `BibleBook`
+  (one row per book) hold the text of an uploaded file, read by
+  `bible/files.py` (CSV, JSON, XML, VPL; nothing in it is trusted). `bible/`
+  works on an `Edition`: `bible.WEB`, or `editions.UploadedEdition`.
+  `editions.available(church)` lists the ones that are on
+  (`BibleSettings.use_default`, `Bible.is_active`), and
+  `editions.for_theme` says which a theme reads (`Theme.bible`). The theme
+  form's Bible dropdown shows only with two or more on; with none the field is
+  a plain box. Upload, switch and delete (`views/bibles.py`) need
+  `worship.manage_bibles`.
 - **The lineup comes first** ([[0015-lineup-first-suggestions-assist]]):
   `LineupView` shows the template's slots with the songs in them and an
   empty row per open slot (`slot_rows`), with the suggestions beside it
@@ -689,11 +699,12 @@ Phase 9C (2026-11-26), **guided service planning** ([[Design-Decisions]],
   `AddSongView` (pool, or Find on Spotify with `next`), `AddSuggestionView`
   (`worship:lineup_add_suggestion`), `LineupCreateView` (fills the empty
   slots).
-- Church settings used: the Teams Module switch; Bible settings (the
-  deuterocanonical books); the `team`, `lineup`, `pastor` and `sermon`
+- Church settings used: the Teams Module switch; Bible settings (which
+  Bibles are on, the deuterocanonical books); the `team`, `lineup`, `pastor` and `sermon`
   Labels.
 - Tests: `apps/worship/tests/test_planning_steps.py`, `test_sermon_pdf.py`,
-  `test_bible.py`, `test_lineup_first.py`,
+  `test_bible.py`, `test_bible_files.py`, `test_own_bibles.py`,
+  `test_lineup_first.py`,
   and the updated
   `test_service_screen.py`, `test_lineup_screen.py`, `test_lineup_views.py`,
   `test_suggestion_views.py`.
@@ -830,6 +841,7 @@ in pop-ups. Saving the theme or confirming stays on the step.
 | `songs.view_lyrics`                          | Full lyrics on the song page (review F13) |
 | `worship.change_lineup` or `worship.finalize_lineup` | Save to Spotify; seeing a personal playlist's line |
 | `church.change_churchprofile`                | Connecting and disconnecting the Church Spotify Account |
+| `worship.manage_bibles`                      | Uploading and deleting Bibles, and turning them on or off |
 | (signed in)                                  | Connecting one's own Spotify account; playback |
 
 System Roles ([[Accounts]], [[0016-system-roles-and-tags]],

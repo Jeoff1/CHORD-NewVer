@@ -1806,6 +1806,9 @@ another church's PDF.
 
 ### Main scripture from a stored Bible (owner, 2026-11-26)
 
+> **Added to on 2026-12-03** ([[0021-church-bibles]]; "A church's own Bibles"
+> below): a church may upload Bibles and turn any off, the default included.
+
 The owner asked for a Bible stored in CHORD, so the Main scripture field
 suggests passages as the pastor types. Owner's choices: references and
 the text of a public-domain translation; the deuterocanonical books as a
@@ -2091,6 +2094,26 @@ The owner's choices:
   editing it (28 Nov 2026's Church CMS).
 
 Tests: `apps/accounts/tests/test_admin_access.py`.
+
+---
+
+## A church's own Bibles (owner, 2026-12-03; [[0021-church-bibles]])
+
+The owner's choices:
+
+- **Who:** the Administrator uploads, deletes and turns Bibles on or off.
+  Schedulers keep the deuterocanonical setting.
+- **Which Bibles:** free-to-use ones. The page recommends them, and the
+  Administrator ticks that they know it is free to use.
+- **Files:** CSV, VPL, JSON or XML, with the accepted kinds named under the
+  upload.
+- **Several** per church; each can be turned off, the default one too, and all
+  of them at once.
+- **More than one on:** the person writing a theme picks from a dropdown.
+- **Book names** come from the file; English names work when typing.
+
+Tests: `apps/worship/tests/test_bible_files.py` (every layout, and what is
+refused) and `apps/worship/tests/test_own_bibles.py` (who, on and off, themes).
 
 ---
 

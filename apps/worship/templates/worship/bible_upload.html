@@ -1,0 +1,15 @@
+{% extends "form_page.html" %}
+
+{# Uploading a church's own Bible (decision 0021): what to use, and what each kind of file needs. #}
+{% block form_extra %}
+  <section class="mt-3 mb-3" aria-labelledby="bible-files">
+    <h3 class="fs-6 fw-semibold" id="bible-files">What each kind of file needs</h3>
+    <ul class="small text-body-secondary mb-2">
+      <li><strong>CSV:</strong> four columns named book, chapter, verse and text. Excel and Google Sheets can save one.</li>
+      <li><strong>JSON:</strong> a list of verses with book, chapter, verse and text, or books with their chapters and verses.</li>
+      <li><strong>XML:</strong> Zefania, OSIS, OpenSong, Beblia, or eBible.org's VPL.</li>
+      <li><strong>VPL:</strong> a .txt with one verse on each line, such as “GEN 1:1 In the beginning...”, or the .zip eBible.org gives.</li>
+    </ul>
+    <p class="small text-body-secondary mb-0">Books may be named in English, by a code such as GEN, or by number. In another language, the file needs the 66 books (or only the Old or New Testament) in their usual order; those names then show in CHORD.</p>
+  </section>
+{% endblock %}

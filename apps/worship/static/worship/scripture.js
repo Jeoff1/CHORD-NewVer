@@ -50,10 +50,11 @@
 
     function preview() {
       if (!passage || !window.htmx) return;
+      var bible = document.getElementById("id_bible"); // only when the church has a choice
       window.htmx.ajax("GET", passage.getAttribute("hx-get"), {
         target: passage,
         swap: "innerHTML",
-        values: { scripture: input.value, live: "1" },
+        values: { scripture: input.value, live: "1", bible: bible ? bible.value : "" },
       });
     }
 
