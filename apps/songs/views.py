@@ -3,7 +3,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -22,9 +22,10 @@ from apps.church.scoping import (
     get_in_church,
 )
 from apps.core.music import Feel
+from apps.core.storage import private_media_response
 from apps.core.views import FilteredListView, FormPageMixin
 
-from . import connections, pool, sheets, youtube
+from . import connections, pool, recordings, sheets, youtube
 from .analysis import apply_check_rules
 from .forms import (
     ChordSheetForm,
@@ -58,6 +59,10 @@ class SongsMixin(ModuleRequiredMixin, LoginRequiredMixin, PermissionRequiredMixi
 
 def song_url(song):
     return reverse("songs:detail", kwargs={"public_id": song.public_id})
+
+
+def audio_url(song):
+    return reverse("songs:audio", kwargs={"public_id": song.public_id})
 
 
 def _percent(score):
@@ -134,6 +139,12 @@ class SongDetailView(SongsMixin, DetailView):
         song = self.object
         context.update(song_sheet_context(song, self.request))
         context.update(
+            # Only a church's own MP3 plays here (decision 0018).
+            **(
+                playback_context(song, self.request.user)
+                if song.audio
+                else {"playback": None}
+            ),
             ranked_tags=song.ranked_tags(),
             worship_percent=_percent(song.worship_model_score),
             # The Trusted Artist bonus raised the score the check uses.
@@ -270,21 +281,22 @@ class OwnSongCreateView(ChurchFormKwargsMixin, SongsMixin, FormPageMixin, Create
 class OwnSongUpdateView(
     ChurchScopedMixin, ChurchFormKwargsMixin, SongsMixin, FormPageMixin, UpdateView
 ):
-    """The title, artist and YouTube video of a song that isn't on Spotify.
-    What Spotify says about its own tracks isn't edited, so those are 404."""
+    """The title, artist, MP3 and YouTube video of a song that isn't on
+    Spotify. What Spotify says about its own tracks isn't edited, so those
+    are 404."""
 
     permission_required = "songs.change_song"
     model = Song
     form_class = OwnSongForm
     slug_field = "public_id"
     slug_url_kwarg = "public_id"
-    intro = "This song isn't on Spotify, so you can change what it's called here."
+    intro = "This song isn't on Spotify, so its name and recording are kept here."
 
     def get_queryset(self):
         return super().get_queryset().filter(spotify_id="")
 
     def get_page_title(self):
-        return f"Title and video: {self.object}"
+        return f"Title and recording: {self.object}"
 
     def get_success_url(self):
         return song_url(self.object)
@@ -294,11 +306,16 @@ class OwnSongUpdateView(
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
+        kwargs["audio_url"] = audio_url(self.object)
         self.before = snapshot(self.object, pool.SONG_AUDIT_FIELDS)
+        self.old_audio = self.object.audio.name
         return kwargs
 
     def form_valid(self, form):
         response = super().form_valid(form)
+        if self.old_audio and self.old_audio != self.object.audio.name:
+            # Replaced or removed: the old MP3 goes too.
+            self.object.audio.storage.delete(self.old_audio)
         if {"title", "artist"} & set(form.changed_data):
             pool.corrected(self.object)
         record_change(
@@ -309,6 +326,18 @@ class OwnSongUpdateView(
         )
         messages.success(self.request, f"{self.object} was saved.")
         return response
+
+
+class SongAudioView(ModuleRequiredMixin, LoginRequiredMixin, View):
+    """A song's MP3, for the people who may listen to it (decision 0018)."""
+
+    module = "worship"
+
+    def get(self, request, public_id):
+        song = get_in_church(Song, request.church, public_id=public_id)
+        if not song.audio or not recordings.may_listen(request.user, song):
+            raise Http404("There is no recording to play.")
+        return private_media_response(request, song.audio.name, recordings.CONTENT_TYPE)
 
 
 class SongCheckAgainView(SongsMixin, View):
@@ -644,12 +673,20 @@ def playback_context(song, user):
     the Web Playback SDK, which needs Premium; the page's script falls back
     to Spotify's embedded player whenever the SDK can't be used. Without a
     connection the embedded player shows at once. "Open in Spotify" always
-    shows. A song that isn't on Spotify plays its YouTube video in YouTube's
-    own player (decision 0017); without a video it gets ``None``, and the
-    card says so. The title, artist and length are CHORD's own, from the
-    Song."""
+    shows. A song that isn't on Spotify plays the church's MP3 (decision 0018),
+    or without one its YouTube video in YouTube's own player (decision 0017);
+    with neither it gets ``None``, and the card says so. The title, artist
+    and length are CHORD's own, from the Song."""
     if not song.spotify_id:
-        if not song.youtube_id:
+        if song.audio and recordings.may_listen(user, song):
+            return {
+                "playback": {
+                    "audio": True,
+                    "audio_url": audio_url(song),
+                    "title": song.title,
+                }
+            }
+        if song.audio or not song.youtube_id:
             return {"playback": None}
         return {
             "playback": {

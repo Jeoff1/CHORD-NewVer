@@ -253,6 +253,11 @@ from Spotify with each Theme, and people may add a song that isn't on
 Spotify by hand (decision 0017).
 _Avoid_: song database, catalogue
 
+**Church Recording**:
+The MP3 a church uploads of a Song that isn't on Spotify (decision 0018),
+private to the people who may listen. On screen it is "MP3".
+_Avoid_: track, practice track
+
 **Song**:
 One track in the Song Pool: what Spotify says it is (or what a person typed,
 when it isn't on Spotify), its lyrics from

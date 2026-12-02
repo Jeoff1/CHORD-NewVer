@@ -580,6 +580,12 @@ a {
   color: #C9C3BF;
 }
 
+.chord-player__audio {
+  display: block;
+  width: 100%;
+  color-scheme: dark;
+}
+
 .chord-player__embed iframe {
   display: block;
   width: 100%;

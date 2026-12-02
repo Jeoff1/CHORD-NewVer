@@ -232,12 +232,15 @@ CHORDS AND PLAYBACK
   Leader and Pastoral Staff by default), through a permission. Team members
   see the words through the chord sheet.
 - A song that isn't on Spotify is added by hand (songs.add_song): its title,
-  artist and, optionally, a YouTube link. From a lineup's "Add a song" it goes
-  into the pool and the lineup at once, or not at all. Its video plays in
-  YouTube's own player on the lineup song page (decision 0017).
+  artist and, optionally, an MP3 or a YouTube link. From a lineup's "Add a song" it goes
+  into the pool and the lineup at once, or not at all. Its MP3 plays on the
+  Song Pool page and the lineup song page, for people who add or edit songs
+  and people who see a lineup it is in (decision 0018). Without an MP3, its
+  video plays in YouTube's own player on the lineup song page (decision 0017).
+- A song with an MP3 shows a small copyright notice on its Song Pool page.
 - Every other song plays from Spotify, on the lineup song page: Web Playback SDK for
   connected Premium users (max 5 users in Development Mode), embed player
-  otherwise. No audio is stored. Whenever the SDK can't be used, including a
+  otherwise. No audio from Spotify is stored. Whenever the SDK can't be used, including a
   429, the player shows a short message and falls back to the embed player or
   an "Open in Spotify" link, without retrying. The player gets the person's
   own short-lived access token from a POST-only, never-cached page and keeps

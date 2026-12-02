@@ -669,6 +669,8 @@ default ([[0016-system-roles-and-tags]]; rules in [[Design-Decisions]],
 
 - [x] Add a song by hand, from the Song Pool or straight into a lineup.
 - [x] An optional YouTube video, played on the lineup song page.
+- [x] An optional MP3 of the church's own, with a copyright notice
+  ([[0018-church-mp3-recordings]]).
 - [ ] The owner's click-through.
 
 ## Phase 9: Learning to rank

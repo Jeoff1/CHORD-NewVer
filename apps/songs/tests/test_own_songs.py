@@ -259,4 +259,4 @@ class PlayingTests(TestCase):
         self.assertNotContains(page, self.fix_url)
         page = self.page(make_user(role="editor"))
         self.assertContains(page, self.fix_url)
-        self.assertContains(page, "Add a YouTube video")
+        self.assertContains(page, "Add an MP3 or YouTube video")

@@ -152,7 +152,9 @@ Personal files (member photos, uploaded documents) use
 - Upload paths come from `random_upload_name(folder, filename)`, wrapped
   in a module-level function.
 - Serve a file from a permission-checked view with
-  `private_file_response(name, inline=...)`. Only images are shown inline;
+  `private_file_response(name, inline=...)`. Sound or video that plays in the
+  page uses `private_media_response(request, name, type)`, which lets a
+  player skip ahead. Only images are shown inline;
   everything else downloads.
 - Edit forms show the current file with `PrivateFileInput(url=...)`.
 

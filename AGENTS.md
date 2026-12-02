@@ -102,7 +102,11 @@ condition against this rule.
 - **Store only these Spotify fields:** track ID, title, artist, album and
   length, plus the ID of a playlist CHORD itself created, used only to find
   and update that playlist, never as model input or a training feature
-  (decision 0010). Never store audio.
+  (decision 0010). Never store audio from Spotify or YouTube.
+- **The only audio CHORD stores is a church's own MP3** of a song that isn't
+  on Spotify (decision 0018): private, at most 15 MB, played only by people
+  who may listen (`recordings.may_listen`), never model input or a training
+  feature.
 - **Lyrics come only from LRCLIB,** never from Spotify or an unofficial
   Spotify lyrics endpoint.
 - **Never call Spotify Recommendations, Audio Features or Audio Analysis.**
@@ -128,7 +132,7 @@ condition against this rule.
 - **Tests never use the network or load a model.** Use the stand-ins the
   project provides; a test that needs Spotify, LRCLIB or a real model is
   wrong.
-- Lyrics and chord sheets are copyrighted: keep them inside the
+- Lyrics, chord sheets and uploaded MP3s are copyrighted: keep them inside the
   church's installation, and never put them in fixtures, seed data, the vault or
   logs. Seed data may use public-domain hymns only.
 

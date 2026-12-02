@@ -16,9 +16,8 @@ can play it. Approved by the project owner on 2026-12-02. It replaces the
 - **A YouTube link** (chosen). Nothing is downloaded or stored but the
   video's ID. It needs internet, and some videos can't be played outside
   YouTube; "Open on YouTube" covers those.
-- **Upload an audio file.** Not built: it goes against "Never store audio"
-  (AGENTS.md), and needs storage and proof of the church's rights. May come
-  later for recordings the church made itself.
+- **Upload an audio file.** Not built with this decision; built the same day
+  as [[0018-church-mp3-recordings]].
 - **A link to any other site.** Not built: links break or are private, and
   most can't be played on the page.
 

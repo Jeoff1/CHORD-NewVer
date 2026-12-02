@@ -13,8 +13,9 @@ from apps.church.scoping import church_scoped_manager
 from apps.core.models import PublicIdModel, TimeStampedModel
 from apps.core.music import KEY_CHOICES, Feel
 from apps.core.setting_lists import ChurchChoiceItem
+from apps.core.storage import get_private_storage
 
-from . import youtube
+from . import recordings, youtube
 
 
 def word_set(text):
@@ -86,6 +87,14 @@ class Song(PublicIdModel, TimeStampedModel):
     length_seconds = models.PositiveIntegerField("Length", null=True, blank=True)
     # Only the video's ID, to play it in YouTube's own player (decision 0017).
     youtube_id = models.CharField("YouTube video", max_length=11, blank=True)
+    # The church's own MP3, private to the people who may listen (0018).
+    audio = models.FileField(
+        "MP3",
+        storage=get_private_storage,
+        upload_to=recordings.upload_to,
+        max_length=300,
+        blank=True,
+    )
 
     # Lyrics (from LRCLIB; private to this installation).
     lyrics = models.TextField(blank=True)
@@ -181,6 +190,10 @@ class Song(PublicIdModel, TimeStampedModel):
     @property
     def youtube_url(self):
         return youtube.watch_url(self.youtube_id) if self.youtube_id else ""
+
+    @property
+    def audio_name(self):
+        return self.audio.name.rsplit("/", 1)[-1] if self.audio else ""
 
     @property
     def length_display(self):

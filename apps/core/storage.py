@@ -6,12 +6,13 @@ and returns ``private_file_response``.
 """
 
 import os
+import re
 import uuid
 
 from django import forms
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 
 
 class PrivateStorage(FileSystemStorage):
@@ -57,6 +58,68 @@ def private_file_response(name, *, inline=False):
         as_attachment=not inline,
         filename=os.path.basename(name),
     )
+
+
+RANGE = re.compile(r"bytes=(\d{0,15})-(\d{0,15})")
+CHUNK = 64 * 1024
+
+
+def private_media_response(request, name, content_type):
+    """Play a private file in the browser. The browser may ask for a part of
+    it (the Range header), which is how a player skips ahead; some refuse to
+    play without it. Never kept in a cache."""
+    if not name or not private_storage.exists(name):
+        raise Http404("File not found.")
+    size = private_storage.size(name)
+    part = _asked_part(request.headers.get("Range", ""), size)
+    if part == "outside":
+        response = HttpResponse(status=416)
+        response["Content-Range"] = f"bytes */{size}"
+        return response
+    start, end = part or (0, size - 1)
+    response = StreamingHttpResponse(
+        _read_part(name, start, end),
+        status=206 if part else 200,
+        content_type=content_type,
+    )
+    if part:
+        response["Content-Range"] = f"bytes {start}-{end}/{size}"
+    response["Content-Length"] = end - start + 1
+    response["Accept-Ranges"] = "bytes"
+    response["Content-Disposition"] = "inline"
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+def _asked_part(header, size):
+    """``(first byte, last byte)`` of the part asked for, ``"outside"`` when
+    the file has no such part, or None for the whole file (nothing, or
+    nothing understood, was asked)."""
+    match = RANGE.fullmatch(header.strip())
+    if match is None or match.groups() == ("", ""):
+        return None
+    first, last = match.groups()
+    if not first:  # the last so many bytes
+        count = int(last)
+        return (max(size - count, 0), size - 1) if count and size else "outside"
+    start = int(first)
+    if last and int(last) < start:
+        return None
+    if start >= size:
+        return "outside"
+    return start, min(int(last), size - 1) if last else size - 1
+
+
+def _read_part(name, start, end):
+    with private_storage.open(name, "rb") as file:
+        file.seek(start)
+        left = end - start + 1
+        while left > 0:
+            chunk = file.read(min(CHUNK, left))
+            if not chunk:
+                return
+            left -= len(chunk)
+            yield chunk
 
 
 class StoredFile(str):

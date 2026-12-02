@@ -70,10 +70,11 @@ urlpatterns = [
     path("new/", views.OwnSongCreateView.as_view(), name="create"),
     path("<uuid:public_id>/", views.SongDetailView.as_view(), name="detail"),
     path(
-        "<uuid:public_id>/title-and-video/",
+        "<uuid:public_id>/title-and-recording/",
         views.OwnSongUpdateView.as_view(),
         name="own_update",
     ),
+    path("<uuid:public_id>/audio/", views.SongAudioView.as_view(), name="audio"),
     path("<uuid:public_id>/edit/", views.SongUpdateView.as_view(), name="update"),
     path(
         "<uuid:public_id>/check-again/",

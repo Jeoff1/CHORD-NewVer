@@ -129,6 +129,8 @@ tr:hover .chord-art, .chord-row:hover .chord-art { transform: scale(1.05); box-s
 .chord-song-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1.1rem; margin-bottom: 1.25rem; }
 .chord-song-head__main { flex: 1 1 16rem; min-width: 0; }
 .chord-song-head__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* The copyright notice of a church's own MP3 (decision 0018): small print under the title. */
+.chord-song-head__notice { max-width: 34rem; margin: .5rem 0 0; color: var(--bs-secondary-color); font-size: .75rem; line-height: 1.4; }
 .chord-tracks .chord-row { padding-block: .75rem; }
 .chord-big-search { position: relative; flex: 1 1 22rem; max-width: 34rem; }
 .chord-big-search > .chord-icon { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--bs-secondary-color); pointer-events: none; }

@@ -2,6 +2,23 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: A church's own MP3 (branch `songs-not-on-spotify`)
+
+- **Why:** the owner: admins and editors should be able to upload an MP3 of
+  their own song, put it in a lineup and play it, with chord sheets as usual.
+- **What changed:** an MP3 box on the forms for songs added by hand; the
+  "Listen" card plays it, on the Song Pool page too; the copyright notice.
+  New: `songs/recordings.py`, `Song.audio` (migration `songs 0011`, one empty
+  column; applied to the development database), `songs:audio`,
+  `private_media_response`. "Title and video" is now "Title and recording".
+  [[0018-church-mp3-recordings]] added; `AGENTS.md`, [[Concept-Brief]],
+  [[Glossary]], [[workflow-spec]] and [[Design-Decisions]] updated.
+- **Checks:** `test_recordings.py`. 32 checks in headless Edge on a throwaway
+  database (dropped after): uploading, wrong and big files, playing and
+  skipping ahead, the notice, the lineup, the team, a chord sheet, removing,
+  light mode and a phone width. The sound was silence, so nobody listened to
+  a real song. The full `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-02: Songs not on Spotify (branch `songs-not-on-spotify`)
 
 - **Why:** the owner: an admin or editor may want a song Spotify doesn't

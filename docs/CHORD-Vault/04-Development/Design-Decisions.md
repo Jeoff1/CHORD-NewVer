@@ -2039,26 +2039,47 @@ label stays a label.
 
 - **Add by hand** on the Song Pool, or **Add it by hand** in a lineup's Add
   a song, for people with `songs.add_song` (and `worship.change_lineup` in a
-  lineup): title, artist or writer, and an optional YouTube link. Both are
-  Form Pop-ups.
+  lineup): title, artist or writer, and an optional MP3 and YouTube link. Both
+  are Form Pop-ups.
 - **From a lineup** the song goes into the pool and the chosen slot at once.
   When the lineup refuses it (the same title is there), nothing is added.
 - **A double** (the same title and artist in the church's pool) is refused.
 - **YouTube:** only a link to one video is accepted, and only its ID is
   kept. The "Listen" card shows YouTube's own player and "Open on YouTube".
   A song with a Spotify track always plays from Spotify.
-- **Title and video** on the song's page corrects them
+- **Title and recording** on the song's page corrects them
   (`songs.change_song`). It is no review of the Worship Check. A corrected
   title or artist looks the lyrics up again when they were missing or the
   lookup failed. A Spotify song keeps what Spotify says (404).
 - **Like any new song:** not checked yet, lyrics looked up at LRCLIB, left
   out of the Spotify playlist, never model input beyond its lyrics.
-- **Not built:** audio upload, typed lyrics, links to other sites, and
-  linking a song added by hand to a Spotify track later.
+- **Not built:** typed lyrics, links to other sites, and linking a song
+  added by hand to a Spotify track later.
 
 Tests: `apps/songs/tests/test_own_songs.py` (links, adding, correcting,
 playing) and `apps/worship/tests/test_lineup_own_song.py` (into a lineup, or
 not at all; slots; permissions). `test_isolation.py` covers both pages.
+
+### A church's own MP3 (owner, 2026-12-02; [[0018-church-mp3-recordings]])
+
+The owner's choices:
+
+- **Who uploads:** Administrators and Editors, for songs added by hand.
+- **Who listens:** they do, and anyone who sees a lineup the song is in (the
+  team, once it is confirmed). Anyone else gets 404.
+- **Where it plays:** the Song Pool page and the lineup's song page.
+- **The notice:** CHORD's one text, in small print under the song's name, on
+  the Song Pool page only. No box to confirm the church's rights.
+- **With a YouTube video too:** only the MP3 plays and shows.
+- **15 MB at most,** and no download button.
+
+Rules: the file must hold real MP3 sound, whatever its name says. It is kept
+in private storage. Replacing or removing it deletes the old file, and a song
+the lineup refuses leaves no file. The browser may ask for part of the file,
+so people can skip ahead. Nothing is kept in a cache.
+
+Tests: `apps/songs/tests/test_recordings.py` (the file, who may listen,
+playing part of it, the pages and the notice, chord sheets as usual).
 
 ---
 

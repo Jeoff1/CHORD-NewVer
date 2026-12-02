@@ -1,19 +1,23 @@
 {% load static %}
-{# Playing a song: the "Listen" card (Design-Decisions, Phase 7; the card, Phase 9A A7). Expects `playback` from playback_context() in apps/songs/views.py, and `here` (this page's URL). Four states: full playback in this browser, Spotify's embedded player, the YouTube video of a song that isn't on Spotify (decision 0017), or no playback. #}
+{# Playing a song: the "Listen" card (Design-Decisions, Phase 7; the card, Phase 9A A7). Expects `playback` from playback_context() in apps/songs/views.py, and `here` (this page's URL). Five states: full playback in this browser, Spotify's embedded player, the church's MP3 (decision 0018) or the YouTube video (0017) of a song that isn't on Spotify, or no playback. #}
 <section class="chord-player" id="listen" aria-labelledby="listen-title">
   <div class="chord-player__head">
     <h2 id="listen-title" class="chord-player__title">Listen</h2>
-    {% if playback %}<span class="chord-player__brand">{% if playback.youtube %}YouTube{% else %}Spotify{% endif %}</span>{% endif %}
+    {% if playback %}<span class="chord-player__brand">{% if playback.audio %}MP3{% elif playback.youtube %}YouTube{% else %}Spotify{% endif %}</span>{% endif %}
   </div>
 
   {% if not playback %}
-    {# The song has no Spotify track and no YouTube video. People who edit songs can add a video. #}
+    {# The song has no Spotify track, MP3 or YouTube video. People who edit songs can add one. #}
     <div class="chord-player__none">
       <span class="chord-player__none-icon" aria-hidden="true">{% include "includes/icons/play.html" with size=24 %}</span>
       <p class="chord-player__none-title">No playback for this song</p>
-      <p class="chord-player__none-text">This song isn't on Spotify and has no YouTube video yet. The chord sheet still works without it.</p>
-      {% if perms.songs.change_song %}<p class="chord-player__links"><a href="{% url 'songs:own_update' public_id=song.public_id %}" data-form-modal data-modal-size="sm">Add a YouTube video</a></p>{% endif %}
+      <p class="chord-player__none-text">This song isn't on Spotify and has no MP3 or YouTube video yet. The chord sheet still works without it.</p>
+      {% if perms.songs.change_song %}<p class="chord-player__links"><a href="{% url 'songs:own_update' public_id=song.public_id %}" data-form-modal data-modal-size="sm">Add an MP3 or YouTube video</a></p>{% endif %}
     </div>
+
+  {% elif playback.audio %}
+    {# The browser's own player, so it works without JavaScript; the file is private (songs:audio). No download button. #}
+    <audio class="chord-player__audio" controls controlslist="nodownload" preload="metadata" src="{{ playback.audio_url }}" aria-label="Play {{ playback.title }}"></audio>
 
   {% elif playback.youtube %}
     {# YouTube's own player: nothing is downloaded or stored. YouTube refuses to play ("Error 153") unless the page's site is sent as the referrer, which Django's default policy leaves out. #}

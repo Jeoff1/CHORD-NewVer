@@ -576,6 +576,8 @@ class AddOwnSongView(AddingMixin, ChurchFormKwargsMixin, FormPageMixin, FormView
             )
             if not added:
                 transaction.set_rollback(True)
+                if song.audio:  # the rollback doesn't take the file back
+                    song.audio.storage.delete(song.audio.name)
         if added:
             messages.success(self.request, f"{song.title} was added.")
         return redirect(lineup_url(self.service))

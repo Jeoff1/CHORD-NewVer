@@ -65,8 +65,8 @@ edits the lineup directly or sends it back with notes.
 The people who plan choose the lineup's songs; the suggestion pipeline
 below helps them (decision 0015). A song is added from the church's song
 pool, or found on Spotify and added to the pool first. A song that isn't on
-Spotify is typed in by hand, with a YouTube link if it has one (decision
-0017); there is no audio upload. Every song
+Spotify is typed in by hand, with the church's own MP3 (decision 0018) or a
+YouTube link (decision 0017) if it has one. Every song
 the system checks is saved, so the song pool grows from Spotify with each
 theme. Spotify supplies the candidates and the playback; the model reads
 only LRCLIB lyrics, the church's theme text (with the passage's Bible
@@ -123,7 +123,9 @@ score = w1·relevance + w2·familiarity + w3·season − w4·recency
 
 ## Playback, chord sheets and keys
 
-- **Playback**: Spotify is the only audio source. Each user can connect a
+- **Playback**: Spotify plays every song it has. A song that isn't on
+  Spotify plays the church's own MP3 or a YouTube video (decisions 0017 and
+  0018). Each user can connect a
   Spotify Premium account and play full tracks through the Web Playback
   SDK; anyone else gets the embedded player or an "Open in Spotify" link.
   On confirmation the lineup is saved as a Spotify playlist on the worship
@@ -201,7 +203,8 @@ score = w1·relevance + w2·familiarity + w3·season − w4·recency
   about 30 worship themes; the worship leader can edit them.
 - **CCLI / SongSelect**: none.
 - **Disagreement on a lineup**: the pastor's decision is final.
-- **Audio**: Spotify only; no practice-track uploads.
+- **Audio**: Spotify, or for a song that isn't on it the church's own MP3 or
+  a YouTube video (decisions 0017 and 0018, 2026-12-02).
 - **Attendance**: a headcount per service.
 - **Open**: must the proposal show a trained model, or is the
   embedding-and-rules pipeline, with learning-to-rank planned for later,

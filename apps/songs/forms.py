@@ -1,12 +1,14 @@
 import re
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 from django.db.models import Q
 
 from apps.church.scoping import ChurchFormMixin
 from apps.core.music import KEY_CHOICES
+from apps.core.storage import PrivateFileInput
 
-from . import pool, youtube
+from . import pool, recordings, youtube
 from .chords import MAX_LENGTH
 from .models import Song, ThemeTag, WorshipCheckSettings
 
@@ -47,23 +49,28 @@ class SongForm(ChurchFormMixin, forms.ModelForm):
 
 class OwnSongForm(ChurchFormMixin, forms.ModelForm):
     """A song that isn't on Spotify, typed by hand (decision 0017): what it
-    is and, if it has one, its YouTube video."""
+    is and, if it has them, its MP3 (decision 0018) and YouTube video."""
 
     youtube_link = forms.CharField(
         label="YouTube link",
         required=False,
         max_length=300,
         widget=forms.URLInput(attrs={"placeholder": "https://youtu.be/…"}),
-        help_text="Optional. The team can then play the video on the song's page.",
+        help_text="Optional. The video plays on the song's page when there is no MP3.",
     )
 
     class Meta:
         model = Song
-        fields = ["title", "artist"]
-        labels = {"artist": "Artist or writer"}
+        fields = ["title", "artist", "audio"]
+        labels = {"artist": "Artist or writer", "audio": "MP3 file"}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, audio_url="#", **kwargs):
         super().__init__(*args, **kwargs)
+        audio = self.fields["audio"]
+        audio.help_text = "Optional, up to 15 MB. It plays on the song's page."
+        audio.widget = PrivateFileInput(
+            attrs={"accept": "audio/mpeg,.mp3"}, url=audio_url
+        )
         self.fields["youtube_link"].initial = self.instance.youtube_url
 
     def clean_title(self):
@@ -71,6 +78,12 @@ class OwnSongForm(ChurchFormMixin, forms.ModelForm):
 
     def clean_artist(self):
         return " ".join(self.cleaned_data["artist"].split())
+
+    def clean_audio(self):
+        upload = self.cleaned_data.get("audio")
+        if isinstance(upload, UploadedFile):
+            recordings.check(upload)
+        return upload
 
     def clean_youtube_link(self):
         link = self.cleaned_data["youtube_link"].strip()

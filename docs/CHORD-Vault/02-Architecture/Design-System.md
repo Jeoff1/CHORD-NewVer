@@ -791,11 +791,15 @@ The chord sheet's chords stay monospace, so they line up over the lyrics.
 2. **Embedded player** (not connected): Spotify's iframe inside the card,
    "Open in Spotify" and, when connections are set up, "Connect your
    Spotify account".
-3. **YouTube** (the song isn't on Spotify and has a video): YouTube's own
+3. **MP3** (the song isn't on Spotify and has one): the browser's own audio
+   player inside the card, with no download button. The Song Pool page shows
+   this card too, and a 12px copyright notice under the song's name
+   (`.chord-song-head__notice`).
+4. **YouTube** (the song isn't on Spotify, has no MP3 and has a video): YouTube's own
    player at 16:9 inside the card, and "Open on YouTube".
-4. **No playback** (no Spotify track and no video): a muted play icon, "No
-   playback for this song" and why, with "Add a YouTube video" for people
-   who edit songs.
+5. **No playback** (no Spotify track, MP3 or video): a muted play icon, "No
+   playback for this song" and why, with "Add an MP3 or YouTube video" for
+   people who edit songs.
 
 Touch targets are at least 44px; with `prefers-reduced-motion` the
 progress bar doesn't animate.

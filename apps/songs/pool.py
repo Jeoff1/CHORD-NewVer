@@ -21,6 +21,7 @@ SONG_AUDIT_FIELDS = {
     "Album": "album",
     "Spotify track ID": "spotify_id",
     "YouTube video": "youtube_url",
+    "MP3": "audio_name",
     "Lyrics": lambda song: song.get_lyrics_status_display(),
     "Worship check": lambda song: song.get_worship_check_display(),
     "Feel": lambda song: song.get_feel_display(),

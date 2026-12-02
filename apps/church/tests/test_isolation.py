@@ -60,6 +60,7 @@ OBJECT_URLS = {
     "songs:detail": lambda o: {"public_id": o["song"].public_id},
     "songs:update": lambda o: {"public_id": o["song"].public_id},
     "songs:own_update": lambda o: {"public_id": o["song"].public_id},
+    "songs:audio": lambda o: {"public_id": o["song"].public_id},
     "songs:check_again": lambda o: {"public_id": o["song"].public_id},
     "songs:chordsheet": lambda o: {"public_id": o["song"].public_id},
     "songs:chordsheet_approve": lambda o: {"pk": o["sheet"].pk},
@@ -144,6 +145,7 @@ NOT_CHECKED_WITH_OWN = {
     "teams:assignment_remove",  # needs a real assignment
     "worship:theme_document",  # needs a real sermon PDF (test_sermon_pdf.py)
     "songs:own_update",  # 404 for a Spotify song (songs/tests/test_own_songs.py)
+    "songs:audio",  # needs an MP3 (songs/tests/test_recordings.py)
 }
 
 # URLs taking an argument that is not another church's record, and why.

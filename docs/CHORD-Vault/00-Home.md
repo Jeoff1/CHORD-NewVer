@@ -10,8 +10,10 @@ development task.
 
 **Songs not on Spotify (2 Dec 2026), branch `songs-not-on-spotify`:** people
 who add songs may type one in, from the Song Pool or straight into a lineup,
-with a YouTube link the team can play on the song's page. Such a song isn't
-in the Spotify playlist ([[0017-songs-not-on-spotify]]; [[Worship]],
+with an MP3 of the church's own or a YouTube link. The MP3 is private and
+plays on the Song Pool page and the lineup's song page; a small copyright
+notice shows on the Song Pool page. Such a song isn't in the Spotify playlist
+([[0017-songs-not-on-spotify]], [[0018-church-mp3-recordings]]; [[Worship]],
 [[Design-Decisions]], "Songs not on Spotify").
 
 **System Roles and Tags (2 Dec 2026), branch `system-roles-tags-update`,
