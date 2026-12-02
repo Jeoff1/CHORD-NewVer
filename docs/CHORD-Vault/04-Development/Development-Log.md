@@ -2,6 +2,22 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: Schedule reports (branch `schedule-reports`)
+
+- **Why:** the owner asked for reports about the schedule (Sunday worship
+  services, what is next, and similar), like a monthly calendar report. Their
+  answers are in [[Design-Decisions]], "Schedule reports".
+- **What changed:** `schedule_reports.py`, `ScheduleReportView`, its page and
+  print stylesheet; report cards with a line on what each shows. `worship 0020`
+  adds the permission `worship.view_schedule_report`, held by Schedulers,
+  Editors and Administrators. No data changed. `AGENTS.md`, [[workflow-spec]],
+  [[Concept-Brief]], [[Glossary]] and [[Worship]] updated.
+- **Checks:** `test_schedule_reports.py` (47 tests). 29 checks in headless Edge
+  on a throwaway database (dropped after), in dark and light mode and on a
+  phone, and every report printed to PDF and looked at: days outside the dates
+  first printed white, as if nothing were planned, so they are shaded now. The
+  full `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-03: A church's own Bibles (branch `own-bibles`)
 
 - **Why:** the owner: the Administrator should be able to upload their own

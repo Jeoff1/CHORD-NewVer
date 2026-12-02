@@ -8,6 +8,11 @@ development task.
 
 ## Current status
 
+**Schedule reports (3 Dec 2026), branch `schedule-reports`:** four reports on
+the Reports page, each a printable monthly calendar or a list: the worship
+service schedule, what is coming up, the team's schedule and each service's
+readiness ([[Worship]], [[Design-Decisions]], "Schedule reports").
+
 **A church's own Bibles (3 Dec 2026), branch `own-bibles`:** the Administrator
 uploads free-to-use Bibles (CSV, JSON, XML or VPL) on the Bible settings page
 and turns each on or off, the World English Bible too. When more than one is on,

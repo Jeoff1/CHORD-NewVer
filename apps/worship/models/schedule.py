@@ -140,6 +140,7 @@ class WorshipService(PublicIdModel, TimeStampedModel):
         default_permissions = ("add", "change", "view")
         permissions = [
             ("record_attendance", "Can record the headcount of a worship service"),
+            ("view_schedule_report", "Can see the schedule reports"),
         ]
         constraints = [
             models.UniqueConstraint(

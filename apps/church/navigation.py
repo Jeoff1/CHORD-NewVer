@@ -243,7 +243,11 @@ def build(request, settings_menu=None):
             else None,
             _link(
                 user,
-                ("worship.view_song_usage", "worship.record_attendance"),
+                (
+                    "worship.view_schedule_report",
+                    "worship.view_song_usage",
+                    "worship.record_attendance",
+                ),
                 "Reports",
                 "worship:reports",
                 prefixes=("worship:report",),

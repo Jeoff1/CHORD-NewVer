@@ -166,6 +166,7 @@ score = w1·relevance + w2·familiarity + w3·season − w4·recency
 | Song library                          | Yes      | Songs found on Spotify, lyrics, tags, chord sheets, usage     |
 | Announcements                         | Yes      | Notes to the whole team or one service team                   |
 | Song usage report                     | Yes      | What was sung and when; overused songs                        |
+| Schedule reports (added 2026-12-03)   | Yes      | Printable monthly calendars of services, bookings and the team |
 | Member directory                      | Basic    | Names, contact details, households, team and role; CSV import; accounts for members in a batch (2026-11-24) |
 | Attendance                            | Basic    | Headcount per service                                         |
 | Leadership appointment and ordination | No       | Too complex for this system's purpose                         |

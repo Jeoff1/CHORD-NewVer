@@ -1468,7 +1468,8 @@ pages remain).
 - **Pending, not built** (need the lead developer or official references):
   the booking form benchmark (wedding, baptism and other forms: fields
   unchanged until references arrive); printable monthly calendar and
-  assignment schedules with speaker and songs; leaders notified of
+  assignment schedules with speaker and songs (built on 3 Dec 2026 without the
+  speaker: "Schedule reports"); leaders notified of
   assignment replies; Roles shown as "Ministry" with a select; the ML
   justification text. Already built: Accept and Decline on My Schedule
   with reply badges, and the song usage report. A printable member report
@@ -2094,6 +2095,41 @@ The owner's choices:
   editing it (28 Nov 2026's Church CMS).
 
 Tests: `apps/accounts/tests/test_admin_access.py`.
+
+---
+
+## Schedule reports (owner, 2026-12-03)
+
+The owner's choices:
+
+- **Four reports, each like a monthly calendar:** Worship Service schedule
+  (theme, scripture, songs, team, status), Coming up (services and bookings
+  together), Praise Team schedule (who serves when, and their reply) and Worship
+  Service readiness (what is still missing). A List shows the same beside it.
+- **"Next events"** means coming services and bookings. Events stay out of scope.
+- **Sundays:** every service is there, with a filter for the day of the week.
+- **Who:** Administrators, Schedulers and Editors
+  (`worship.view_schedule_report`). Booking details only for people who see
+  bookings; others get "Booked".
+- **Out of CHORD:** print (or save as PDF from the print window) and CSV.
+- **Dates:** the next 30 days first; this week, this month, next month, custom
+  dates up to a year, and arrows from month to month. Past dates work too.
+- **No speaker.** CHORD doesn't store one.
+
+How they work:
+
+- A calendar shows whole months, so days outside the dates are grey, on paper
+  too, with a note: an empty white day must mean nothing is scheduled.
+- Songs come only from confirmed lineups, since a printed report may be handed
+  to the team.
+- A report about a switched-off Module isn't there (Coming up without Bookings,
+  the team schedule without Teams).
+- Printing uses a print stylesheet, no PDF library, on A4 landscape with a month
+  to a page. The CSV is safe to open in a spreadsheet.
+- This builds the "printable monthly calendar and assignment schedules" that
+  UI/UX v5 left pending, without the speaker.
+
+Tests: `apps/worship/tests/test_schedule_reports.py`.
 
 ---
 

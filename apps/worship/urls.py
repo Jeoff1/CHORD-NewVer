@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.core.setting_lists import SettingList, setting_list_urls
 
+from . import schedule_reports
 from .forms import SeasonForm
 from .models import Season
 from .views import bibles, lineups, reports, schedule, suggestions
@@ -179,6 +180,14 @@ urlpatterns = [
     ),
     # Reports
     path("reports/", reports.ReportsView.as_view(), name="reports"),
+    *[
+        path(
+            f"reports/{kind}/",
+            reports.ScheduleReportView.as_view(kind=kind),
+            name=f"report_{kind.replace('-', '_')}",
+        )
+        for kind in schedule_reports.KINDS
+    ],
     path(
         "reports/song-usage/",
         reports.SongUsageReportView.as_view(),

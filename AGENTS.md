@@ -48,6 +48,8 @@ worship workflow, in its smallest useful form:
 - Announcements to the whole team or one service team
 - Attendance as a headcount per service
 - Song usage report
+- Schedule reports (owner, 2026-12-03): worship services and bookings only,
+  as a printable monthly calendar; no events, and nothing new to type in
 
 **Out of scope:** giving and finance (including fees for occasions),
 records, managing ministries (the Ministries on a person are only labels,

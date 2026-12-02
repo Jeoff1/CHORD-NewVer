@@ -249,6 +249,13 @@ Administrator. Each is on or off ([[0021-church-bibles]]). `Edition` in the
 code.
 _Avoid_: version, translation (a church may have two of the same)
 
+**Schedule report**:
+One of four reports on the Reports page about the schedule: the worship service
+schedule, what is coming up, the team's schedule, and each service's readiness.
+A service is **ready** when it has a theme, a team (with Teams on), songs and a
+confirmed lineup.
+_Avoid_: event report (CHORD has no events)
+
 **Deuterocanonical books**:
 The books in some churches' Bibles and not others' (Tobit, Judith,
 Wisdom of Solomon, Sirach, Baruch, the Maccabees and others). Offered for

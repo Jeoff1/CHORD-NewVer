@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% load static church %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/schedule_report.css' %}">{% endblock %}
+
+{% block content %}
+  {% comment %}
+    Schedule reports (the owner, 3 Dec 2026): one page for all four, as a monthly calendar or a list, with
+    the dates, the day of the week, Print and a CSV. Printing (schedule_report.css) leaves out the menus
+    and filters and gives each month its own page.
+  {% endcomment %}
+  <div data-soft-region="schedule-report" data-soft-paths="{{ soft_paths }}">
+  {% label "worship_service" as service_word %}
+  <div class="chord-no-print">
+    {% url 'worship:reports' as reports_url %}{% include "includes/back_link.html" with url=reports_url label="Reports" %}
+    <h1 class="h3 mb-1">{{ title }}</h1>
+    <p class="text-body-secondary">{{ description }}</p>
+    {% if links|length > 1 %}
+      <nav aria-label="Reports" class="chord-sched-tabs"><ul class="chord-seg">{% for label, url in links %}<li><a href="{{ url }}"{% if label == title %} aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}</ul></nav>
+    {% endif %}
+
+    <section class="card shadow-sm chord-sched-filters" aria-label="Dates">
+      <ul class="chord-seg mb-0" aria-label="Quick dates">
+        {% for key, label in periods %}<li><a href="{% querystring period=key month=None start=None end=None %}"{% if period.key == key %} aria-current="true"{% endif %}>{{ label }}</a></li>{% endfor %}
+      </ul>
+      <form method="get" class="chord-sched-form">
+        <input type="hidden" name="period" value="custom">
+        <input type="hidden" name="view" value="{{ view_as }}">
+        <div><label for="id_start" class="form-label small mb-1">From</label><input type="date" name="start" id="id_start" value="{{ period.start|date:'Y-m-d' }}" class="form-control form-control-sm" required></div>
+        <div><label for="id_end" class="form-label small mb-1">To</label><input type="date" name="end" id="id_end" value="{{ period.end|date:'Y-m-d' }}" class="form-control form-control-sm" required></div>
+        <div>
+          <label for="id_day" class="form-label small mb-1">Day</label>
+          <select name="day" id="id_day" class="form-select form-select-sm">
+            <option value="">Every day</option>
+            {% for number, name in weekdays %}<option value="{{ number }}"{% if number == weekday %} selected{% endif %}>{{ name }}s only</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Show</button>
+      </form>
+      {% if period.error %}<p class="text-danger small mb-0" role="alert">{{ period.error }} Showing the next 30 days instead.</p>{% endif %}
+    </section>
+
+    <div class="chord-report-summary">
+      <div class="chord-stats" aria-label="Summary">
+        {% for number, words in report.stats %}<div class="chord-stat"><span class="chord-stat__value">{{ number }}</span><span class="chord-stat__label">{{ words }}</span></div>{% endfor %}
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <ul class="chord-seg mb-0" aria-label="Show as">
+          <li><a href="{% querystring view='calendar' %}"{% if view_as == 'calendar' %} aria-current="true"{% endif %}>Calendar</a></li>
+          <li><a href="{% querystring view='list' %}"{% if view_as == 'list' %} aria-current="true"{% endif %}>List</a></li>
+        </ul>
+        <button type="button" class="btn btn-outline-secondary" data-print-page>Print</button>
+        <a href="{% querystring format='csv' %}" class="btn btn-outline-secondary" download>Download CSV</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="chord-print-only">
+    <p class="chord-print-church">{{ church.name }}</p>
+    <h1>{{ title }}{% if weekday_name %}: {{ weekday_name }}s{% endif %}</h1>
+    <p>{{ period.start|date:"M j, Y" }} to {{ period.end|date:"M j, Y" }}. Printed {% now "M j, Y" %}.</p>
+  </header>
+
+  {% if not report.rows and not report.items %}
+    <p class="alert alert-light border" role="status">Nothing is scheduled on these dates.</p>
+  {% endif %}
+
+  {% if view_as == "calendar" %}
+    {% if not period.whole_months %}<p class="small text-body-secondary chord-sched-note">Grey days are outside the dates of this report, so nothing on them is shown.</p>{% endif %}
+    {% for month in months %}
+      <section class="chord-sched-month" aria-labelledby="month-{{ month.first|date:'Y-m' }}">
+        {% if not forloop.first %}<p class="chord-print-only chord-print-church">{{ church.name }}: {{ title }}</p>{% endif %}
+        <div class="chord-cal-bar">
+          <div class="chord-cal-nav">
+            {% if forloop.first %}<a href="{% querystring period='month' month=previous_month start=None end=None %}" class="btn btn-outline-secondary chord-icon-btn chord-no-print" aria-label="Previous month">{% include "includes/icons/chevron-left.html" %}</a>{% endif %}
+            <h2 class="chord-cal-title" id="month-{{ month.first|date:'Y-m' }}">{{ month.first|date:"F Y" }}</h2>
+            {% if forloop.first %}<a href="{% querystring period='month' month=next_month start=None end=None %}" class="btn btn-outline-secondary chord-icon-btn chord-no-print" aria-label="Next month">{% include "includes/icons/chevron-right.html" %}</a>{% endif %}
+          </div>
+          {% if report.kind == "coming-up" %}
+            <ul class="chord-cal-legend" aria-label="Legend">
+              <li><span class="chord-cal-key chord-cal-key--service" aria-hidden="true"></span>{{ service_word }}</li>
+              <li><span class="chord-cal-key chord-cal-key--booking" aria-hidden="true"></span>Booking</li>
+            </ul>
+          {% endif %}
+        </div>
+        <div class="card shadow-sm chord-cal-card">
+          <div class="table-responsive">
+            <table class="chord-cal chord-sched-cal">
+              <thead><tr>{% for name in weekday_names %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+              <tbody>
+                {% for week in month.weeks %}
+                  <tr>
+                    {% for day in week %}
+                      <td class="chord-cal__day{% if not day.in_period %} is-outside{% endif %}{% if day.is_today %} is-today{% endif %}">
+                        <div class="chord-cal__num"{% if day.is_today %} aria-label="Today, {{ day.date|date:'F j' }}"{% endif %}>{{ day.date.day }}</div>
+                        <div class="chord-cal__events">
+                          {% for item in day.items %}
+                            <{% if item.url %}a href="{{ item.url }}"{% else %}div{% endif %} class="chord-cal__event chord-cal__event--{{ item.kind }}{% if item.is_cancelled %} is-cancelled{% endif %}">
+                              <span class="chord-sched-name"><span class="chord-cal__time">{{ item.starts_at|date:"g:i A" }}</span> {{ item.name }}</span>
+                              {% if item.is_cancelled %}<span class="chord-sched-line">Cancelled</span>{% endif %}
+                              {% for text, tone in item.lines %}<span class="chord-sched-line{% if tone %} is-{{ tone }}{% endif %}">{{ text }}</span>{% endfor %}
+                            </{% if item.url %}a{% else %}div{% endif %}>
+                          {% endfor %}
+                        </div>
+                      </td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    {% endfor %}
+  {% elif report.rows %}
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 chord-sched-list">
+          <thead><tr>{% for column in report.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in report.rows %}
+              <tr>
+                {% for cell in row %}
+                  <td{% if cell.nowrap %} class="text-nowrap"{% endif %}>
+                    {% if cell.lines %}{% for line in cell.lines %}<div class="small">{{ line }}</div>{% endfor %}
+                    {% elif cell.tone %}<span class="chord-pill chord-pill--{{ cell.tone }}">{{ cell.text }}</span>
+                    {% elif cell.url %}<a href="{{ cell.url }}" class="fw-semibold">{{ cell.text }}</a>
+                    {% else %}{{ cell.text|default:"—" }}{% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+  </div>
+{% endblock %}

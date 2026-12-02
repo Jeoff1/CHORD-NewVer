@@ -108,6 +108,8 @@ PLANNING = [
     "worship.finalize_lineup",
     "worship.suggest_songs",
     "worship.view_searchrun",
+    # The schedule reports (the owner, 3 Dec 2026)
+    "worship.view_schedule_report",
     # Songs to choose from, add and correct, and chord sheets, approved at once
     "songs.view_song",
     "songs.view_lyrics",

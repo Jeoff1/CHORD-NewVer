@@ -679,6 +679,14 @@ Phase 9C (2026-11-26), **guided service planning** ([[Design-Decisions]],
   passage's text in `scripture_text`, part of the theme's body for
   suggestions. **Bible settings** (`BibleSettings`,
   `worship:bible_settings`) include the deuterocanonical books.
+- **Schedule reports** (`schedule_reports.py`, `views/reports.py`
+  `ScheduleReportView`, `worship/report_schedule.html`,
+  `static/css/schedule_report.css`): `build(kind, church, user, period,
+  weekday)` gives a `Report` with `items` for the monthly calendar and `rows`
+  for the list and CSV, from stored services, themes, lineups, assignments and
+  the calendar's booking sources. `read_period` reads the dates. Needs
+  `worship.view_schedule_report`. Nothing is stored. Tests:
+  `test_schedule_reports.py`.
 - **A church's own Bibles** ([[0021-church-bibles]]): `Bible` and `BibleBook`
   (one row per book) hold the text of an uploaded file, read by
   `bible/files.py` (CSV, JSON, XML, VPL; nothing in it is trusted). `bible/`
@@ -842,6 +850,7 @@ in pop-ups. Saving the theme or confirming stays on the step.
 | `worship.change_lineup` or `worship.finalize_lineup` | Save to Spotify; seeing a personal playlist's line |
 | `church.change_churchprofile`                | Connecting and disconnecting the Church Spotify Account |
 | `worship.manage_bibles`                      | Uploading and deleting Bibles, and turning them on or off |
+| `worship.view_schedule_report`               | The schedule reports |
 | (signed in)                                  | Connecting one's own Spotify account; playback |
 
 System Roles ([[Accounts]], [[0016-system-roles-and-tags]],

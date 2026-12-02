@@ -1,0 +1,66 @@
+/* Schedule reports (the owner, 3 Dec 2026): the monthly calendar and list, and how they print.
+ * Loaded only by worship/report_schedule.html, so @page never reaches another page. */
+.chord-print-only { display: none; }
+.chord-sched-filters { display: flex; flex-direction: column; align-items: flex-start; gap: .85rem; margin-bottom: 1rem; padding: .9rem 1rem; }
+.chord-sched-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.chord-sched-month + .chord-sched-month { margin-top: 1.75rem; }
+.chord-sched-note { margin-bottom: .75rem; }
+@media (max-width: 767.98px) {
+  /* The report tabs scroll sideways instead of breaking each name over three lines. */
+  .chord-sched-tabs { overflow-x: auto; }
+  .chord-sched-tabs .chord-seg { flex-wrap: nowrap; width: max-content; }
+  .chord-sched-tabs .chord-seg a, .chord-sched-filters .chord-seg a { white-space: nowrap; }
+  .chord-sched-filters .chord-seg { border-radius: 1.1rem; overflow: visible; flex-wrap: wrap; }
+}
+
+/* A report shows everything in a day, so text wraps instead of being cut with "...". */
+.chord-sched-cal .chord-cal__event { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+.chord-sched-name { display: block; font-weight: 600; }
+.chord-sched-line { display: block; font-size: .74rem; line-height: 1.35; }
+.chord-sched-line.is-strong { font-weight: 700; }
+.chord-sched-line.is-muted { opacity: .8; }
+.chord-sched-line.is-warning, .chord-sched-line.is-success { font-weight: 700; }
+.chord-cal__event.is-cancelled .chord-sched-line { text-decoration: none; display: inline-block; }
+
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .chord-sb, .chord-hd, .chord-skip, .chord-msgs, .chord-set, .chord-admin-access, .chord-no-print, .modal, dialog { display: none !important; }
+  .chord-print-only { display: block; margin-bottom: 4mm; }
+  .chord-print-only h1 { margin: 0; font-size: 15pt; font-weight: 800; }
+  .chord-print-only p { margin: 0; font-size: 9pt; }
+  .chord-print-church { font-weight: 700; }
+
+  /* Black on white paper, also from dark mode. */
+  html, body { background: #fff !important; }
+  html body *, html[data-bs-theme=dark] body * { color: #000 !important; background: transparent !important; box-shadow: none !important; animation: none !important; transition: none !important; opacity: 1 !important; }
+  .chord-app, .chord-app__body, .chord-app__main { display: block !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; width: 100% !important; max-width: none !important; overflow: visible !important; }
+  .table-responsive, .card, .chord-cal-card { overflow: visible !important; border: 0 !important; border-radius: 0 !important; }
+  a { text-decoration: none !important; }
+
+  .chord-sched-month + .chord-sched-month { margin-top: 0; break-before: page; }
+  .chord-sched-month .chord-cal-bar { margin-bottom: 2mm; }
+  .chord-cal-title { min-width: 0; font-size: 13pt; text-align: left; }
+  .chord-sched-cal { min-width: 0; }
+  .chord-sched-cal th { padding: 1mm; font-size: 8pt; border: 1px solid #000; }
+  .chord-sched-cal .chord-cal__day { height: 22mm; padding: 1mm; border: 1px solid #777 !important; }
+  .chord-sched-cal tr { break-inside: avoid; }
+  .chord-cal__num { display: block; width: auto; height: auto; margin: 0; font-size: 8pt; text-align: right; }
+  .chord-cal__day.is-outside .chord-cal__num { color: #666 !important; }
+  /* Shaded on paper too, even when the browser leaves backgrounds out. */
+  html body .chord-sched-cal .chord-cal__day.is-outside { background: #ddd !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .chord-sched-note { margin-bottom: 1mm; font-size: 8pt; }
+  .chord-cal__day.is-today .chord-cal__num { font-weight: 600; }
+  .chord-sched-cal .chord-cal__event { padding: .5mm 1mm; border: 1px solid #999; border-radius: 1mm; font-size: 7.5pt; }
+  .chord-sched-cal .chord-cal__event--booking { border-left: 1.2mm solid #000; }
+  .chord-sched-line { font-size: 7pt; }
+  .chord-cal-legend { font-size: 8pt; }
+  .chord-cal-key { border: 1px solid #000; }
+  .chord-cal-key--booking { border-left: 1.2mm solid #000; }
+
+  .chord-sched-list { font-size: 8.5pt; }
+  .chord-sched-list th, .chord-sched-list td { padding: 1mm 1.5mm !important; border: 1px solid #999 !important; }
+  .chord-sched-list thead { display: table-header-group; }
+  .chord-sched-list tr { break-inside: avoid; }
+  .chord-sched-list .chord-pill { padding: 0; font-size: inherit; }
+  .chord-sched-list .chord-pill::before { display: none; }
+}

@@ -481,6 +481,7 @@ form label.chord-pick__option, .chord-pick__option { position: relative; display
 .chord-report-card:hover .chord-row__chev { transform: translateX(3px); }
 .chord-report-card__icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 12px; background: var(--chord-gold-tint); color: #173630; }
 [data-bs-theme=dark] .chord-report-card__icon { background: #2E4A44; color: #E5C690; }
+.chord-report-card__text { display: block; margin-top: .15rem; font-family: "Fira Sans Condensed", sans-serif; font-size: .88rem; font-weight: 400; color: var(--bs-secondary-color); }
 .chord-report-card__label { flex: 1; font-family: Raleway, "Fira Sans Condensed", sans-serif; font-size: 1.05rem; font-weight: 800; }
 .chord-period { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; margin-bottom: 1rem; padding: .85rem 1rem; }
 .chord-report-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }

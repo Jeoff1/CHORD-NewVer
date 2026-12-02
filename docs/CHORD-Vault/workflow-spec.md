@@ -431,6 +431,13 @@ Some are stored as fields rather than tables of their own, or not stored:
   more often than the recent-use window allows; there is no separate
   overused-songs report. The report needs the permission
   worship.view_song_usage (Worship Leader and Pastoral Staff by default).
+- Schedule reports (2026-12-03, [[Design-Decisions]], "Schedule reports"): the
+  worship service schedule, what is coming up (services and bookings), the
+  team's schedule and each service's readiness, as a monthly calendar or a list
+  over dates the person chooses, printed or as CSV. For people with
+  worship.view_schedule_report (Admin, Scheduler, Editor). Songs come only from
+  confirmed lineups; bookings show only as "Booked" to people who may not see
+  them.
 - Attendance report: the headcount of each service held, for people who may
   record headcounts; it doesn't exist until a headcount has been recorded.
 

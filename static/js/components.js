@@ -153,6 +153,11 @@
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) document.querySelectorAll("form").forEach(reset);
   });
+  /* Print: the schedule reports (schedule_report.css says how they print). */
+  document.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest("[data-print-page]")) window.print();
+  });
+
   /* A button with data-confirm outside a form (or a link). */
   document.addEventListener("click", function (event) {
     var link = event.target.closest("a[data-confirm]");
