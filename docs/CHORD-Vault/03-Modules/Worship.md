@@ -362,7 +362,8 @@ Built in Phase 6, part B (2026-11-19), **feedback, usage and reports**:
   section links):
   - **Song usage**: songs from confirmed lineups of services held, most
     used first, with times, last use and every date, for a period (From
-    and To). Songs sung again within the repeat window are highlighted:
+    and To). Songs sung again within the repeat window have a note, with no colour (the
+    owner, 3 Dec 2026):
     used more often than the recent-use window allows. **Download CSV**:
     song, artist, times, last used, dates, and whether sung again within
     the window. No lyrics.

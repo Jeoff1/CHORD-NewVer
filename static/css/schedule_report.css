@@ -6,10 +6,7 @@
 .chord-sched-month + .chord-sched-month { margin-top: 1.75rem; }
 .chord-sched-note { margin-bottom: .75rem; }
 @media (max-width: 767.98px) {
-  /* The report tabs scroll sideways instead of breaking each name over three lines. */
-  .chord-sched-tabs { overflow-x: auto; }
-  .chord-sched-tabs .chord-seg { flex-wrap: nowrap; width: max-content; }
-  .chord-sched-tabs .chord-seg a, .chord-sched-filters .chord-seg a { white-space: nowrap; }
+  .chord-sched-filters .chord-seg a { white-space: nowrap; }
   .chord-sched-filters .chord-seg { border-radius: 1.1rem; overflow: visible; flex-wrap: wrap; }
 }
 

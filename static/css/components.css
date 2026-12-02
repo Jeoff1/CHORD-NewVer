@@ -483,7 +483,14 @@ form label.chord-pick__option, .chord-pick__option { position: relative; display
 [data-bs-theme=dark] .chord-report-card__icon { background: #2E4A44; color: #E5C690; }
 .chord-report-card__text { display: block; margin-top: .15rem; font-family: "Fira Sans Condensed", sans-serif; font-size: .88rem; font-weight: 400; color: var(--bs-secondary-color); }
 .chord-report-card__label { flex: 1; font-family: Raleway, "Fira Sans Condensed", sans-serif; font-size: 1.05rem; font-weight: 800; }
-.chord-period { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; margin-bottom: 1rem; padding: .85rem 1rem; }
+/* In a row and only as wide as it needs: a .card alone stacks its parts (owner, 3 Dec 2026). */
+.chord-period { display: flex; flex-flow: row wrap; align-items: flex-end; width: fit-content; max-width: 100%; gap: .75rem; margin-bottom: 1rem; padding: .85rem 1rem; }
+/* On phones the report tabs scroll sideways instead of breaking each name over three lines. */
+@media (max-width: 767.98px) {
+  .chord-report-tabs { overflow-x: auto; }
+  .chord-report-tabs .chord-seg { flex-wrap: nowrap; width: max-content; }
+  .chord-report-tabs .chord-seg a { white-space: nowrap; }
+}
 .chord-report-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .chord-report-summary .chord-stats { margin: 0; }
 @media (prefers-reduced-motion: reduce) {

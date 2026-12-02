@@ -18,7 +18,7 @@
     <h1 class="h3 mb-1">{{ title }}</h1>
     <p class="text-body-secondary">{{ description }}</p>
     {% if links|length > 1 %}
-      <nav aria-label="Reports" class="chord-sched-tabs"><ul class="chord-seg">{% for label, url in links %}<li><a href="{{ url }}"{% if label == title %} aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}</ul></nav>
+      <nav aria-label="Reports" class="chord-report-tabs"><ul class="chord-seg">{% for label, url in links %}<li><a href="{{ url }}"{% if label == title %} aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}</ul></nav>
     {% endif %}
 
     <section class="card shadow-sm chord-sched-filters" aria-label="Dates">

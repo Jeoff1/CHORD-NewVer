@@ -377,7 +377,7 @@ Which Songs were in the confirmed Lineups of Worship Services (not
 cancelled), and when. Computed when needed, never stored. Ranking counts
 every confirmed Lineup of an earlier Worship Service, as familiarity and
 recent use; the song usage report counts only Worship Services already
-held. A song sung again sooner than the repeat window is highlighted in the
+held. A song sung again sooner than the repeat window has a note in the
 report.
 _Avoid_: play count, plays (nothing is counted from Spotify)
 

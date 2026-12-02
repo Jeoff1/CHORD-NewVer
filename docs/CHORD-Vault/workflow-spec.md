@@ -426,7 +426,7 @@ Some are stored as fields rather than tables of their own, or not stored:
 - Song usage: computed from confirmed lineups when needed, not stored;
   cancelled services never count. Ranking counts every confirmed lineup of a
   service before the one being ranked, even one not held yet; the song
-  usage report counts only services already held. The report highlights
+  usage report counts only services already held. The report notes
   songs sung again sooner than the repeat window (Suggestion Settings), so
   more often than the recent-use window allows; there is no separate
   overused-songs report. The report needs the permission

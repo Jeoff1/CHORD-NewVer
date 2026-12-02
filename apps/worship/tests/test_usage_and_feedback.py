@@ -317,14 +317,14 @@ class SongUsageReportTests(ReportTestCase):
         )
         self.assertEqual([(r.song.title, r.times) for r in rows], [("Every Week", 1)])
 
-    def test_the_page_highlights_songs_sung_again(self):
+    def test_the_page_notes_songs_sung_again_without_colour(self):
         for user in (self.leader, self.pastor):
             self.client.force_login(user)
             page = self.client.get(self.URL)
             self.assertContains(page, "Every Week")
             self.assertContains(page, "Choir (1900)")
-            self.assertContains(page, "Sung again within the repeat window")
-            self.assertContains(page, 'class="table-warning"', count=1)
+            self.assertContains(page, "Sung again within 4 weeks</div>", count=1)
+            self.assertNotContains(page, "table-warning")
             self.assertNotContains(page, "Only In A Draft")
             self.assertNotContains(page, "Next Week")
             self.assertNotContains(page, "Cancelled")

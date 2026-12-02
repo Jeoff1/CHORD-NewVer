@@ -8,12 +8,13 @@
   <div data-soft-region="report" data-soft-paths="{% url 'worship:report_song_usage' %} {% url 'worship:report_attendance' %}">
   {% label "lineup" as lineup_word %}{% label "lineup" plural=True as lineups_word %}{% label "worship_service" plural=True as services_word %}
   {% include "worship/includes/report_header.html" with title="Song usage" %}
-  <p class="text-body-secondary">Songs in the confirmed {{ lineups_word|lower }} of {{ services_word|lower }} already held.{% if window_weeks %} Highlighted songs were sung again within {{ window_weeks }} week{{ window_weeks|pluralize }}, the repeat window: more often than the recent-use window allows.{% endif %}</p>
+  <p class="text-body-secondary">Songs in the confirmed {{ lineups_word|lower }} of {{ services_word|lower }} already held.{% if window_weeks %} A song sung twice within {{ window_weeks }} week{{ window_weeks|pluralize }}, the repeat window, has a note under its name.{% endif %}</p>
+  {# No coloured rows (owner, 3 Dec 2026): the note alone says it. #}
   {% if rows %}
     <div class="chord-report-summary">
       <div class="chord-stats" aria-label="Summary">
         <div class="chord-stat"><span class="chord-stat__value">{{ rows|length }}</span><span class="chord-stat__label">song{{ rows|length|pluralize }}</span></div>
-        {% if window_weeks %}<div class="chord-stat"><span class="chord-stat__value">{{ sung_again|default:0 }}</span><span class="chord-stat__label">sung again within the repeat window</span></div>{% endif %}
+        {% if window_weeks %}<div class="chord-stat"><span class="chord-stat__value">{{ sung_again|default:0 }}</span><span class="chord-stat__label">sung again within {{ window_weeks }} week{{ window_weeks|pluralize }}</span></div>{% endif %}
       </div>
       <a href="?{% if query %}{{ query }}&amp;{% endif %}format=csv" class="btn btn-outline-secondary">{% include "includes/icons/upload.html" with size=16 %}Download CSV</a>
     </div>
@@ -25,8 +26,8 @@
           </thead>
           <tbody>
             {% for row in rows %}
-              <tr{% if row.sung_again %} class="table-warning"{% endif %}>
-                <td><span class="fw-semibold">{% if perms.songs.view_song %}<a href="{% url 'songs:detail' public_id=row.song.public_id %}">{{ row.song.title }}</a>{% else %}{{ row.song.title }}{% endif %}</span><div class="small text-body-secondary">{{ row.song.artist }}</div>{% if row.sung_again %}<div class="small">Sung again within the repeat window</div>{% endif %}</td>
+              <tr>
+                <td><span class="fw-semibold">{% if perms.songs.view_song %}<a href="{% url 'songs:detail' public_id=row.song.public_id %}">{{ row.song.title }}</a>{% else %}{{ row.song.title }}{% endif %}</span><div class="small text-body-secondary">{{ row.song.artist }}</div>{% if row.sung_again %}<div class="small text-body-secondary">Sung again within {{ window_weeks }} week{{ window_weeks|pluralize }}</div>{% endif %}</td>
                 <td class="text-end">{{ row.times }}</td>
                 <td>{{ row.last_used|date:"M j, Y" }}</td>
                 <td class="small">{% for day in row.days %}{{ day|date:"M j, Y" }}{% if not forloop.last %}; {% endif %}{% endfor %}</td>

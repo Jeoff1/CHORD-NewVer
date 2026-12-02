@@ -2,6 +2,19 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: Tidier song usage report (branch `schedule-reports`)
+
+- **Why:** the owner: the highlighted songs were unnecessary, and the date filter
+  sat in a large empty box.
+- **What changed:** the date filter is one row, only as wide as it needs (the
+  card's own column layout had stacked it; the Attendance report shares it).
+  Rows have no colour: a song sung again within the repeat window has a small
+  note. On phones the report tabs scroll sideways on every report (the new
+  schedule reports had made them wrap here). No model change or migration.
+- **Checks:** the updated report tests; headless Edge on a throwaway database
+  (dropped after) in dark and light mode and on a phone. The full
+  `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-03: Schedule reports (branch `schedule-reports`)
 
 - **Why:** the owner asked for reports about the schedule (Sunday worship

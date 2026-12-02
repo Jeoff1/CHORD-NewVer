@@ -3,7 +3,7 @@
 {% url 'worship:reports' as reports_url %}{% include "includes/back_link.html" with url=reports_url label="Reports" %}
 <h1 class="h3 mb-3">{{ title }}</h1>
 {% if links|length > 1 %}
-  <nav aria-label="Reports">
+  <nav aria-label="Reports" class="chord-report-tabs">
     <ul class="chord-seg">
       {% for label, url in links %}<li><a href="{{ url }}"{% if label == title %} aria-current="page"{% endif %}>{{ label }}</a></li>{% endfor %}
     </ul>

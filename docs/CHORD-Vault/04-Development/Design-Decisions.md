@@ -252,6 +252,7 @@ Tests: a moved song's reason names its new slot's feel; full names with the user
 
 ### Song usage report: overused songs (review F2)
 
+- **Changed on 2026-12-03 (the owner):** no coloured rows. A song sung again within the repeat window has a small plain note under its name instead, and the count stays above the table. Where this section says highlighted, read noted.
 - There is no separate overused-songs report. The song usage report highlights songs used more often than the recent-use window allows (the repeat window in Suggestion Settings).
 - "More often than the window allows" means sung again sooner than the repeat window (approved after part B). With the default of 4 weeks, a song sung 3 weeks apart is highlighted; one sung exactly 4 weeks apart isn't. A repeat window of 0 highlights nothing.
 
