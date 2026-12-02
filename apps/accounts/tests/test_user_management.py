@@ -87,7 +87,7 @@ class UserCreateTests(TestCase):
         self.assertTrue(user.check_password(TEST_PASSWORD))
         event = AuditEvent.objects.get(action=AuditEvent.Action.CREATED)
         self.assertEqual(event.changes["System Role"], ["", "Viewer"])
-        self.assertEqual(event.changes["Tags"], ["", "Vocals"])
+        self.assertEqual(event.changes["Ministries"], ["", "Vocals"])
         self.assertNotIn("Password", event.changes)
 
 
@@ -125,7 +125,7 @@ class UserUpdateTests(TestCase):
         self.client.post(self.url(user), edit_data(user, tags=[pastor.pk]))
         self.assertEqual(list(user.tags_in(first_church())), [pastor])
         event = AuditEvent.objects.get()
-        self.assertEqual(event.changes["Tags"], ["", "Pastor"])
+        self.assertEqual(event.changes["Ministries"], ["", "Pastor"])
 
     def test_the_role_field_offers_the_levels_and_no_role(self):
         page = self.client.get(self.url(make_user()))

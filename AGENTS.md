@@ -50,7 +50,8 @@ worship workflow, in its smallest useful form:
 - Song usage report
 
 **Out of scope:** giving and finance (including fees for occasions),
-records, ministries, events, leadership appointment or ordination
+records, managing ministries (the Ministries on a person are only labels,
+decision 0016), events, leadership appointment or ordination
 workflows, SMS messaging, check-in and follow-up, and per-person attendance
 (the adviser's "who attended a service" is on hold until the user decides).
 Raise it with
@@ -68,7 +69,7 @@ Every feature follows this:
   on or off; a switched-off Module is hidden, and its data stays intact.
 - **Church practice is data the church enters.** Anything that differs
   between churches (which kinds of service it holds, their song slots,
-  theme tags, seasons, people's tags, search genres, ranking weights) is a
+  theme tags, seasons, ministries, search genres, ranking weights) is a
   model or setting the church edits, with neutral defaults. Wording is the
   exception: see Labels below.
 - **Code branches only on settings.** Write `if template.repeats_weekly`,
@@ -176,7 +177,8 @@ Workflow rules that hold in every phase:
 - The pastor's decision on a lineup is final. Build this as a permission
   held by the Editor level (System Roles, decision 0016), never as a check
   on a role name, so it follows the core rule above. Access comes only
-  from the fixed System Roles; Tags (Pastor, Guitar) never give access.
+  from the fixed System Roles; Ministries (Pastor, Guitar; `Tag` in the
+  code) never give access.
 - If a task would break any rule in this file or an agreed decision, stop
   and ask me first. Explain the conflict and suggest an option that keeps
   the rule. If something is unclear, ask instead of guessing.

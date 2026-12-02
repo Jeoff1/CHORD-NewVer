@@ -1842,6 +1842,11 @@ How much a person can do and who they are in the church are separate
 (the owner's summary, 2 Dec 2026; questions answered the same day). Built
 on branch `system-roles-and-tags`, pushed as `system-roles-tags-update`.
 
+> **On screen, Tags are Ministries** (the owner, later on 2 Dec 2026): Tags
+> → Ministries, Praise Team tag → Praise Team ministry. The code, its URLs
+> and the rules below keep the name Tag. Songs' Theme Tags are unrelated and
+> keep their name.
+
 ### Church member, System Roles, Tags
 
 - **Church member:** everyone with an active Membership, with no role and

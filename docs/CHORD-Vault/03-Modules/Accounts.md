@@ -107,13 +107,14 @@ what each level may do. Part of the core; it can't be switched off. App:
   to everyone and their own account need no permission; the service page
   shows lineups, the team, suggestions and theme notes only to holders of
   their own permissions. Tests: `apps/accounts/tests/test_church_member.py`.
-- **Tag** (`accounts.Tag`, a Church-edited List): a label for people, such
+- **Ministry** (`accounts.Tag`, a Church-edited List; called Tags on screen
+  until 2 Dec 2026, and still `Tag` in the code and URLs): a label for people, such
   as Pastor or Guitar, many per person on their Membership, giving no
   access. `is_team_slot` marks a **Praise Team tag** (a voice or
   instrument people are assigned to, in Teams). A new church gets Vocals,
   Acoustic guitar, Electric guitar, Bass, Keys and Drums (Praise Team
   tags) and Pastor and Worship Leader (labels) from `tags.seed`. The list
-  is at **Members > Tags** (`/accounts/tags/`, a `SettingList`; needs
+  is at **Members > Ministries** (`/accounts/tags/`, a `SettingList`; needs
   `accounts.view_tag`, adding and editing `add_tag` / `change_tag`:
   Administrators and Editors; a tag's kind is chosen when it is added, and
   only holders of `accounts.change_user` change it afterwards,
@@ -171,7 +172,7 @@ what each level may do. Part of the core; it can't be switched off. App:
   - the list shows each person's role ("Church member" without one) and
     tags, and filters by tag;
   - set a new password for a user;
-  - **Role and tag history** on the edit page (Phase 9A, A2): every
+  - **Role and ministry history** on the edit page (Phase 9A, A2): every
     change to the user's System Role, Tags or Active status from the audit
     trail (and "Roles" from entries before 2 Dec 2026), newest first, with
     who made it. Changing a role never deletes what the person did before.

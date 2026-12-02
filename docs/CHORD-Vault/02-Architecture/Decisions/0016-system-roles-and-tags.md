@@ -14,6 +14,12 @@ Leader, Vocals, Guitar); tags give no access. Everyone with an active
 Membership is a **church member**, which is not a role and needs no
 assigning. This replaces [[0003-editable-roles]].
 
+> **The word on screen is Ministry** (the owner, 2 Dec 2026): what this
+> decision calls a Tag, people see as a Ministry, and a Praise Team tag as a
+> Praise Team ministry. The code keeps `Tag`, its table and its URLs. It is
+> still only a label: managing ministries stays out of scope
+> ([[0005-worship-planning-scope]]).
+
 ## Why this keeps the core rule
 
 [[0003-editable-roles]] rejected fixed roles because they hard-code one way

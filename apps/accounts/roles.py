@@ -43,7 +43,7 @@ LEVELS = [
         "Editor",
         "Creates worship services and their themes, builds and confirms "
         "lineups with the final say, keeps songs and chord sheets, handles "
-        "occasions, and keeps the church's Tags.",
+        "occasions, and keeps the church's Ministries.",
     ),
     (
         SCHEDULER,
@@ -83,7 +83,7 @@ LEVEL_PERMISSIONS = {
         "worship.view_lineup",
         "songs.view_chordsheet",
         # On the team: assignments, swaps, blackout dates and their own
-        # Praise Team tags
+        # Praise Team ministries
         "teams.view_assignment",
     ],
     SCHEDULE_VIEWER: [
@@ -97,7 +97,7 @@ LEVEL_PERMISSIONS = {
         "songs.view_lyrics",
         "songs.add_chordsheet",
         "songs.approve_chordsheet",
-        # The roster: assigning people and setting their Praise Team tags
+        # The roster: assigning people and setting their Praise Team ministries
         "teams.add_assignment",
         "teams.delete_assignment",
         "accounts.set_team_tags",

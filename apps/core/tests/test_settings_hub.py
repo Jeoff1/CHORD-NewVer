@@ -49,7 +49,7 @@ class MenuTests(TestCase):
         )
         # Users, roles and the Audit log are sidebar pages, not settings.
         every_page = [label for pages in found.values() for label in pages]
-        for page in ("Users", "System Roles", "Tags", "Audit log"):
+        for page in ("Users", "System Roles", "Ministries", "Audit log"):
             self.assertNotIn(page, every_page)
         # Team parts became Tags, a sidebar page (decision 0016).
         self.assertEqual(found["Teams and bookings"], ["Booking types"])

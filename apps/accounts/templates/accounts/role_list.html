@@ -5,9 +5,9 @@
 
 {% block content %}
   {# System Roles (decision 0016): a ranked ladder of fixed levels, highest first. Nothing here is editable. #}
-  {% page_header "System Roles" subtitle="How much a person can do in CHORD. Each level can do everything the levels below it can. A person holds one role or none; give it on their user page. Who they are in the church, such as Pastor or Guitar, is their Tags." %}
+  {% page_header "System Roles" subtitle="How much a person can do in CHORD. Each level can do everything the levels below it can. A person holds one role or none; give it on their user page. Where they serve, such as Pastor or Guitar, is in their Ministries." %}
     <a href="{% url 'accounts:permission_matrix' %}" class="btn btn-outline-primary">Permission matrix</a>
-    {% if perms.accounts.view_tag %}<a href="{% url 'accounts:tags_list' %}" class="btn btn-outline-secondary">Tags</a>{% endif %}
+    {% if perms.accounts.view_tag %}<a href="{% url 'accounts:tags_list' %}" class="btn btn-outline-secondary">Ministries</a>{% endif %}
   {% endpage_header %}
 
   <ol class="list-unstyled d-grid gap-3 mb-4" aria-label="System Roles, highest first">

@@ -11,11 +11,11 @@ from .models import Tag
 TAGS_LIST = SettingList(
     model=Tag,
     url_prefix="tags",
-    title="Tags",
-    item_name="Tag",
-    intro="Who people are in the church, such as Pastor, Vocals or Guitar. A "
-    "person can have many, and tags give no access. People on the team "
-    "choose their own Praise Team tags (voices and instruments), and only "
+    title="Ministries",
+    item_name="Ministry",
+    intro="Where people serve in the church, such as Pastor, Vocals or Guitar. "
+    "A person can have many, and ministries give no access. People on the team "
+    "choose their own Praise Team ministries (voices and instruments), and only "
     "those people can be assigned to them; an Administrator gives the others "
     "on the user's page.",
     fields=["name", "description", "is_team_slot", "sort_order", "is_active"],
@@ -27,7 +27,7 @@ TAGS_LIST = SettingList(
     columns=[
         ("Name", "name"),
         ("Description", "description"),
-        ("Praise Team tag", "is_team_slot"),
+        ("Praise Team ministry", "is_team_slot"),
         ("Order", "sort_order"),
         ("Active", "is_active"),
     ],

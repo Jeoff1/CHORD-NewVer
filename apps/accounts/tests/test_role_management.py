@@ -1,8 +1,14 @@
 """The System Roles page and the permission matrix are read-only, and the
 church's Tags are its own list (decision 0016)."""
 
+import importlib
+import re
+
+from django.apps import apps
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import NoReverseMatch, reverse
+from django.utils.html import strip_tags
 
 from apps.accounts.models import Membership, Role, Tag
 from apps.core.testing import first_church, make_administrator, make_user
@@ -10,6 +16,13 @@ from apps.core.testing import first_church, make_administrator, make_user
 ROLES = reverse("accounts:role_list")
 MATRIX = reverse("accounts:permission_matrix")
 TAGS = reverse("accounts:tags_list")
+
+
+def visible_words(response):
+    """The page's text, without its markup, scripts and styles."""
+    html = response.content.decode()
+    html = re.sub(r"(?s)<(script|style|svg)\b.*?</\1>|<!--.*?-->", " ", html)
+    return strip_tags(html)
 
 
 class RolesPageTests(TestCase):
@@ -96,7 +109,9 @@ class TagsListTests(TestCase):
     def test_administrators_and_editors_keep_the_list(self):
         for user in (make_administrator(), make_user(role="editor")):
             self.client.force_login(user)
-            self.assertContains(self.client.get(TAGS), "Praise Team tag")
+            page = self.client.get(TAGS)
+            self.assertContains(page, "Praise Team ministry")
+            self.assertContains(page, "Add ministry")
             response = self.client.post(
                 reverse("accounts:tags_create"),
                 {
@@ -109,10 +124,57 @@ class TagsListTests(TestCase):
             self.assertRedirects(response, TAGS)
         self.assertEqual(Tag.objects.filter(name__startswith="Elder").count(), 2)
 
+    def test_people_see_the_word_ministry_never_tag(self):
+        """The owner's word for what the code calls a Tag (2 Dec 2026)."""
+        admin = make_administrator()
+        self.client.force_login(admin)
+        pastor = Tag.objects.get(church=first_church(), name="Pastor")
+        for url in (
+            TAGS,
+            ROLES,
+            MATRIX,
+            reverse("accounts:tags_create"),
+            reverse("accounts:tags_update", kwargs={"pk": pastor.pk}),
+            reverse("accounts:user_list"),
+            reverse("accounts:user_create"),
+            reverse("accounts:user_update", kwargs={"pk": admin.pk}),
+            reverse("teams:roster"),
+            reverse("teams:my_schedule"),
+            reverse("teams:my_tags"),
+            reverse("teams:person_tags", kwargs={"pk": admin.pk}),
+        ):
+            with self.subTest(url):
+                words = visible_words(self.client.get(url))
+                self.assertRegex(words, r"(?i)\bministr(y|ies)\b")
+                # Songs keep their theme tags.
+                words = re.sub(r"(?i)\btheme tags?\b", "", words)
+                self.assertNotRegex(words, r"(?i)\btags?\b")
+
     def test_others_cant_see_or_change_the_list(self):
         for key in ("scheduler", "schedule_viewer", "viewer", None):
             self.client.force_login(make_user(role=key))
             self.assertEqual(self.client.get(TAGS).status_code, 403, key)
+
+
+class MinistryWordMigrationTests(TestCase):
+    def test_permissions_made_before_the_word_are_renamed_and_back(self):
+        migration = importlib.import_module(
+            "apps.accounts.migrations.0017_tags_are_ministries"
+        )
+        named = Permission.objects.filter(
+            content_type__app_label="accounts", content_type__model="tag"
+        )
+        now = dict(named.values_list("codename", "name"))
+        self.assertEqual(now, {key: new for key, (_, new) in migration.NAMES.items()})
+        migration.backwards(apps, None)
+        self.assertEqual(named.get(codename="add_tag").name, "Can add tag")
+        theme_tags = Permission.objects.filter(content_type__model="themetag")
+        before = set(theme_tags.values_list("name", flat=True))
+        migration.forwards(apps, None)
+        self.assertEqual(dict(named.values_list("codename", "name")), now)
+        # Songs keep their theme tags.
+        self.assertEqual(set(theme_tags.values_list("name", flat=True)), before)
+        self.assertIn("Can add theme tag", before)
 
 
 class TagKindTests(TestCase):

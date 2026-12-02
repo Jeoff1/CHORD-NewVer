@@ -373,13 +373,13 @@ def make_tag(name=None, *, church=None, **fields):
 
 
 def make_team_tag(name=None, *, church=None, **fields):
-    """A Praise Team tag (a voice or instrument) of ``church``."""
+    """A Praise Team ministry (a voice or instrument) of ``church``."""
     fields.setdefault("is_team_slot", True)
     return make_tag(name or f"Part {next(_sequence)}", church=church, **fields)
 
 
 def give_team_tags(user, parts=(), *, church=None):
-    """Make ``parts`` ``user``'s Praise Team tags in ``church`` (the parts'
+    """Make ``parts`` ``user``'s Praise Team ministries in ``church`` (the parts'
     church, else the first church), keeping their other Tags. Makes a
     Membership there if they have none."""
     from apps.accounts.models import Membership
@@ -394,7 +394,7 @@ def give_team_tags(user, parts=(), *, church=None):
 
 def make_assignment(service, person, part=None, *, reply="pending"):
     """An Assignment stored directly (the rules refuse past services); the
-    person gets the part as a Praise Team tag in the service's church."""
+    person gets the part as a Praise Team ministry in the service's church."""
     from apps.accounts.models import Membership
     from apps.teams.models import Assignment
 

@@ -78,7 +78,7 @@ class RoleChangeKeepsHistoryTests(TestCase):
         event, rows = history[0]
         self.assertEqual(rows, [("System Role", "Editor", "")])
         self.assertEqual(event.actor, self.admin)
-        self.assertContains(response, "Role and tag history")
+        self.assertContains(response, "Role and ministry history")
 
     def test_the_move_to_system_roles_shows_in_the_history(self):
         # Entries from before System Roles recorded "Roles" as lists; the
@@ -100,7 +100,7 @@ class RoleChangeKeepsHistoryTests(TestCase):
         )
         _, rows = response.context["role_history"][0]
         self.assertEqual(
-            [label for label, _, _ in rows], ["System Role", "Roles", "Tags"]
+            [label for label, _, _ in rows], ["System Role", "Roles", "Ministries"]
         )
 
     def test_deactivating_shows_in_the_history(self):
@@ -119,7 +119,7 @@ class RoleChangeKeepsHistoryTests(TestCase):
             reverse("accounts:user_update", kwargs={"pk": self.leader.pk})
         )
         self.assertEqual(response.context["role_history"], [])
-        self.assertContains(response, "No role or tag changes recorded yet.")
+        self.assertContains(response, "No role or ministry changes recorded yet.")
 
     def test_history_needs_the_edit_permission(self):
         self.client.force_login(make_user(role="editor"))

@@ -36,7 +36,7 @@ BOOKED TIME (owner, 2026-12-01)
 
 SYSTEM ROLES AND TAGS ([[0016-system-roles-and-tags]], 2026-12-02)
 How much a person can do is one fixed System Role, or none; who they are in
-the church is their Tags. Each level can do everything the levels below it
+the church is their Tags, which people see as Ministries (owner, 2 Dec 2026). Each level can do everything the levels below it
 can. Churches can't add, rename or delete levels or change their
 permissions; code checks permissions, never a level.
 - Church member (everyone with an active Membership; no role, nobody assigns
@@ -67,7 +67,7 @@ permissions; code checks permissions, never a level.
   church may also connect one Church Spotify Account in church settings,
   used only for playlists. The app's own Spotify credentials
   are set in .env when CHORD is installed.
-- Tags: the church's own list (Members > Tags; Administrators and
+- Tags: the church's own list (Members > Ministries; Administrators and
   Editors), such as Pastor, Worship Leader, Vocals, Guitar. A person can
   have many; they give no access. Praise Team tags are the voices and
   instruments people are assigned to; people on the team choose their own,

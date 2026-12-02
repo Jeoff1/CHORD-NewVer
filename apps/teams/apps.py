@@ -3,7 +3,7 @@ from django.apps import AppConfig
 
 class TeamsConfig(AppConfig):
     """Teams: Assignments, Blackout Dates and Swap Requests, using people's
-    Praise Team tags (``accounts.Tag``). It sends Notifications through the
+    Praise Team ministries (``accounts.Tag``). It sends Notifications through the
     core ``notifications`` app."""
 
     default_auto_field = "django.db.models.BigAutoField"

@@ -3,7 +3,7 @@
 Design-Decisions, Phase 8. Since 28 Nov 2026 every record belongs to one
 church (decision 0014): Blackout Dates hold their church; Assignments and
 Swap Requests reach it through their service. Since 2 Dec 2026 the voices
-and instruments people take are **Praise Team tags** (``accounts.Tag``
+and instruments people take are **Praise Team ministries** (``accounts.Tag``
 with ``is_team_slot``) on their Membership, which replaced Team Parts and
 Team Profiles (decision 0016).
 """
@@ -18,7 +18,7 @@ from apps.worship.models import WorshipService
 
 
 class Assignment(PublicIdModel, TimeStampedModel):
-    """One person taking one part, a Praise Team tag such as Vocals, at one
+    """One person taking one part, a Praise Team ministry such as Vocals, at one
     worship service."""
 
     class Reply(models.TextChoices):

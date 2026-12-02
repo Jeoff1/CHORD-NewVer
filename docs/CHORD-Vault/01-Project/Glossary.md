@@ -73,14 +73,16 @@ rename or delete them or change their permissions
 in the church is their Tags, not their role.
 _Avoid_: user type, position, custom role
 
-**Tag**:
+**Ministry** (`Tag` in the code):
 A label a church gives its people, such as Pastor, Worship Leader, Vocals
-or Guitar, from a Church-edited List (Members > Tags). A person can have
-many; tags give no access. A **Praise Team tag** is a voice or instrument:
+or Guitar, from a Church-edited List (Members > Ministries). A person can
+have many; ministries give no access. They were called Tags until the owner
+chose this word on 2 Dec 2026; only a label, with no module for managing
+ministries. A **Praise Team ministry** is a voice or instrument:
 only people on the Team with it can be assigned to it. Labels such as
 Pastor are given only by an Administrator. Not the same as a Theme Tag,
 which belongs to songs and themes.
-_Avoid_: team part, label (alone; that is a Label), badge
+_Avoid_: tag (on screen), team part, label (alone; that is a Label), badge
 
 **Audit Trail**:
 The permanent record of who changed what, and when. Entries are never

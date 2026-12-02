@@ -23,6 +23,9 @@ church)`, `parts_of`, `set_parts`, `add_blackout`, `upcoming_assignments`,
 assigned. Migrations `0005`-`0006` gave the existing rows to the church
 that used Teams; `0007` switched Teams on where it had been locked.
 
+People see Praise Team tags as **Praise Team ministries** (the owner's word,
+2 Dec 2026); this note uses the code's name, Tag.
+
 **Praise Team tags replaced Team Parts (2 Dec 2026,
 [[0016-system-roles-and-tags]]):** the voices and instruments are Tags
 (`accounts.Tag`, kept in [[Accounts]] so the Users list can use them while
@@ -46,7 +49,7 @@ Phase 8, parts A and B, built 2026-11-23:
   Team tags, the Blackout pages and the swap pages need it
   (`TeamMemberMixin`); people without it who open My schedule are sent to
   their Notifications, and the user menu leaves it out.
-- **Praise Team tags** (see above): the Tags list is at Members > Tags
+- **Praise Team tags** (see above): the Tags list is at Members > Ministries
   ([[Accounts]]); `usable_parts` and `assignable_parts` are the church's
   active ones. Each person on the team chooses their own (**My Praise Team
   tags**, `/teams/my-tags/`); holders of `accounts.set_team_tags`

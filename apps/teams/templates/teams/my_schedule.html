@@ -69,7 +69,7 @@
 
     <aside class="chord-side">
       <section class="card shadow-sm" aria-labelledby="parts-title">
-        <div class="card-header-plain"><h2 id="parts-title">My Praise Team tags</h2><a href="{% url 'teams:my_tags' %}" class="btn btn-sm btn-outline-primary">Edit</a></div>
+        <div class="card-header-plain"><h2 id="parts-title">My Praise Team ministries</h2><a href="{% url 'teams:my_tags' %}" class="btn btn-sm btn-outline-primary">Edit</a></div>
         <div class="card-body">
           {% if parts %}
             <p class="mb-0">{% for part in parts %}<span class="chord-chip">{{ part }}</span>{% endfor %}</p>

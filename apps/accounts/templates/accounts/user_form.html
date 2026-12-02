@@ -46,7 +46,7 @@
     <section class="card shadow-sm mt-4" aria-labelledby="leave-church">
       <div class="card-body p-4">
         <h2 class="h5" id="leave-church">Remove from this church</h2>
-        <p class="small text-body-secondary">Takes away their place, role and tags in {{ church.name }}. Their account, and everything they did, stays.</p>
+        <p class="small text-body-secondary">Takes away their place, role and ministries in {{ church.name }}. Their account, and everything they did, stays.</p>
         <form method="post" action="{% url 'accounts:user_remove' pk=object.pk %}">
           {% csrf_token %}
           <button type="submit" class="btn btn-outline-danger">Remove from this church</button>
@@ -56,7 +56,7 @@
   {% endif %}
   <section class="card shadow-sm mt-4" aria-labelledby="role-history">
     <div class="card-body p-4">
-      <h2 class="h5" id="role-history">Role and tag history</h2>
+      <h2 class="h5" id="role-history">Role and ministry history</h2>
       {% if role_history %}
         <ul class="list-unstyled mb-0">
           {% for event, rows in role_history %}
@@ -69,7 +69,7 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p class="text-body-secondary mb-0">No role or tag changes recorded yet.</p>
+        <p class="text-body-secondary mb-0">No role or ministry changes recorded yet.</p>
       {% endif %}
       <p class="small text-body-secondary mt-3 mb-0">Changing a role never removes what a person did before: their lineups, chord sheets, past assignments and history stay under their name.</p>
     </div>

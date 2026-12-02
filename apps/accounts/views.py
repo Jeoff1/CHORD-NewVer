@@ -65,7 +65,7 @@ def user_audit_fields(church):
         "Email": "email",
         "Active": "is_active",
         "System Role": lambda user: _role_title(user, church),
-        "Tags": lambda user: [tag.name for tag in user.tags_in(church)],
+        "Ministries": lambda user: [tag.name for tag in user.tags_in(church)],
     }
 
 
@@ -369,8 +369,10 @@ class UserCreateView(StaffMixin, FormPageMixin, CreateView):
         return response
 
 
-# "Roles" is how entries before System Roles (2 Dec 2026) recorded them.
-HISTORY_FIELDS = ("System Role", "Roles", "Tags", "Active")
+# "Roles" is how entries before System Roles (2 Dec 2026) recorded them, and
+# "Tags" how entries before the word Ministry did.
+HISTORY_FIELDS = ("System Role", "Roles", "Ministries", "Tags", "Active")
+HISTORY_LABELS = {"Tags": "Ministries"}
 
 
 def role_history(user, church):
@@ -387,7 +389,7 @@ def role_history(user, church):
     history = []
     for event in events:
         rows = [
-            (label, *event.changes[label])
+            (HISTORY_LABELS.get(label, label), *event.changes[label])
             for label in HISTORY_FIELDS
             if label in event.changes
         ]

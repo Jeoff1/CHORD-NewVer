@@ -5,7 +5,7 @@
 
 {% block content %}
   {# UI/UX Phase 8: a people table with initials (no pictures), role chips and status pills; Active, Inactive and All as a segmented filter. #}
-  {% page_header "Users" subtitle="Everyone with an account in this church, with their System Role and Tags here. Everyone is a church member; a role adds access." %}
+  {% page_header "Users" subtitle="Everyone with an account in this church, with their System Role and Ministries here. Everyone is a church member; a role adds access." %}
     {% if perms.accounts.add_user %}<a href="{% url 'accounts:user_add_existing' %}" class="btn btn-outline-secondary">Add an existing account</a> <a href="{% url 'accounts:user_batch' %}" class="btn btn-outline-secondary">Add users in a batch</a> <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">{% include "includes/icons/person-plus.html" with size=18 %}Add user</a>{% endif %}
   {% endpage_header %}
 
@@ -18,9 +18,9 @@
   </nav>
 
   {% if tags %}
-    <nav aria-label="Filter by tag" class="mt-2">
+    <nav aria-label="Filter by ministry" class="mt-2">
       <ul class="chord-seg">
-        <li><a href="{% querystring tag=None page=None %}"{% if not tag %} aria-current="page"{% endif %}>Any tag</a></li>
+        <li><a href="{% querystring tag=None page=None %}"{% if not tag %} aria-current="page"{% endif %}>Any ministry</a></li>
         {% for each in tags %}<li><a href="{% querystring tag=each.pk page=None %}"{% if tag.pk == each.pk %} aria-current="page"{% endif %}>{{ each.name }}</a></li>{% endfor %}
       </ul>
     </nav>
@@ -37,7 +37,7 @@
             <th scope="col">Username</th>
             <th scope="col">Email</th>
             <th scope="col">System Role</th>
-            <th scope="col">Tags</th>
+            <th scope="col">Ministries</th>
             <th scope="col">Status</th>
             <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>

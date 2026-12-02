@@ -18,7 +18,7 @@ class AccountsConfig(AppConfig):
 
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.accounts"
-    verbose_name = "Users, Roles and Tags"
+    verbose_name = "Users, Roles and Ministries"
 
     def ready(self):
         from apps.church import seeding

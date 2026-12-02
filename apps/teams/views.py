@@ -1,4 +1,4 @@
-"""Teams pages: My schedule, Praise Team tags, Blackout Dates, Swap
+"""Teams pages: My schedule, Praise Team ministries, Blackout Dates, Swap
 Requests and the service team (Design-Decisions, Phase 8; decision 0016)."""
 
 from django.contrib import messages
@@ -35,7 +35,7 @@ class TeamsMixin(ModuleRequiredMixin, LoginRequiredMixin):
 
 
 class TeamMemberMixin(TeamsMixin, PermissionRequiredMixin):
-    """Pages only people on the team use: their Praise Team tags, Blackout
+    """Pages only people on the team use: their Praise Team ministries, Blackout
     Dates and swaps. Being on the team is a permission, never a role."""
 
     permission_required = rostering.TEAM_PERMISSION
@@ -93,10 +93,10 @@ class MyScheduleView(TeamsPageMixin, TemplateView):
 
 
 class MyPartsView(TeamMemberMixin, FormPageMixin, FormView):
-    """People on the team choose their own Praise Team tags (decision 0016)."""
+    """People on the team choose their own Praise Team ministries (decision 0016)."""
 
     form_class = PartsForm
-    page_title = "My Praise Team tags"
+    page_title = "My Praise Team ministries"
     intro = (
         "The voices and instruments you can take. Only these can be assigned to you."
     )
@@ -116,7 +116,7 @@ class MyPartsView(TeamMemberMixin, FormPageMixin, FormView):
             self.request.user,
             self.request.church,
         )
-        messages.success(self.request, "Your Praise Team tags were saved.")
+        messages.success(self.request, "Your Praise Team ministries were saved.")
         return super().form_valid(form)
 
 
@@ -302,7 +302,7 @@ class AssignView(ServiceTeamMixin, TemplateView):
         try:
             return rostering.assignable_parts(self.request.church).get(pk=pk)
         except (Tag.DoesNotExist, ValueError) as error:
-            raise Http404("No such Praise Team tag.") from error
+            raise Http404("No such Praise Team ministry.") from error
 
     def candidates(self):
         return rostering.candidates(self.service, self.part) if self.part else []
@@ -397,7 +397,7 @@ def service_team_context(service, user):
 
 
 class RosterView(TeamsPageMixin, PermissionRequiredMixin, ListView):
-    """Everyone active on the church's team, with their Praise Team tags
+    """Everyone active on the church's team, with their Praise Team ministries
     there."""
 
     permission_required = ROSTER_PERMISSION
@@ -425,7 +425,7 @@ class RosterView(TeamsPageMixin, PermissionRequiredMixin, ListView):
 
 
 class PersonPartsView(TeamsMixin, PermissionRequiredMixin, FormPageMixin, FormView):
-    """A Scheduler (or higher) sets someone's Praise Team tags."""
+    """A Scheduler (or higher) sets someone's Praise Team ministries."""
 
     permission_required = rostering.SET_TAGS_PERMISSION
     form_class = PartsForm
@@ -439,7 +439,7 @@ class PersonPartsView(TeamsMixin, PermissionRequiredMixin, FormPageMixin, FormVi
         )
 
     def get_page_title(self):
-        return f"Praise Team tags: {display_name(self.person)}"
+        return f"Praise Team ministries: {display_name(self.person)}"
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -456,6 +456,6 @@ class PersonPartsView(TeamsMixin, PermissionRequiredMixin, FormPageMixin, FormVi
         )
         messages.success(
             self.request,
-            f"{display_name(self.person)}'s Praise Team tags were saved.",
+            f"{display_name(self.person)}'s Praise Team ministries were saved.",
         )
         return super().form_valid(form)

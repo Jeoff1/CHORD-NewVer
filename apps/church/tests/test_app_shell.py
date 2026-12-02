@@ -203,7 +203,7 @@ class ShellTests(TestCase):
             (reverse("accounts:user_history", kwargs={"pk": admin.pk}), "Users"),
             (reverse("accounts:role_list"), "System Roles"),
             (reverse("accounts:permission_matrix"), "System Roles"),
-            (reverse("accounts:tags_list"), "Tags"),
+            (reverse("accounts:tags_list"), "Ministries"),
             (reverse("audit:log"), "Audit Log"),
         ):
             with self.subTest(url):

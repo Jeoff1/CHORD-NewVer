@@ -129,24 +129,28 @@ class Role(Group):
 
 class Tag(ChurchChoiceItem):
     """A label a church gives its people, such as Pastor, Vocals or Guitar
-    (decision 0016). A person may have many; they give no access.
+    (decision 0016). A person may have many; they give no access. People
+    see it as a **Ministry** (the owner's word, 2 Dec 2026); the code keeps
+    the name Tag.
 
-    A **Praise Team tag** (``is_team_slot``) is a voice or instrument: only
+    A **Praise Team ministry** (``is_team_slot``) is a voice or instrument: only
     people with it can be assigned to it at a service, and people on the
     team choose their own. Other tags, such as Pastor, are labels only, and
     only an Administrator gives them.
     """
 
     is_team_slot = models.BooleanField(
-        "Praise Team tag",
+        "Praise Team ministry",
         default=False,
-        help_text="A voice or instrument. Only people with this tag can be "
+        help_text="A voice or instrument. Only people in this ministry can be "
         "assigned to it at a service, and people on the team choose it "
         "themselves.",
     )
 
     class Meta(ChurchChoiceItem.Meta):
-        permissions = [("set_team_tags", "Can set people's Praise Team tags")]
+        verbose_name = "ministry"
+        verbose_name_plural = "ministries"
+        permissions = [("set_team_tags", "Can set people's Praise Team ministries")]
 
 
 class Membership(models.Model):

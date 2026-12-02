@@ -404,7 +404,7 @@ class RosterAndPartsTests(TeamsViewTestCase):
         self.client.force_login(self.pastor)
         self.assertEqual(self.client.get(url).status_code, 200)
         self.client.force_login(self.leader)
-        self.assertContains(self.client.get(url), "Praise Team tags: Kim Cruz")
+        self.assertContains(self.client.get(url), "Praise Team ministries: Kim Cruz")
         self.assertRedirects(self.client.post(url, {"parts": [drums.pk]}), ROSTER)
         self.assertEqual(rostering.parts_of(self.member, first_church()), [drums])
 

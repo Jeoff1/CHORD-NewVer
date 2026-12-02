@@ -2,6 +2,24 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Tags are called Ministries on screen (branch `system-roles-tags-update`)
+
+- **Why:** the owner asked to change the term "Tags" to Ministry.
+- **What changed:** every page, message, permission name and new Audit Trail
+  entry says Ministry, Ministries or Praise Team ministry; "doesn't have the
+  Bass tag" became "isn't in the Bass ministry". The person's history shows
+  earlier "Tags" entries as Ministries; the Audit Log keeps the word an
+  entry was written with. The code keeps `Tag`, its table, URLs and form
+  fields, so no data moves. Songs' Theme Tags keep their name. Migration
+  `accounts 0017_tags_are_ministries` (wording only, reversible) renames the
+  permissions already made; `sync_levels` renames the Editor's description.
+  `AGENTS.md`, [[Glossary]] and [[0016-system-roles-and-tags]] say it is
+  only a label: managing ministries stays out of scope.
+- **Checks:** a test reads the visible words of 12 pages (Ministry, never
+  Tag, apart from Theme Tags) and one runs the migration both ways. Tried on
+  a throwaway copy of the database in use. The full `scripts/check.ps1` runs
+  in the pre-commit hook.
+
 ## 2026-12-02: Only Administrators change a tag's kind (branch `system-roles-tags-update`)
 
 - **Why:** an Editor could edit a label such as Pastor into a Praise Team

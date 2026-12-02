@@ -37,9 +37,9 @@ def tags_field():
         queryset=Tag.objects.none(),
         required=False,
         widget=forms.CheckboxSelectMultiple,
-        label="Tags",
-        help_text="Who the person is in the church, such as Pastor or Guitar. "
-        "Tags give no access.",
+        label="Ministries",
+        help_text="Where the person serves in the church, such as Pastor or "
+        "Guitar. Ministries give no access.",
     )
 
 

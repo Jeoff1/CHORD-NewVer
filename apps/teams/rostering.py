@@ -2,9 +2,9 @@
 
 - **Who is on the team:** only holders of ``teams.view_assignment`` (a
   permission, never a role name; Viewer and up) can choose Praise Team
-  tags, have Blackout Dates, be assigned or take a swap.
+  ministries, have Blackout Dates, be assigned or take a swap.
 - **Who can be assigned:** only active team people with the part's Praise
-  Team tag in that church (decision 0016), never on one of their Blackout
+  Team ministry in that church (decision 0016), never on one of their Blackout
   Dates, and once per part at a service. The person is notified (unless
   they assigned themself).
 - **Replies:** an assignment starts Pending; the assigned person accepts or
@@ -26,7 +26,7 @@ only the first of two people pressing at once gets it.
 
 Every rule works inside one church (28 Nov 2026, decision 0014): a
 service's own church, or the ``church`` given for a person's records. A
-person on two churches' teams has Praise Team tags and Blackout Dates in
+person on two churches' teams has Praise Team ministries and Blackout Dates in
 each.
 """
 
@@ -54,7 +54,7 @@ SERVING = (Reply.PENDING, Reply.ACCEPTED)
 # Holders of this permission are the team: they can choose Praise Team
 # tags, have Blackout Dates, be assigned and take swaps.
 TEAM_PERMISSION = "teams.view_assignment"
-# Holders set other people's Praise Team tags (Scheduler and up).
+# Holders set other people's Praise Team ministries (Scheduler and up).
 SET_TAGS_PERMISSION = "accounts.set_team_tags"
 
 ASSIGNMENT_AUDIT_FIELDS = {
@@ -155,32 +155,34 @@ def may_serve(user, church):
 
 
 def _not_on_team(person):
-    return f"{display_name(person)} isn't on the team, so has no Praise Team tags."
+    return (
+        f"{display_name(person)} isn't on the team, so has no Praise Team ministries."
+    )
 
 
-# --- Praise Team tags (decision 0016) -------------------------------------------
+# --- Praise Team ministries (decision 0016) -------------------------------------------
 
 
 def _holding(person, church, part):
-    """People whose Membership in ``church`` has the Praise Team tag ``part``."""
+    """People whose Membership in ``church`` has the Praise Team ministry ``part``."""
     return Membership.objects.filter(
         user=person, church=church, tags=part, tags__is_team_slot=True
     ).exists()
 
 
 def parts_of(person, church):
-    """``person``'s Praise Team tags in ``church``, in the list's order."""
+    """``person``'s Praise Team ministries in ``church``, in the list's order."""
     return list(person.tags_in(church).filter(is_team_slot=True))
 
 
 def set_parts(person, parts, actor, church):
-    """Make ``parts`` the person's Praise Team tags in ``church``, keeping
+    """Make ``parts`` the person's Praise Team ministries in ``church``, keeping
     their other Tags, with an audit entry. Only that church's Praise Team
-    tags can be chosen."""
+    ministries can be chosen."""
     if not may_serve(person, church):
         raise RosterRefused(_not_on_team(person))
     if any(part.church_id != church.pk or not part.is_team_slot for part in parts):
-        raise RosterRefused("Choose this church's Praise Team tags.")
+        raise RosterRefused("Choose this church's Praise Team ministries.")
     membership = Membership.objects.get(user=person, church=church)
     before = [tag.name for tag in parts_of(person, church)]
     others = list(membership.tags.filter(is_team_slot=False))
@@ -191,7 +193,7 @@ def set_parts(person, parts, actor, church):
             actor,
             person,
             AuditEvent.Action.CHANGED,
-            {"Praise Team tags": [before, after]},
+            {"Praise Team ministries": [before, after]},
             church=church,
         )
     return after
@@ -201,7 +203,7 @@ def set_parts(person, parts, actor, church):
 
 
 def candidates(service, part):
-    """The team people with the Praise Team tag ``part``, each with the
+    """The team people with the Praise Team ministry ``part``, each with the
     reason they can't be assigned to it at ``service`` ("" when they can).
     People without ``TEAM_PERMISSION`` are left out, even with the tag."""
     church = service.church
@@ -242,7 +244,7 @@ def unavailable_reason(service, part, person):
     if not may_serve(person, church):
         return f"{display_name(person)} isn't on the team."
     if part.church_id != church.pk or not _holding(person, church, part):
-        return f"{display_name(person)} doesn't have the {part} tag."
+        return f"{display_name(person)} isn't in the {part} ministry."
     mine = {person.pk}
     blacked_out = (
         mine
@@ -266,7 +268,9 @@ def assign(service, part, person, actor):
     if closed:
         raise RosterRefused(closed)
     if part.church_id != service.church_id:
-        raise RosterRefused(f"{part} isn't one of this church's Praise Team tags.")
+        raise RosterRefused(
+            f"{part} isn't one of this church's Praise Team ministries."
+        )
     if not part.is_active:
         raise RosterRefused(f"{part} is switched off, so nobody can be assigned to it.")
     try:
@@ -467,7 +471,7 @@ def take_refusal(swap, person):
     if not may_serve(person, church):
         return "Only people on the team can take a swap."
     if not _holding(person, church, swap.part):
-        return f"You don't have the {swap.part} tag."
+        return f"You aren't in the {swap.part} ministry."
     if _blacked_out(church, service_day(swap.service)).filter(person=person).exists():
         return "That day is one of your blackout dates."
     if Assignment.objects.filter(service=swap.service, person=person).exists():
@@ -616,7 +620,7 @@ def upcoming_blackouts(person, church):
 
 
 def usable_parts(church, current=()):
-    """``church``'s active Praise Team tags, plus ``current`` ones so editing
+    """``church``'s active Praise Team ministries, plus ``current`` ones so editing
     keeps them."""
     ids = [part.pk for part in current]
     return Tag.objects.for_church(church).filter(
@@ -625,7 +629,7 @@ def usable_parts(church, current=()):
 
 
 def assignable_parts(church):
-    """The Praise Team tags a part can be chosen from when assigning."""
+    """The Praise Team ministries a part can be chosen from when assigning."""
     return Tag.objects.for_church(church).filter(is_team_slot=True, is_active=True)
 
 

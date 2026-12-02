@@ -1,9 +1,9 @@
 """Tags: the labels a church gives its people (decision 0016).
 
 A new church starts with neutral Tags that it renames, switches off or adds
-to: the voices and instruments that were the Team Parts (Praise Team tags)
+to: the voices and instruments that were the Team Parts (Praise Team ministries)
 and two labels. The Administrator gives labels on the user's page; people
-on the team choose their own Praise Team tags, and a Scheduler can set them
+on the team choose their own Praise Team ministries, and a Scheduler can set them
 too (``apps/teams/rostering.py``).
 """
 
@@ -34,5 +34,5 @@ def seed(church):
 
 def label_tags(user, church):
     """The names of ``user``'s Tags in ``church`` that aren't Praise Team
-    tags, such as "Pastor", in the list's order."""
+    ministries, such as "Pastor", in the list's order."""
     return [tag.name for tag in user.tags_in(church).filter(is_team_slot=False)]

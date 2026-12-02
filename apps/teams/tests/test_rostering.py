@@ -63,7 +63,7 @@ class AssigningTests(RosterTestCase):
         message = self.refused(
             rostering.assign, self.service, self.drums, self.player, self.leader
         )
-        self.assertIn("doesn't have the Percussion tag", message)
+        self.assertIn("isn't in the Percussion ministry", message)
         no_profile = make_user()
         self.refused(rostering.assign, self.service, self.bass, no_profile, self.leader)
         self.assertFalse(Assignment.objects.exists())
@@ -340,10 +340,10 @@ class TeamTagsTests(RosterTestCase):
             {self.bass, self.drums},
         )
         event = AuditEvent.objects.get(
-            content_type__model="user", changes__has_key="Praise Team tags"
+            content_type__model="user", changes__has_key="Praise Team ministries"
         )
         self.assertEqual(
-            event.changes["Praise Team tags"],
+            event.changes["Praise Team ministries"],
             [["Bass guitar"], ["Bass guitar", "Percussion"]],
         )
 
@@ -359,7 +359,7 @@ class TeamTagsTests(RosterTestCase):
         message = self.refused(
             rostering.set_parts, self.player, [label], self.player, first_church()
         )
-        self.assertIn("Praise Team tags", message)
+        self.assertIn("Praise Team ministries", message)
 
     def test_a_label_tag_never_makes_someone_a_candidate(self):
         label = make_tag("Elder")

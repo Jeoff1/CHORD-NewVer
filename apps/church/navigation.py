@@ -289,7 +289,7 @@ def build(request, settings_menu=None):
         _link(
             user,
             "accounts.view_tag",
-            "Tags",
+            "Ministries",
             "accounts:tags_list",
             prefixes=("accounts:tags_",),
         ),
