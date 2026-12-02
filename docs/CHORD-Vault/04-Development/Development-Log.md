@@ -48,7 +48,9 @@ Newest entries first. Template: `Templates/Development-Log-Entry`.
     database (`chord_newver_rolescheck`): every membership moved as the
     table says, 31 parts became Praise Team tags; the development database
     itself is untouched.
-- **Checks:** `scripts/check.ps1 -Quick` passed (1664 tests). New or
+- **Checks:** `scripts/check.ps1 -Quick` passed (1664 tests), and the full
+  `scripts/check.ps1` (with coverage, 97% total) passed in the pre-commit
+  hook of commit `7fd2fe4`. New or
   rewritten tests: `accounts/tests/test_roles.py`,
   `test_role_management.py`, user, history and church-member tests;
   `worship/tests/test_lineup_rules.py` and `test_lineup_views.py`
