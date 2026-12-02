@@ -198,8 +198,8 @@ still work on their own.
 | `occasions.approve_occasion`        | Approving and declining requests                | Administrator |
 
 The Administrator holds every permission. Everyone else sees
-others' occasions only as "Booked" ([[0016-system-roles-and-tags]]: the
-owner gave occasions to the Editor).
+others' occasions only as "Booked" ([[0019-scheduler-and-editor-jobs]]:
+the owner gave occasions to the Administrator alone).
 
 ## Church settings this module depends on
 
