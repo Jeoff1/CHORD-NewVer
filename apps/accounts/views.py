@@ -409,6 +409,8 @@ class UserUpdateView(StaffMixin, FormPageMixin, UpdateView):
 
     permission_required = "accounts.change_user"
     model = User
+    # Not the default, "user": in templates that is the person signed in.
+    context_object_name = "person"
     form_class = UserEditForm
     template_name = "accounts/user_form.html"
     success_url = reverse_lazy("accounts:user_list")

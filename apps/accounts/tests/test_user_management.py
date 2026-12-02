@@ -4,7 +4,13 @@ from django.urls import reverse
 
 from apps.accounts.models import Membership, Role, Tag, User
 from apps.audit.models import AuditEvent
-from apps.core.testing import TEST_PASSWORD, first_church, make_administrator, make_user
+from apps.core.testing import (
+    TEST_PASSWORD,
+    complete_setup,
+    first_church,
+    make_administrator,
+    make_user,
+)
 
 
 def edit_data(user, **overrides):
@@ -168,6 +174,59 @@ class UserUpdateTests(TestCase):
             response, reverse("accounts:user_list"), fetch_redirect_response=False
         )
         self.assertIsNone(self.admin.role_in(first_church()))
+
+
+class EditingSomeoneElseTests(TestCase):
+    """The page about someone else is still the signed-in person's page."""
+
+    def setUp(self):
+        complete_setup()
+        self.admin = make_administrator(
+            first_name="Uma", last_name="Admin", theme="dark"
+        )
+        self.person = make_user(
+            role="viewer", first_name="Ben", last_name="Cruz", theme="light"
+        )
+        self.client.force_login(self.admin)
+
+    def page(self, person):
+        return self.client.get(
+            reverse("accounts:user_update", kwargs={"pk": person.pk})
+        )
+
+    def test_the_header_names_the_person_signed_in(self):
+        page = self.page(self.person)
+        self.assertEqual(page.context["user"], self.admin)
+        self.assertEqual(page.context["object"], self.person)
+        self.assertContains(page, "data-account-name>Uma Admin<")
+        self.assertNotContains(page, "data-account-name>Ben Cruz<")
+
+    def test_edit_profile_holds_their_own_name(self):
+        """It saves to the account signed in, so anyone else's name in it
+        would rename them."""
+        page = self.page(self.person)
+        self.assertContains(page, 'id="acct-first" name="first_name" value="Uma"')
+        self.assertContains(page, 'id="acct-last" name="last_name" value="Admin"')
+
+    def test_light_or_dark_is_their_own(self):
+        self.assertContains(self.page(self.person), 'var choice = "dark"')
+
+    def test_the_form_is_still_about_the_other_person(self):
+        form = self.page(self.person).context["form"]
+        self.assertEqual(form["first_name"].value(), "Ben")
+
+    def test_a_form_sent_back_keeps_the_signed_in_person(self):
+        url = reverse("accounts:user_update", kwargs={"pk": self.person.pk})
+        page = self.client.post(url, edit_data(self.person, username="bad name!"))
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(page.context["user"], self.admin)
+
+    def test_others_can_be_removed_from_the_church_but_not_oneself(self):
+        remove = reverse("accounts:user_remove", kwargs={"pk": self.person.pk})
+        page = self.page(self.person)
+        self.assertContains(page, f'action="{remove}" data-confirm="Ben Cruz loses')
+        own = reverse("accounts:user_remove", kwargs={"pk": self.admin.pk})
+        self.assertNotContains(self.page(self.admin), f'action="{own}"')
 
 
 class UserSetPasswordTests(TestCase):

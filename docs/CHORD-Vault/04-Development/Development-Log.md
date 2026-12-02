@@ -2,6 +2,18 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Edit user keeps the signed-in person (branch `system-roles-tags-update`)
+
+- **Why:** on Edit user the view's record was named `user` in the template,
+  hiding the person signed in (on `master` too). The header and Edit Profile
+  held the edited person's name (saving it would have renamed the signed-in
+  account), the page used their light or dark mode, and "Remove from this
+  church" never showed, because it is left out for oneself.
+- **What changed:** `UserUpdateView.context_object_name = "person"`. The
+  remove button, now seen, asks first (`data-confirm`).
+- **Checks:** `EditingSomeoneElseTests` (five of six failed before). The full
+  `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-02: Searchable dropdowns for roles and ministries (branch `system-roles-tags-update`)
 
 - **Why:** the owner: a church's ministries may grow long, and a column of
@@ -22,9 +34,8 @@ Newest entries first. Template: `Templates/Development-Log-Entry`.
   searching, picking, removing, the keyboard, saving, filtering, assigning,
   a phone width, and JavaScript off; light and dark looked at. The full
   `scripts/check.ps1` runs in the pre-commit hook.
-- **Found, not changed:** on Edit user the header's account button names the
-  person being edited (the view's `user` hides the signed-in one); `master`
-  does the same.
+- **Found:** on Edit user the header's account button named the person being
+  edited (fixed in the next entry).
 
 ## 2026-12-02: Tags are called Ministries on screen (branch `system-roles-tags-update`)
 

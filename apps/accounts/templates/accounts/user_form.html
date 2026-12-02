@@ -47,7 +47,7 @@
       <div class="card-body p-4">
         <h2 class="h5" id="leave-church">Remove from this church</h2>
         <p class="small text-body-secondary">Takes away their place, role and ministries in {{ church.name }}. Their account, and everything they did, stays.</p>
-        <form method="post" action="{% url 'accounts:user_remove' pk=object.pk %}">
+        <form method="post" action="{% url 'accounts:user_remove' pk=object.pk %}" data-confirm="{{ object|person_name }} loses their place, role and ministries here. Their account, and everything they did, stays." data-confirm-title="Remove {{ object|person_name }} from this church?" data-confirm-action="Remove">
           {% csrf_token %}
           <button type="submit" class="btn btn-outline-danger">Remove from this church</button>
         </form>
