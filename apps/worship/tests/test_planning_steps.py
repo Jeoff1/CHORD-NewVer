@@ -98,6 +98,7 @@ class StepBarTests(PlanningTestCase):
 
     def test_the_team_sees_no_steps_and_no_panel(self):
         make_theme(self.service)
+        make_assignment(self.service, self.member)
         page = self.page(self.member)
         self.assertNotContains(page, "Planning steps")
         self.assertNotContains(page, 'id="next-step"')

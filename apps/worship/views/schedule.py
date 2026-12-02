@@ -28,7 +28,7 @@ from apps.core.storage import private_file_response
 from apps.core.views import FilteredListView, FormPageMixin
 from apps.teams.views import service_team_context
 
-from .. import bible, bookings, scheduling
+from .. import bible, bookings, lineups, scheduling
 from ..forms import (
     AttendanceForm,
     BibleSettingsForm,
@@ -59,7 +59,11 @@ class ServiceListView(ChurchScopedMixin, WorshipMixin, FilteredListView):
         return when if when in self.WHEN else "upcoming"
 
     def get_queryset(self):
-        queryset = super().get_queryset().select_related("template", "theme", "lineup")
+        queryset = lineups.seen_services(
+            super().get_queryset().select_related("template", "theme", "lineup"),
+            self.request.user,
+            self.request.church,
+        )
         if show_team(self.request.user):
             # The Team column: who accepted, of the people assigned (Pending
             # or Accepted). Phase 9A, A7.
@@ -89,6 +93,7 @@ class ServiceListView(ChurchScopedMixin, WorshipMixin, FilteredListView):
             show_lineup=user.has_perm("worship.view_lineup"),
             show_team=show_team(user),
             can_plan=can_plan(user),
+            only_own=lineups.sees_only_own(user, self.request.church),
         )
         return context
 
@@ -130,10 +135,12 @@ class CalendarView(WorshipMixin, TemplateView):
         year, month = self.get_month()
         church = self.request.church
         start, end = scheduling.month_bounds(year, month, church)
-        services = (
+        services = lineups.seen_services(
             WorshipService.objects.for_church(church)
             .filter(starts_at__gte=start, starts_at__lt=end)
-            .select_related("theme", "template")
+            .select_related("theme", "template"),
+            self.request.user,
+            church,
         )
         context.update(
             month=datetime.date(year, month, 1),

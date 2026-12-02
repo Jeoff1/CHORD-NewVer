@@ -13,6 +13,7 @@ from apps.audit.models import AuditEvent
 from apps.core.testing import (
     complete_setup,
     first_church,
+    make_assignment,
     make_service,
     make_theme,
     make_user,
@@ -309,6 +310,7 @@ class ScriptureViewTests(TestCase):
 
     def test_the_theme_card_offers_the_passage_to_everyone_who_sees_it(self):
         make_theme(self.service, scripture="John 3:16")
+        make_assignment(self.service, self.member)
         url = reverse("worship:service", kwargs={"public_id": self.service.public_id})
         for user in (self.pastor, self.member):
             self.client.force_login(user)

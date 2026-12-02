@@ -216,9 +216,10 @@ class ReplyViewTests(TeamsViewTestCase):
     def test_replying_from_the_service_page_goes_back_there(self):
         self.client.force_login(self.member)
         response = self.client.post(
-            reply_url(self.assignment), {"reply": "declined", "back": "service"}
+            reply_url(self.assignment), {"reply": "accepted", "back": "service"}
         )
         self.assertRedirects(response, service_page(self.service))
+        # Declining takes the service away (worship/tests/test_own_services.py).
 
     def test_someone_else_gets_a_404(self):
         self.client.force_login(self.leader)

@@ -835,8 +835,9 @@ in pop-ups. Saving the theme or confirming stays on the step.
 System Roles ([[Accounts]], [[0016-system-roles-and-tags]],
 [[0019-scheduler-and-editor-jobs]]):
 - **Church members** (no role) see the schedule with theme titles.
-- **Viewer** sees the confirmed lineups and chord sheets of the services
-  they are assigned to; never suggestions, drafts or full lyrics.
+- **Viewer** sees only the services they are assigned to
+  (`lineups.seen_services`), with their confirmed lineups and chord sheets;
+  never suggestions, drafts or full lyrics. Other services' pages are 404.
 - **Scheduler** schedules services, posts themes, manages templates and
   series, and records headcounts.
 - **Editor** keeps theme tags, trusted artists, the worship check, seasons and

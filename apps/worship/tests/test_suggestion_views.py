@@ -14,6 +14,7 @@ from apps.core.testing import (
     complete_setup,
     first_church,
     make_administrator,
+    make_assignment,
     make_service,
     make_song,
     make_theme,
@@ -105,6 +106,7 @@ class PanelTests(SuggestionViewTestCase):
     def test_a_team_member_sees_no_suggestions_and_reaches_no_suggestion_url(self):
         # Design-Decisions, Phase 5: suggestions are hidden from team members.
         finished_run(self.service)
+        make_assignment(self.service, self.team_member)
         self.client.force_login(self.team_member)
         response = self.client.get(url(self.service, "service"))
         self.assertEqual(response.status_code, 200)

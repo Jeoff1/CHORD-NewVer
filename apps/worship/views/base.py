@@ -7,6 +7,7 @@ from django.utils.functional import cached_property
 from apps.church.modules import ModuleRequiredMixin
 from apps.church.scoping import get_in_church
 
+from .. import lineups
 from ..models import WorshipService
 
 # Settings pages of the Worship Module: (label, permission, URL name). Labels
@@ -41,12 +42,17 @@ class WorshipMixin(ModuleRequiredMixin, LoginRequiredMixin, PermissionRequiredMi
 
 
 class ServiceMixin(WorshipMixin):
-    """Gives the service named in the URL as ``self.service``."""
+    """Gives the service named in the URL as ``self.service``: 404 for one
+    the person may not see (``lineups.seen_services``)."""
 
     @cached_property
     def service(self):
         return get_in_church(
-            WorshipService.objects.select_related("template"),
+            lineups.seen_services(
+                WorshipService.objects.select_related("template"),
+                self.request.user,
+                self.request.church,
+            ),
             self.request.church,
             public_id=self.kwargs["public_id"],
         )

@@ -57,6 +57,7 @@ class ServiceScreenTests(TestCase):
         make_theme(self.service, notes="Outline here")
         make_lineup(self.service, [make_song()], confirmed=False)
         member = make_user(role="viewer")
+        make_assignment(self.service, member)
         self.client.force_login(member)
         page = self.client.get(self.url)
         self.assertNotContains(page, "Planning steps")
@@ -66,7 +67,9 @@ class ServiceScreenTests(TestCase):
     def test_edit_is_the_primary_button_for_people_who_may_edit(self):
         self.client.force_login(self.pastor)
         self.assertContains(self.client.get(self.url), ">Edit worship service</a>")
-        self.client.force_login(make_user(role="viewer"))
+        viewer = make_user(role="viewer")
+        make_assignment(self.service, viewer)
+        self.client.force_login(viewer)
         page = self.client.get(self.url)
         self.assertNotContains(page, "Edit worship service")
         self.assertNotContains(page, ">More</button>")

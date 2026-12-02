@@ -47,7 +47,9 @@ class ScheduleScreenTests(TestCase):
         )
 
     def test_the_team_never_sees_a_draft(self):
-        self.client.force_login(make_user(role="viewer"))
+        viewer = make_user(role="viewer")
+        make_assignment(self.service, viewer)
+        self.client.force_login(viewer)
         page = self.client.get(SCHEDULE)
         self.assertNotContains(page, ">Draft")
         self.assertContains(page, "None yet")

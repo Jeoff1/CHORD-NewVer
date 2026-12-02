@@ -15,6 +15,7 @@ from apps.core.storage import private_storage
 from apps.core.testing import (
     complete_setup,
     first_church,
+    make_assignment,
     make_service,
     make_theme,
     make_user,
@@ -140,6 +141,7 @@ class SermonPdfViewTests(TestCase):
                 reverse("worship:service", kwargs={"public_id": self.service.public_id})
             )
             self.assertContains(service_page, self.document_url)
+        make_assignment(self.service, self.member)
         self.client.force_login(self.member)
         self.assertEqual(self.client.get(self.document_url).status_code, 403)
         service_page = self.client.get(

@@ -67,6 +67,7 @@
             <tr><td colspan="6">
               {% if q %}{% include "includes/empty_state.html" with icon="search" title="Nothing matches your search." text="Try another name or theme." %}
               {% elif when == "past" %}{% with past_title="No past "|add:labels.worship_service|lower|add:" yet." %}{% include "includes/empty_state.html" with icon="calendar" title=past_title %}{% endwith %}
+              {% elif only_own %}{% with service_word=labels.worship_service|lower %}{% with own_title="You aren't assigned to any coming "|add:service_word|add:"." %}{% include "includes/empty_state.html" with icon="calendar" title=own_title %}{% endwith %}{% endwith %}
               {% else %}{% include "includes/empty_state.html" with icon="calendar" title="Nothing is scheduled yet." %}{% endif %}
             </td></tr>
           {% endfor %}

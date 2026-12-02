@@ -47,7 +47,8 @@ permissions; code checks permissions, never a level.
   their requests. Never sees lineups, song pages, chord sheets, lyrics or
   other people. Visitors who join by requesting an occasion, and accounts
   made in a batch by default, have no role.
-- Viewer (someone on the Praise Team, such as an instrumentalist): sees the confirmed lineups, song pages and chord sheets of the
+- Viewer (someone on the Praise Team, such as an instrumentalist): sees only
+  the services they are assigned to, everywhere services show. Sees the confirmed lineups, song pages and chord sheets of the
   services they are assigned to (Pending or Accepted), and plays the songs.
   On the team: replies, swaps, blackout dates and their own Praise Team
   tags. With Teams switched off, they see every confirmed lineup.

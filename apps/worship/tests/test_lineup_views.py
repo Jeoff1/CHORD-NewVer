@@ -206,9 +206,10 @@ class VisibilityTests(LineupViewTestCase):
             self.assertEqual(
                 self.client.get(url(self.service, "lineup")).status_code, 404
             )
-            page = self.client.get(url(self.service, "service"))
-            self.assertNotContains(page, "Song A")
-            self.assertIsNone(page.context["lineup"])
+            # Nor the service itself (the owner, 3 Dec 2026).
+            self.assertEqual(
+                self.client.get(url(self.service, "service")).status_code, 404
+            )
         self.login(make_user())
         self.assertEqual(self.client.get(url(self.service, "lineup")).status_code, 403)
         self.assertNotContains(self.client.get(url(self.service, "service")), "Song A")
@@ -219,10 +220,9 @@ class VisibilityTests(LineupViewTestCase):
         lineups.reopen(lineup, self.pastor)
         elsewhere = make_user(role="viewer")
         self.login(elsewhere)
-        self.assertEqual(self.client.get(url(self.service, "lineup")).status_code, 404)
-        self.assertNotContains(
-            self.client.get(url(self.service, "service")), "is being revised"
-        )
+        # They don't see the service at all (the owner, 3 Dec 2026).
+        for name in ("lineup", "service"):
+            self.assertEqual(self.client.get(url(self.service, name)).status_code, 404)
 
     def test_a_team_member_sees_a_confirmed_lineup_without_the_planning(self):
         lineup = self.make_lineup()
@@ -621,7 +621,7 @@ class PlanningNotesTests(LineupViewTestCase):
             (self.leader, True),
             (self.pastor, True),
             (self.team_member, False),
-            (self.office, False),
+            (make_user(), False),
         ):
             self.login(user)
             page = self.client.get(url(self.service, "service"))

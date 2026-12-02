@@ -27,6 +27,11 @@ who holds the final say in [[0008-final-say-permission]].
 - **Viewer** is someone who serves on the Praise Team, such as an
   instrumentalist. Unlike a church member with no role, they can be assigned
   to a service, and then see its confirmed lineup and chord sheets.
+- **A Viewer sees only the services they are assigned to** (Pending or
+  Accepted; the owner, 3 Dec 2026), everywhere services show. Declining or
+  giving away a place takes the service away. A church member with no role
+  still sees the whole schedule. With Teams switched off nobody is assigned,
+  so Viewers see every service.
 - **Schedule Viewer** is merged into Viewer (the owner, 3 Dec 2026). Without
   attendance the two were the same.
 

@@ -17,6 +17,7 @@ from apps.church.dashboard import (
 )
 from apps.church.modules import is_enabled
 
+from . import lineups
 from .models import Lineup, WorshipService
 from .views.base import can_plan
 
@@ -113,11 +114,13 @@ def coming_up(request):
         and user.has_perm("worship.view_worshipservice")
     ):
         return []
-    services = (
+    services = lineups.seen_services(
         WorshipService.objects.for_church(request.church)
         .filter(starts_at__gte=timezone.now())
         .select_related("theme", "lineup", "template")
-        .order_by("starts_at")
+        .order_by("starts_at"),
+        user,
+        request.church,
     )
     show_lineup = user.has_perm("worship.view_lineup")
     plans = can_plan(user)
@@ -170,10 +173,15 @@ def coming_up(request):
 
 
 def _upcoming(request):
-    """The church's services in the dashboard's window that still take place."""
+    """The services in the dashboard's window that still take place, of those
+    the person sees."""
     start, end = stat_window()
-    return WorshipService.objects.for_church(request.church).filter(
-        is_cancelled=False, starts_at__gte=start, starts_at__lt=end
+    return lineups.seen_services(
+        WorshipService.objects.for_church(request.church).filter(
+            is_cancelled=False, starts_at__gte=start, starts_at__lt=end
+        ),
+        request.user,
+        request.church,
     )
 
 

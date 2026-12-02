@@ -46,13 +46,24 @@ from apps.songs.cleanup import base_title
 from apps.songs.models import Song
 
 from . import feedback, sequencing, signals, suggesting
-from .models import Lineup, LineupItem, SearchRun
+from .models import Lineup, LineupItem, SearchRun, WorshipService
 
 VIEW = "worship.view_lineup"
 VIEW_ALL = "worship.view_all_lineups"
 CHANGE = "worship.change_lineup"
 FINAL_SAY = "worship.finalize_lineup"
 SERVING = ("pending", "accepted")
+# Holders of any of these plan or run services, so they see every one.
+SEES_EVERY_SERVICE = (
+    VIEW_ALL,
+    CHANGE,
+    FINAL_SAY,
+    "worship.add_worshipservice",
+    "worship.change_worshipservice",
+    "worship.change_theme",
+    "worship.record_attendance",
+    "teams.add_assignment",
+)
 ADDED_FROM_POOL = "Added from the song pool."
 
 
@@ -89,6 +100,34 @@ def serves_at(user, service):
     if not is_enabled("teams", service.church):
         return True
     return service.assignments.filter(person=user, reply__in=SERVING).exists()
+
+
+def sees_only_own(user, church):
+    """Whether ``user`` sees only the services they are assigned to (a
+    Viewer; the owner, 3 Dec 2026): someone on the team who plans nothing.
+    A church member with no role still sees the whole schedule. With Teams
+    switched off nobody is assigned, so everyone sees every service."""
+    return (
+        user.has_perm(VIEW)
+        and is_enabled("teams", church)
+        and not any(user.has_perm(name) for name in SEES_EVERY_SERVICE)
+    )
+
+
+def seen_services(services, user, church):
+    """``services`` (a queryset of ``church``'s) without those ``user`` may
+    not see."""
+    if not sees_only_own(user, church):
+        return services
+    own = WorshipService.objects.filter(
+        assignments__person=user, assignments__reply__in=SERVING
+    )
+    return services.filter(pk__in=own.values("pk"))
+
+
+def sees_schedule_of(user, service):
+    """Whether ``service`` is on the schedule ``user`` sees."""
+    return not sees_only_own(user, service.church) or serves_at(user, service)
 
 
 def sees_service(user, service):

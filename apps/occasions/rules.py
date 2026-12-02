@@ -26,6 +26,7 @@ from apps.core.locks import BOOKINGS, wait_for_transaction_lock
 from apps.core.people import display_name
 from apps.notifications.services import notify
 from apps.worship.bookings import Booking
+from apps.worship.lineups import sees_schedule_of
 from apps.worship.models import WorshipService
 from apps.worship.models.schedule import MAX_LENGTH_MINUTES
 from apps.worship.scheduling import church_time_zone, format_moment
@@ -134,6 +135,11 @@ def clash_message(found, user):
         not can_see(user, booking.church)
         if isinstance(booking, Occasion)
         else not in_church(user, booking.church)
+        # A Viewer is told the name only of a service they are assigned to.
+        or (
+            getattr(user, "current_church", None) == booking.church
+            and not sees_schedule_of(user, booking)
+        )
     )
     if hidden:
         return "That time is already booked. Choose another date or time."

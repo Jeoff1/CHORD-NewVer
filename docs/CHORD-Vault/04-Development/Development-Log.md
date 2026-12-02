@@ -2,6 +2,17 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: A Viewer sees only their own services (branch `scheduler-editor-roles`)
+
+- **Why:** the owner: "a viewer only sees the services they are assigned to."
+- **What changed:** `lineups.seen_services` limits the list, calendar,
+  dashboard and service pages; booking messages name only their own; My
+  schedule links only what opens; declining from a service's page goes to My
+  schedule. It checks permissions, never a role. No migration.
+- **Checks:** `test_own_services.py`; 16 checks in headless Edge on a throwaway
+  database (dropped after), with declining, taking a swap and 26 pages opened
+  as a Viewer. The full `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-03: One Viewer role; Schedulers correct songs (branch `scheduler-editor-roles`)
 
 - **Why:** the owner: Schedule Viewer is the Viewer, an instrumentalist who

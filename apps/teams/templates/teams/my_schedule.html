@@ -12,11 +12,11 @@
       <section class="card shadow-sm" aria-labelledby="serve-title">
         <div class="card-header-plain"><h2 id="serve-title">Where I serve</h2></div>
         <ul class="chord-rows">
-          {% for assignment, closed, swap in assignments %}
+          {% for assignment, closed, swap, may_open in assignments %}
             <li class="chord-row{% if assignment.service.is_cancelled %} is-muted{% endif %}">
               <span class="chord-date{% if assignment.service.is_cancelled %} chord-date--muted{% endif %}" aria-hidden="true"><span class="chord-date__month">{{ assignment.service.starts_at|date:"M" }}</span><span class="chord-date__day">{{ assignment.service.starts_at|date:"j" }}</span></span>
               <div class="chord-row__main">
-                <a href="{% url 'worship:service' public_id=assignment.service.public_id %}" class="chord-row__title{% if assignment.service.is_cancelled %} text-decoration-line-through{% endif %}">{{ assignment.service.name }}</a>
+                {% if may_open %}<a href="{% url 'worship:service' public_id=assignment.service.public_id %}" class="chord-row__title{% if assignment.service.is_cancelled %} text-decoration-line-through{% endif %}">{{ assignment.service.name }}</a>{% else %}<span class="chord-row__title">{{ assignment.service.name }}</span>{% endif %}
                 <div class="chord-row__meta">{{ assignment.service.starts_at|date:"D, M j · g:i A" }} · <span class="chord-chip">{{ assignment.part }}</span></div>
               </div>
               <div class="chord-row__side">
@@ -46,11 +46,11 @@
       <section class="card shadow-sm" aria-labelledby="swaps-title">
         <div class="card-header-plain"><h2 id="swaps-title">Swaps I can take</h2><span class="small text-body-secondary">The first person to take one gets it.</span></div>
         <ul class="chord-rows">
-          {% for swap in open_swaps %}
+          {% for swap, may_open in open_swaps %}
             <li class="chord-row">
               <span class="chord-date chord-date--gold" aria-hidden="true"><span class="chord-date__month">{{ swap.service.starts_at|date:"M" }}</span><span class="chord-date__day">{{ swap.service.starts_at|date:"j" }}</span></span>
               <div class="chord-row__main">
-                <a href="{% url 'worship:service' public_id=swap.service.public_id %}" class="chord-row__title">{{ swap.service.name }}</a>
+                {% if may_open %}<a href="{% url 'worship:service' public_id=swap.service.public_id %}" class="chord-row__title">{{ swap.service.name }}</a>{% else %}<span class="chord-row__title">{{ swap.service.name }}</span>{% endif %}
                 <div class="chord-row__meta">{{ swap.service.starts_at|date:"D, M j · g:i A" }} · {{ swap.part }} · from {{ swap.requested_by|person_name }}</div>
               </div>
               <div class="chord-row__side">

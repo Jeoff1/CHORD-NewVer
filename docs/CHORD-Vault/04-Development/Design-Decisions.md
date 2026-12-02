@@ -2055,13 +2055,16 @@ The owner's choices:
   sheets.
 - **An edit after confirming** is allowed and shows "Edited by <name>".
 - **Viewer** is someone on the Praise Team, such as an instrumentalist. They
-  see the services they are assigned to. A default member (no role) isn't on
-  the team.
+  see **only** the services they are assigned to (Pending or Accepted): in the
+  list, calendar, dashboard, service pages and booking messages. A swap they
+  can take is named on My schedule but opens only once taken. A default member
+  (no role) isn't on the team and sees the whole schedule.
 - **Schedule Viewer** is merged into Viewer (3 Dec 2026).
 
 Tests: `test_who_does_what` in `apps/accounts/tests/test_roles.py` checks the
 whole table. Lineups: `test_lineup_rules.py` and `test_lineup_views.py`.
-Bookings: `test_occasions.py`. Services: `test_schedule.py`.
+Bookings: `test_occasions.py`. Services: `test_schedule.py`. What a Viewer
+sees: `apps/worship/tests/test_own_services.py`.
 
 ---
 
