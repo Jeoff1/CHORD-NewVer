@@ -15,7 +15,7 @@ from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
-from django.views.generic import CreateView, ListView, UpdateView, View
+from django.views.generic import CreateView, UpdateView, View
 
 from apps.audit.models import AuditEvent
 from apps.audit.services import diff, record_change, snapshot
@@ -24,7 +24,7 @@ from apps.church.scoping import ChurchFormMixin
 
 # The base models live apart from the pages; importers still find them here.
 from .choice_items import ChoiceItem, ChoiceItemQuerySet, ChurchChoiceItem  # noqa: F401
-from .views import FormPageMixin
+from .views import FilteredListView, FormPageMixin
 
 LOCKED_HELP = "Only an Administrator can change this after it is added."
 
@@ -63,6 +63,8 @@ class SettingList:
     # Fields chosen when an item is added, which only holders of the
     # permission may change afterwards: {field: permission}.
     locked_fields: dict = field(default_factory=dict)
+    # For a list that may grow long: a search box, and 25 to a page.
+    searchable: bool = False
     # 2 inside the Settings hub; 1 for a list that is a page of its own,
     # such as Tags under Members in the sidebar.
     heading_level: int = 2
@@ -121,11 +123,19 @@ class SettingListMixin(LoginRequiredMixin, PermissionRequiredMixin):
         return reverse(f"{namespace}:{prefix}_{name}", kwargs=kwargs)
 
 
-class SettingListView(SettingListMixin, ListView):
+class SettingListView(SettingListMixin, FilteredListView):
     template_name = "core/setting_list.html"
 
+    @property
+    def search_fields(self):
+        return ("name", "description") if self.setting_list.searchable else ()
+
+    def get_paginate_by(self, queryset):
+        return self.paginate_by if self.setting_list.searchable else None
+
     def get_queryset(self):
-        return self.items()
+        self.queryset = self.items()
+        return super().get_queryset()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

@@ -22,6 +22,7 @@ TAGS_LIST = SettingList(
     # A label stays a label: only people who give labels, on the user's
     # page, may change a tag's kind once it is added (owner, 2 Dec 2026).
     locked_fields={"is_team_slot": "accounts.change_user"},
+    searchable=True,
     # A page of its own under Members in the sidebar, not a settings page.
     heading_level=1,
     columns=[

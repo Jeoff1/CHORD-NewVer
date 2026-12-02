@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.core.people import display_name
+from apps.core.widgets import PickMany, PickOne
 
 from .models import BlackoutDate
 from .rostering import usable_parts
@@ -16,7 +17,7 @@ class PartsForm(forms.Form):
         label="Praise Team ministries",
         queryset=None,
         required=False,
-        widget=forms.CheckboxSelectMultiple,
+        widget=PickMany("Choose ministries", "Search ministries"),
     )
 
     def __init__(self, *args, church, current=(), **kwargs):
@@ -43,7 +44,9 @@ class BlackoutForm(forms.ModelForm):
 class AssignForm(forms.Form):
     """Choose who takes the part, from the people who may."""
 
-    person = forms.ChoiceField(widget=forms.RadioSelect, label="Person")
+    person = forms.ChoiceField(
+        widget=PickOne("Choose a person", "Search people"), label="Person"
+    )
 
     def __init__(self, *args, available=(), **kwargs):
         super().__init__(*args, **kwargs)

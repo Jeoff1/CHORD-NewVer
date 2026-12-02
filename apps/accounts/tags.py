@@ -32,6 +32,17 @@ def seed(church):
             )
 
 
+def grouped(tags, church):
+    """``tags`` as ``(heading, tags)`` pairs for a dropdown: the Praise Team's,
+    then the others; one pair with no heading when all are of one kind."""
+    tags = list(tags)
+    team = [tag for tag in tags if tag.is_team_slot]
+    others = [tag for tag in tags if not tag.is_team_slot]
+    if not (team and others):
+        return [("", tags)] if tags else []
+    return [(church.label_set.get("team"), team), ("Other", others)]
+
+
 def label_tags(user, church):
     """The names of ``user``'s Tags in ``church`` that aren't Praise Team
     ministries, such as "Pastor", in the list's order."""

@@ -17,12 +17,24 @@
     </ul>
   </nav>
 
-  {% if tags %}
-    <nav aria-label="Filter by ministry" class="mt-2">
-      <ul class="chord-seg">
-        <li><a href="{% querystring tag=None page=None %}"{% if not tag %} aria-current="page"{% endif %}>Any ministry</a></li>
-        {% for each in tags %}<li><a href="{% querystring tag=each.pk page=None %}"{% if tag.pk == each.pk %} aria-current="page"{% endif %}>{{ each.name }}</a></li>{% endfor %}
-      </ul>
+  {% if tag_groups %}
+    {# One dropdown however many ministries there are (owner, 2 Dec 2026; static/js/pick.js). #}
+    <nav aria-label="Filter by ministry" class="chord-pick chord-pick--filter mb-3" data-pick>
+      <details class="chord-pick__box">
+        <summary class="form-select chord-pick__toggle"><span class="visually-hidden">Ministry: </span><span data-pick-label>{% if tag %}{{ tag.name }}{% else %}Any ministry{% endif %}</span></summary>
+        <div class="chord-pick__panel">
+          {% include "core/widgets/pick_search.html" with search="Search ministries" %}
+          <div class="chord-pick__list">
+            <a class="chord-pick__option" data-pick-option href="{% querystring tag=None page=None %}"{% if not tag %} aria-current="true"{% endif %}>Any ministry</a>
+            {% for heading, group in tag_groups %}
+              <div data-pick-group{% if heading %} role="group" aria-label="{{ heading }}"{% endif %}>
+                {% if heading %}<div class="chord-pick__heading" aria-hidden="true">{{ heading }}</div>{% endif %}
+                {% for each in group %}<a class="chord-pick__option" data-pick-option href="{% querystring tag=each.pk page=None %}"{% if tag.pk == each.pk %} aria-current="true"{% endif %}>{{ each.name }}</a>{% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </details>
     </nav>
   {% endif %}
 

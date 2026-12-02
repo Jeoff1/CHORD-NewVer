@@ -44,6 +44,7 @@ from .forms import (
 from .memberships import is_last_administrator, may_manage_account
 from .models import Membership, Role, Tag, User
 from .roles import LEVEL_KEYS, MEMBER_PERMISSIONS, managed_permissions
+from .tags import grouped
 
 logger = logging.getLogger(__name__)
 
@@ -331,7 +332,8 @@ class UserListView(StaffMixin, FilteredListView):
         context = super().get_context_data(**kwargs)
         context["status"] = self.get_status()
         context["tag"] = self.get_tag()
-        context["tags"] = Tag.objects.for_church(self.request.church).active()
+        tags = Tag.objects.for_church(self.request.church).active()
+        context["tag_groups"] = grouped(tags, self.request.church)
         return context
 
 

@@ -69,7 +69,8 @@ Phase 8, parts A and B, built 2026-11-23:
   - assigning, taking a swap and adding a blackout lock the person's row,
     so they can't pass each other.
 - **Assigning** (`/teams/services/<id>/assign/`, `teams.add_assignment`):
-  choose a part, then one of the people who may take it; the people who
+  choose a part, then one of the people who may take it (both searchable
+  dropdowns since 2 Dec 2026); the people who
   can't are listed with the reason. Removing is `teams.delete_assignment`
   (and withdraws an open swap request).
 - **The service page** shows a **Team** card to holders of

@@ -32,11 +32,18 @@
         <section class="card shadow-sm" aria-labelledby="parts-title">
           <div class="card-body">
             <div class="chord-card-head"><h2 id="parts-title" class="card-title">Choose a part</h2></div>
-            <ul class="chord-seg">
-              {% for item in parts %}
-                <li><a href="?part={{ item.pk }}"{% if item == part %} aria-current="page"{% endif %}>{{ item }}</a></li>
-              {% endfor %}
-            </ul>
+            {# One dropdown however many parts there are (owner, 2 Dec 2026; static/js/pick.js). #}
+            <nav aria-labelledby="parts-title" class="chord-pick" data-pick>
+              <details class="chord-pick__box">
+                <summary class="form-select chord-pick__toggle"><span data-pick-label>{% if part %}{{ part }}{% else %}Choose a part{% endif %}</span></summary>
+                <div class="chord-pick__panel">
+                  {% include "core/widgets/pick_search.html" with search="Search parts" %}
+                  <div class="chord-pick__list">
+                    {% for item in parts %}<a class="chord-pick__option" data-pick-option href="?part={{ item.pk }}"{% if item == part %} aria-current="true"{% endif %}>{{ item }}</a>{% endfor %}
+                  </div>
+                </div>
+              </details>
+            </nav>
 
             {% if part %}
               <h3 class="h5 mt-3">{{ part }}</h3>

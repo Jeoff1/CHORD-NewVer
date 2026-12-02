@@ -9,6 +9,73 @@ BOTH = "Enter both a date and a time."
 HAS_TIME = re.compile(r"[ T]\d{1,2}:\d{2}")
 
 
+class _Pick:
+    """A dropdown with a search box for a list that may grow long (owner,
+    2 Dec 2026; static/js/pick.js). The choices stay real checkboxes or radio
+    buttons inside a ``<details>``, so the form posts what it always did and
+    works without JavaScript, only without the search."""
+
+    template_name = "core/widgets/pick.html"
+    many = False
+
+    def __init__(self, placeholder, search, attrs=None, choices=()):
+        super().__init__(attrs, choices)
+        self.placeholder, self.search = placeholder, search
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        options = [
+            option for _, group, _ in context["widget"]["optgroups"] for option in group
+        ]
+        context["pick"] = {
+            "many": self.many,
+            "placeholder": self.placeholder,
+            "search": self.search,
+            "chosen": [o["label"] for o in options if o["selected"]],
+        }
+        return context
+
+
+class PickMany(_Pick, forms.CheckboxSelectMultiple):
+    """Any number of choices; the chosen ones show as removable chips."""
+
+    many = True
+
+
+class PickOne(_Pick, forms.RadioSelect):
+    """One choice."""
+
+    def use_required_attribute(self, initial):
+        # The browser can't point at a required box in a closed dropdown, and
+        # would silently refuse to send the form. The server still asks.
+        return False
+
+
+class NotedSelect(forms.Select):
+    """An ordinary dropdown that shows a line about the chosen option: its
+    record's ``description``, or ``empty_note`` for the empty choice."""
+
+    template_name = "core/widgets/noted_select.html"
+
+    def __init__(self, empty_note="", attrs=None, choices=()):
+        super().__init__(attrs, choices)
+        self.empty_note = empty_note
+
+    def create_option(self, name, value, *args, **kwargs):
+        option = super().create_option(name, value, *args, **kwargs)
+        record = getattr(value, "instance", None)
+        note = record.description if record is not None else self.empty_note
+        option["attrs"]["data-note"] = note
+        return option
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        options = [o for _, group, _ in context["widget"]["optgroups"] for o in group]
+        chosen = [o for o in options if o["selected"]] or options[:1]
+        context["note"] = chosen[0]["attrs"]["data-note"] if chosen else ""
+        return context
+
+
 class MomentInput(forms.SplitDateTimeWidget):
     """A date and a time, side by side, each with its icon (the owner, 28 Nov
     2026): the browser's own date and time pickers, opened by a click

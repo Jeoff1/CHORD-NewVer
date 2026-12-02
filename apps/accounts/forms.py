@@ -4,6 +4,8 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.db import models
 
+from apps.core.widgets import NotedSelect, PickMany
+
 from .memberships import (
     AccountNotFound,
     find_account,
@@ -11,6 +13,7 @@ from .memberships import (
     may_manage_account,
 )
 from .models import Membership, Role, Tag, User
+from .tags import grouped
 
 NO_ROLE = "No role: a church member"
 
@@ -20,23 +23,41 @@ def role_field(help_text=None):
     return forms.ModelChoiceField(
         queryset=Role.objects.none(),
         required=False,
-        widget=forms.RadioSelect,
-        # Radio buttons drop the empty choice unless blank (Django).
-        blank=True,
+        widget=NotedSelect(
+            empty_note="Sees the schedule and announcements, and can request occasions."
+        ),
         empty_label=NO_ROLE,
         label="System Role",
         help_text=help_text
         or "How much the person can do in CHORD. Each level can do everything "
-        "the levels below it can. Without a role, they are a church member: "
-        "they see the schedule and announcements, and can request occasions.",
+        "the levels below it can.",
     )
 
 
+class MinistryIterator(forms.models.ModelChoiceIterator):
+    """The ministries under their headings (``tags.grouped``)."""
+
+    def __iter__(self):
+        for heading, tags in grouped(self.queryset, self.field.church):
+            choices = [self.choice(tag) for tag in tags]
+            if heading:
+                yield heading, choices
+            else:
+                yield from choices
+
+
+class MinistriesField(forms.ModelMultipleChoiceField):
+    """Any of a church's ministries. Set ``church`` before it is shown."""
+
+    iterator = MinistryIterator
+    widget = PickMany("Choose ministries", "Search ministries")
+    church = None
+
+
 def tags_field():
-    return forms.ModelMultipleChoiceField(
+    return MinistriesField(
         queryset=Tag.objects.none(),
         required=False,
-        widget=forms.CheckboxSelectMultiple,
         label="Ministries",
         help_text="Where the person serves in the church, such as Pastor or "
         "Guitar. Ministries give no access.",
@@ -65,6 +86,7 @@ class RolesMixin:
         self.church = church
         self.fields["role"].queryset = church_roles(church)
         current = list(membership.tags.all()) if membership else []
+        self.fields["tags"].church = church
         self.fields["tags"].queryset = usable_tags(church, current)
         if membership is not None:
             self.fields["role"].initial = membership.role_id

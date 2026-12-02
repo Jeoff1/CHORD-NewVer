@@ -166,8 +166,10 @@ what each level may do. Part of the core; it can't be switched off. App:
     development, and an SMTP server can be configured through `.env`.
 - **User management** (`/accounts/users/`):
   - a list filtered by Active, Inactive or All, with search;
-  - add a user with an initial password, a System Role (radio buttons:
-    the five levels or "No role: a church member") and Tags;
+  - add a user with an initial password, a System Role (a dropdown:
+    the five levels or "No role: a church member", with a line saying what
+    the chosen one can do) and ministries (a searchable dropdown, the Praise
+    Team's first, then the others);
   - edit details, active status, role and tags;
   - the list shows each person's role ("Church member" without one) and
     tags, and filters by tag;
@@ -253,8 +255,8 @@ From [[UI-UX-Master-Plan]] §14 (the sidebar's Members category):
   account and Add user; Active, Inactive and All as a segmented filter;
   the search toolbar; a table with initials (`User.initials`; no pictures),
   full name, username, email, a System Role chip ("Church member" without
-  one), tag chips, an Active or Inactive pill, Edit; a tag filter (segmented,
-  "Any tag" first) under the status filter; rows open the user for people
+  one), tag chips, an Active or Inactive pill, Edit; a ministry filter (a
+  searchable dropdown, "Any ministry" first) under the status filter; rows open the user for people
   who may edit; an empty state.
 - **System Roles** (`accounts/role_list.html`): a page header with the
   explanation, Permission matrix and Tags; the ladder of level cards (rank,

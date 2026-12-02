@@ -198,6 +198,14 @@ Personal files (member photos, uploaded documents) use
   takes `advisory_lock(SEARCH_WORKER)` (`apps/core/locks.py`) and refuses
   to run when `LockHeld` is raised.
 
+## Long lists to pick from
+
+A list a church may grow (ministries, people) is never a column of
+checkboxes, radio buttons or filter buttons: use `PickMany` or `PickOne`
+(`apps/core/widgets.py`) in a form, or the same `.chord-pick` markup with
+links for a filter. A church-edited list that may grow sets
+`SettingList.searchable` (a search box, 25 to a page).
+
 ## A new Module's permissions
 
 Model permissions appear in the permission matrix automatically, once the

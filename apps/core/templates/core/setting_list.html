@@ -8,6 +8,7 @@
     {% if create_url %}<a href="{{ create_url }}" class="btn btn-primary">Add {{ config.item_name|lower }}</a>{% endif %}
   {% endpage_header %}
   {% if config.intro %}<p class="text-body-secondary">{{ config.intro }}</p>{% endif %}
+  {% if config.searchable %}{% include "includes/list_toolbar.html" with placeholder="Search by name or description" %}{% endif %}
 
   <div class="card shadow-sm">
     <div class="table-responsive">
@@ -33,10 +34,11 @@
               <td class="text-end">{% if edit_url %}<a href="{{ edit_url }}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}</td>
             </tr>
           {% empty %}
-            <tr><td colspan="{{ config.columns|length|add:1 }}" >{% include "includes/empty_state.html" with title="Nothing here yet." %}</td></tr>
+            <tr><td colspan="{{ config.columns|length|add:1 }}" >{% if q and config.searchable %}{% include "includes/empty_state.html" with icon="search" title="Nothing matches." text="Change the search or clear it." %}{% else %}{% include "includes/empty_state.html" with title="Nothing here yet." %}{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
+  {% include "includes/pagination.html" %}
 {% endblock %}

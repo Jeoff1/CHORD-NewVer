@@ -13,7 +13,10 @@ WIDGET_CLASSES = {
     "checkbox": "form-check-input",
     "radioselect": "form-check-input",
     "checkboxselectmultiple": "form-check-input",
+    "pickmany": "form-check-input",
+    "pickone": "form-check-input",
     "select": "form-select",
+    "notedselect": "form-select",
     "selectmultiple": "form-select",
     "nullbooleanselect": "form-select",
 }

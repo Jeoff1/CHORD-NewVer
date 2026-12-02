@@ -2,6 +2,30 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Searchable dropdowns for roles and ministries (branch `system-roles-tags-update`)
+
+- **Why:** the owner: a church's ministries may grow long, and a column of
+  checkboxes is hard to use. They agreed to every recommendation.
+- **What changed:** System Role is an ordinary dropdown with a line saying
+  what the chosen level can do (`NotedSelect`): Add user, Edit user, Add an
+  existing account, Add users in a batch. Ministries are picked from a
+  searchable dropdown (`PickMany`) under the team's name and Other: Add user,
+  Edit user, My Praise Team ministries, Edit ministries. The Users filter and
+  the Assign page's part and person are single searchable dropdowns. Members
+  > Ministries has a search box and 25 to a page (`SettingList.searchable`).
+  The choices stay real checkboxes, radio buttons and links, so what a form
+  posts is unchanged. New: `static/js/pick.js`, `.chord-pick` in
+  `components.css`, `core/widgets/pick.html`. No model change or migration.
+  Theme tags keep their checkboxes (the owner: not now).
+- **Checks:** `apps/core/tests/test_pickers.py` (server side). In headless
+  Edge, on a throwaway copy with 69 ministries: 35 checks of opening,
+  searching, picking, removing, the keyboard, saving, filtering, assigning,
+  a phone width, and JavaScript off; light and dark looked at. The full
+  `scripts/check.ps1` runs in the pre-commit hook.
+- **Found, not changed:** on Edit user the header's account button names the
+  person being edited (the view's `user` hides the signed-in one); `master`
+  does the same.
+
 ## 2026-12-02: Tags are called Ministries on screen (branch `system-roles-tags-update`)
 
 - **Why:** the owner asked to change the term "Tags" to Ministry.

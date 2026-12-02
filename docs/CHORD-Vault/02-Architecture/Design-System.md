@@ -53,6 +53,8 @@ classes; this layer shapes them, so every Module looks and behaves the same.
 | Tables (`.table`) | uppercase muted header on the tertiary surface, roomier rows, row hover, no last border, rounded inside cards, bold links; `tr[data-href]` opens the record from anywhere in the row (its own link stays the real one); inside a card on phones the table scrolls in its own box |
 | Search (`includes/list_toolbar.html`) | a search icon, the clear X (a link when a search is active, a button while typing), Search, and the result count (`aria-live`) |
 | Pagination | chevrons, 40 px targets, green current page (gold in dark mode) |
+| Searchable dropdown (`.chord-pick`, `static/js/pick.js`) | for a list that may grow long (owner, 2 Dec 2026): a `<details>` that looks like a select, with a search box, headings, and real checkboxes (`PickMany`; chosen ones as chips with ×), radio buttons (`PickOne`) or links inside. Down and Up move, Enter or Space picks, Escape or a click outside closes. Without JavaScript it opens and posts, only without the search |
+| Noted select (`NotedSelect`, `.chord-select-note`) | an ordinary select with a line under it about the chosen option (a System Role's description) |
 | Dropdowns | radius 12 px, a large shadow, a fade-and-drop entrance (.18 s), the caret turns |
 | Modals | radius 18 px, rise and scale in (.26 s), Raleway titles, a darker backdrop |
 | Confirm dialog | `data-confirm="…"` on a form, its submit button or a link (with `data-confirm-title`, `data-confirm-action`, and `data-confirm-danger="false"` for a non-destructive action) opens CHORD's dialog instead of the browser's; `hx-confirm` uses it too. Cancel has focus; Escape cancels |
