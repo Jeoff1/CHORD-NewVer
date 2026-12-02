@@ -13,7 +13,7 @@ APPEARANCE = reverse("accounts:appearance")
 class AppearanceTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.person = make_user(roles=["church_member"])
+        self.person = make_user()
 
     def test_by_default_the_page_follows_the_device(self):
         self.assertEqual(self.person.theme, User.Theme.DEVICE)

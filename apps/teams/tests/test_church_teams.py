@@ -1,5 +1,5 @@
-"""Each church keeps its own team (28 Nov 2026, decision 0014): Team Parts,
-Team Profiles and Blackout Dates belong to one church, so a church
+"""Each church keeps its own team (28 Nov 2026, decision 0014): Praise
+Team tags and Blackout Dates belong to one church, so a church
 registered after Phase 9B gets the Praise Team step and nothing of another
 church's team."""
 
@@ -8,42 +8,42 @@ import datetime
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.accounts.models import Membership, Role
+from apps.accounts.models import Membership, Role, Tag
 from apps.church.middleware import SESSION_KEY
 from apps.core.testing import (
     complete_setup,
     first_church,
+    give_team_tags,
     make_church,
     make_service,
-    make_team_profile,
     make_user,
 )
 from apps.teams import rostering
-from apps.teams.models import TeamPart
 
 
 def join(user, church, role):
     membership = Membership.objects.create(user=user, church=church)
-    membership.roles.add(Role.objects.get(church=church, key=role))
+    membership.role = Role.objects.get(church=church, key=role)
+    membership.save()
 
 
 class ChurchTeamsTests(TestCase):
     def setUp(self):
         self.a = complete_setup(first_church())
         self.b = complete_setup(make_church("Hope Chapel"))
-        self.leader_b = make_user(church=self.b, roles=["worship_leader"])
+        self.leader_b = make_user(church=self.b, role="editor")
         # One person on both churches' teams.
-        self.ana = make_user(roles=["team_member"])
-        join(self.ana, self.b, "team_member")
-        self.vocals_a = TeamPart.objects.for_church(self.a).get(name="Vocals")
-        self.vocals_b = TeamPart.objects.for_church(self.b).get(name="Vocals")
+        self.ana = make_user(role="viewer")
+        join(self.ana, self.b, "viewer")
+        self.vocals_a = Tag.objects.for_church(self.a).get(name="Vocals")
+        self.vocals_b = Tag.objects.for_church(self.b).get(name="Vocals")
 
-    def test_a_new_church_starts_with_its_own_team_parts(self):
+    def test_a_new_church_starts_with_its_own_team_tags(self):
         self.assertNotEqual(self.vocals_a.pk, self.vocals_b.pk)
-        names = set(TeamPart.objects.for_church(self.b).values_list("name", flat=True))
+        names = set(Tag.objects.for_church(self.b).values_list("name", flat=True))
         self.assertIn("Drums", names)
 
-    def test_a_person_has_a_team_profile_in_each_church(self):
+    def test_a_person_has_team_tags_in_each_church(self):
         rostering.set_parts(self.ana, [self.vocals_a], self.ana, self.a)
         rostering.set_parts(self.ana, [self.vocals_b], self.ana, self.b)
         self.assertEqual(rostering.parts_of(self.ana, self.a), [self.vocals_a])
@@ -53,21 +53,21 @@ class ChurchTeamsTests(TestCase):
         with self.assertRaises(rostering.RosterRefused):
             rostering.set_parts(self.ana, [self.vocals_a], self.ana, self.b)
         service_b = make_service(church=self.b)
-        make_team_profile(self.ana, [self.vocals_a])
+        give_team_tags(self.ana, [self.vocals_a])
         with self.assertRaises(rostering.RosterRefused):
             rostering.assign(service_b, self.vocals_a, self.ana, self.leader_b)
 
     def test_candidates_and_blackouts_are_the_services_church(self):
         service_b = make_service(church=self.b)
-        make_team_profile(self.ana, [self.vocals_b])
+        give_team_tags(self.ana, [self.vocals_b])
         day = rostering.service_day(service_b)
         # A blackout at the other church doesn't keep Ana off this service.
         rostering.add_blackout(self.ana, self.a, day, day)
         candidates = rostering.candidates(service_b, self.vocals_b)
         self.assertEqual(candidates, [(self.ana, "")])
         # Only church B's team: church A's people aren't offered.
-        only_a = make_user(roles=["team_member"])
-        make_team_profile(only_a, [self.vocals_a])
+        only_a = make_user(role="viewer")
+        give_team_tags(only_a, [self.vocals_a])
         self.assertNotIn(
             only_a,
             [person for person, _ in rostering.candidates(service_b, self.vocals_b)],
@@ -76,8 +76,8 @@ class ChurchTeamsTests(TestCase):
     def test_my_schedule_shows_the_current_churchs_assignments_only(self):
         service_a = make_service(name="Aldermoor Sunday")
         service_b = make_service(church=self.b, name="Hope Sunday")
-        make_team_profile(self.ana, [self.vocals_a])
-        make_team_profile(self.ana, [self.vocals_b])
+        give_team_tags(self.ana, [self.vocals_a])
+        give_team_tags(self.ana, [self.vocals_b])
         rostering.assign(service_a, self.vocals_a, self.ana, self.ana)
         rostering.assign(service_b, self.vocals_b, self.ana, self.leader_b)
         self.assertEqual(
@@ -105,8 +105,8 @@ class ChurchTeamsTests(TestCase):
         )
 
     def test_the_roster_lists_only_the_churchs_team(self):
-        only_a = make_user(roles=["team_member"], first_name="Aldous")
-        make_team_profile(only_a, [self.vocals_a])
+        only_a = make_user(role="viewer", first_name="Aldous")
+        give_team_tags(only_a, [self.vocals_a])
         self.client.force_login(self.leader_b)
         session = self.client.session
         session[SESSION_KEY] = self.b.pk

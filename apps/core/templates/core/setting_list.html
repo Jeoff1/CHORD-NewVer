@@ -4,7 +4,7 @@
 
 {% block content %}
   {% load ui %}
-  {% page_header title level=2 %}
+  {% page_header title level=config.heading_level %}
     {% if create_url %}<a href="{{ create_url }}" class="btn btn-primary">Add {{ config.item_name|lower }}</a>{% endif %}
   {% endpage_header %}
   {% if config.intro %}<p class="text-body-secondary">{{ config.intro }}</p>{% endif %}

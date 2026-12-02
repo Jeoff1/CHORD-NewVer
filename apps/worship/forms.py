@@ -379,12 +379,3 @@ class LineupItemForm(forms.ModelForm):
         fields = ["key", "notes"]
         widgets = {"notes": forms.Textarea(attrs={"rows": 3})}
         help_texts = {"notes": "For the team, e.g. who starts it or a repeat."}
-
-
-class SendBackForm(forms.Form):
-    note = forms.CharField(
-        label="Note for the worship leader",
-        widget=forms.Textarea(attrs={"rows": 3}),
-        max_length=2000,
-        help_text="What should change.",
-    )

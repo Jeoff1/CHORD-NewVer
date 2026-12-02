@@ -153,11 +153,6 @@ urlpatterns = [
         name="lineup_reopen",
     ),
     path(
-        "services/<uuid:public_id>/lineup/send-back/",
-        lineups.SendBackView.as_view(),
-        name="lineup_send_back",
-    ),
-    path(
         "services/<uuid:public_id>/lineup/songs/<int:pk>/",
         lineups.LineupSongView.as_view(),
         name="lineup_song",

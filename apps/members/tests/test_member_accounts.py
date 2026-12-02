@@ -35,16 +35,13 @@ class BatchAccountsTests(TestCase):
             first_name="Rosa", last_name="Lim", email="rosa@example.com"
         )
         self.ben = make_member(first_name="Ben", last_name="Cruz")
-        self.church_member = Role.objects.get(key="church_member")
 
     def create(self, *members, role=None):
-        return self.client.post(
-            URL,
-            {
-                "members": [m.pk for m in members],
-                "role": (role or self.church_member).pk,
-            },
-        )
+        # No role chosen: church members (decision 0016).
+        data = {"members": [m.pk for m in members]}
+        if role is not None:
+            data["role"] = role.pk
+        return self.client.post(URL, data)
 
     # --- The page ---------------------------------------------------------------
 
@@ -60,9 +57,7 @@ class BatchAccountsTests(TestCase):
         self.assertEqual(listed, {self.rosa, self.ben})
         self.assertNotIn(archived, listed)
         self.assertNotIn(linked, listed)
-        self.assertEqual(
-            response.context["form"]["role"].value(), self.church_member.pk
-        )
+        self.assertIsNone(response.context["form"]["role"].value())
 
     def test_search_narrows_the_list(self):
         response = self.client.get(URL, {"q": "Lim"})
@@ -76,8 +71,8 @@ class BatchAccountsTests(TestCase):
                 self.assertEqual(self.create(self.rosa).status_code, 403)
         self.assertFalse(User.objects.filter(username="rosa.lim").exists())
 
-    def test_office_staff_without_add_user_get_no_button(self):
-        self.client.force_login(make_user(roles=["office_staff"]))
+    def test_people_without_add_user_get_no_button(self):
+        self.client.force_login(make_user(perms=["members.view_member"]))
         response = self.client.get(reverse("members:list"))
         self.assertNotContains(response, f'href="{URL}')
         self.client.force_login(self.admin)
@@ -95,17 +90,17 @@ class BatchAccountsTests(TestCase):
         rosa = User.objects.get(username="rosa.lim")
         self.assertEqual((rosa.first_name, rosa.last_name), ("Rosa", "Lim"))
         self.assertEqual(rosa.email, "rosa@example.com")
-        self.assertEqual(list(rosa.roles_in(first_church())), [self.church_member])
+        self.assertIsNone(rosa.role_in(first_church()))
         self.assertTrue(rosa.must_change_password)
         self.rosa.refresh_from_db()
         self.assertEqual(self.rosa.user, rosa)
         self.assertTrue(User.objects.filter(username="ben.cruz").exists())
 
     def test_the_chosen_role_is_given(self):
-        team = Role.objects.get(key="team_member")
+        team = Role.objects.get(church=first_church(), key="viewer")
         self.create(self.rosa, role=team)
         self.assertEqual(
-            list(User.objects.get(username="rosa.lim").roles_in(first_church())), [team]
+            User.objects.get(username="rosa.lim").role_in(first_church()), team
         )
 
     def test_usernames_stay_unique(self):
@@ -170,7 +165,7 @@ class BatchAccountsTests(TestCase):
         self.assertEqual(User.objects.filter(username__startswith="rosa").count(), 1)
 
     def test_nothing_ticked(self):
-        response = self.client.post(URL, {"role": self.church_member.pk})
+        response = self.client.post(URL, {})
         self.assertContains(response, "Tick at least one person.")
 
 
@@ -185,7 +180,7 @@ class FirstSignInTests(TestCase):
         member = make_member(first_name="Rosa", last_name="Lim")
         (row,), _ = member_accounts.create_accounts(
             Member.objects.filter(pk=member.pk),
-            Role.objects.get(key="church_member"),
+            None,
             make_administrator(),
             first_church(),
         )

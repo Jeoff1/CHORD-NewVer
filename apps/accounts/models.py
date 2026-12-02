@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AbstractUser, Group
 from django.db import models
 
+from apps.core.choice_items import ChurchChoiceItem
+
 
 class User(AbstractUser):
     """Project user model; extend with CHORD-specific fields as needed.
@@ -57,26 +59,33 @@ class User(AbstractUser):
         )
         return (letters or self.get_username()[:1]).upper()
 
-    def roles_in(self, church):
-        """The roles this user holds in ``church`` (none without an active
-        Membership there)."""
+    def role_in(self, church):
+        """The System Role this user holds in ``church``, or None: without a
+        role, or without an active Membership there."""
         return Role.objects.filter(
             memberships__user=self,
             memberships__church=church,
             memberships__is_active=True,
-        )
+        ).first()
+
+    def tags_in(self, church):
+        """The Tags this user has in ``church``, in the list's order."""
+        return Tag.objects.filter(
+            memberships__user=self, memberships__church=church
+        ).order_by("sort_order", "name")
 
 
 class Role(Group):
-    """A named set of permissions given to users in one church; each church
-    edits its own roles (decisions 0003 and 0014).
+    """One of CHORD's fixed **System Roles** in one church (decision 0016):
+    Administrator, Editor, Scheduler, Schedule Viewer or Viewer.
 
-    Built on Django's Group, whose ``name`` must be unique across the whole
-    installation, so the name people see is ``title`` (unique per church)
-    and ``name`` holds a hidden internal name. Permissions come through a
-    ``Membership``, never through ``user.groups`` (see ``backends.py``).
-    Seeded default roles carry a ``key`` so later phases can grant them new
-    permissions; roles the church creates have no key.
+    Churches can't add, rename or delete them or change their permissions:
+    ``roles.sync_levels`` keeps each church's rows matching ``roles.LEVELS``.
+    Built on Django's Group, so Django's own permission checks apply; its
+    ``name`` must be unique across the installation, so the name people see
+    is ``title`` and ``name`` holds a hidden internal name. A person holds a
+    role through their ``Membership`` in a church, never ``user.groups``
+    (see ``backends.py``).
     """
 
     church = models.ForeignKey(
@@ -85,12 +94,13 @@ class Role(Group):
     title = models.CharField("Name", max_length=150)
     key = models.SlugField(max_length=50, null=True, blank=True, editable=False)
     description = models.CharField(max_length=250, blank=True)
-    # Default permissions already granted once (see roles.py), so a
-    # permission the church removes is never granted again.
-    granted_defaults = models.JSONField(default=list, blank=True, editable=False)
+    # Place on the ladder: 0 for the Administrator, rising downwards.
+    rank = models.PositiveSmallIntegerField(default=0, editable=False)
 
     class Meta:
-        ordering = ["title"]
+        ordering = ["rank", "title"]
+        # Fixed levels: people only see them (decision 0016).
+        default_permissions = ("view",)
         constraints = [
             models.UniqueConstraint(
                 fields=["church", "title"],
@@ -117,16 +127,46 @@ class Role(Group):
         return self.key == ADMINISTRATOR
 
 
+class Tag(ChurchChoiceItem):
+    """A label a church gives its people, such as Pastor, Vocals or Guitar
+    (decision 0016). A person may have many; they give no access.
+
+    A **Praise Team tag** (``is_team_slot``) is a voice or instrument: only
+    people with it can be assigned to it at a service, and people on the
+    team choose their own. Other tags, such as Pastor, are labels only, and
+    only an Administrator gives them.
+    """
+
+    is_team_slot = models.BooleanField(
+        "Praise Team tag",
+        default=False,
+        help_text="A voice or instrument. Only people with this tag can be "
+        "assigned to it at a service, and people on the team choose it "
+        "themselves.",
+    )
+
+    class Meta(ChurchChoiceItem.Meta):
+        permissions = [("set_team_tags", "Can set people's Praise Team tags")]
+
+
 class Membership(models.Model):
-    """A user's place in one church: their roles there, and whether it is
-    active (decision 0014). A user has at most one per church, and may
-    belong to several churches or none."""
+    """A user's place in one church (decision 0014): their System Role there
+    (one or none; decision 0016), their Tags, and whether it is active. A
+    user has at most one per church, and may belong to several churches or
+    none. Everyone with an active Membership is a church member."""
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="memberships")
     church = models.ForeignKey(
         "church.ChurchProfile", on_delete=models.CASCADE, related_name="memberships"
     )
-    roles = models.ManyToManyField(Role, blank=True, related_name="memberships")
+    role = models.ForeignKey(
+        Role,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="memberships",
+    )
+    tags = models.ManyToManyField(Tag, blank=True, related_name="memberships")
     is_active = models.BooleanField("Active", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

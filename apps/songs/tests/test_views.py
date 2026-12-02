@@ -329,7 +329,7 @@ class SongSettingsTests(SongsTestCase):
         self.assertEqual(ThemeTag(name="Lament").keyword_set(), {"lament"})
 
     def test_worship_leader_manages_tags_and_artists(self):
-        leader = make_user(roles=["worship_leader"])
+        leader = make_user(role="editor")
         self.client.force_login(leader)
         response = self.client.post(
             reverse("songs:trusted_artists_create"),
@@ -342,7 +342,7 @@ class SongSettingsTests(SongsTestCase):
         self.assertContains(response, "Trusted artists")
 
     def test_team_member_cannot_open_the_song_settings(self):
-        self.client.force_login(make_user(roles=["team_member"]))
+        self.client.force_login(make_user(role="viewer"))
         self.assertEqual(
             self.client.get(reverse("songs:theme_tags_list")).status_code, 403
         )
@@ -357,11 +357,11 @@ class DefaultRoleTests(SongsTestCase):
                 .exists()
             )
 
-        self.assertTrue(has("worship_leader", "change_song"))
-        self.assertTrue(has("worship_leader", "add_trustedartist"))
-        self.assertTrue(has("pastoral_staff", "view_song"))
-        self.assertFalse(has("pastoral_staff", "change_song"))
-        self.assertFalse(has("team_member", "view_song"))
+        self.assertTrue(has("editor", "change_song"))
+        self.assertTrue(has("editor", "add_trustedartist"))
+        self.assertTrue(has("scheduler", "view_song"))
+        self.assertFalse(has("scheduler", "change_song"))
+        self.assertFalse(has("viewer", "view_song"))
         self.assertTrue(has("administrator", "change_themetag"))
 
 
@@ -381,7 +381,7 @@ class WorshipCheckSettingsTests(SongsTestCase):
             worship_score=0.6,
             worship_check=Song.WorshipCheck.ACCEPTED,
         )
-        self.client.force_login(make_user(roles=["worship_leader"]))
+        self.client.force_login(make_user(role="editor"))
         response = self.client.get(CHECK_SETTINGS)
         self.assertContains(response, "Treat every artist the same")
         response = self.client.post(
@@ -402,7 +402,7 @@ class WorshipCheckSettingsTests(SongsTestCase):
         self.assertContains(detail, "Waiting for a person's review")
 
     def test_the_stricter_mark_must_be_above_the_pass_mark(self):
-        self.client.force_login(make_user(roles=["worship_leader"]))
+        self.client.force_login(make_user(role="editor"))
         response = self.client.post(
             CHECK_SETTINGS,
             self.data(unlisted_rule="stricter", pass_mark=0.6, unlisted_pass_mark=0.5),
@@ -410,12 +410,12 @@ class WorshipCheckSettingsTests(SongsTestCase):
         self.assertContains(response, "must be above the pass mark")
 
     def test_the_pass_mark_stays_in_range(self):
-        self.client.force_login(make_user(roles=["worship_leader"]))
+        self.client.force_login(make_user(role="editor"))
         response = self.client.post(CHECK_SETTINGS, self.data(pass_mark=1.5))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(WorshipCheckSettings.load(first_church()).pass_mark, 0.5)
 
     def test_others_may_not_change_it(self):
-        for role in ("pastoral_staff", "team_member"):
-            self.client.force_login(make_user(roles=[role]))
+        for role in ("scheduler", "viewer"):
+            self.client.force_login(make_user(role=role))
             self.assertEqual(self.client.get(CHECK_SETTINGS).status_code, 403)

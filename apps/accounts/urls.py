@@ -2,8 +2,33 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 from django.views.generic import TemplateView
 
+from apps.core.setting_lists import SettingList, setting_list_urls
+
 from . import views
 from .forms import EmailOrUsernameAuthenticationForm
+from .models import Tag
+
+TAGS_LIST = SettingList(
+    model=Tag,
+    url_prefix="tags",
+    title="Tags",
+    item_name="Tag",
+    intro="Who people are in the church, such as Pastor, Vocals or Guitar. A "
+    "person can have many, and tags give no access. People on the team "
+    "choose their own Praise Team tags (voices and instruments), and only "
+    "those people can be assigned to them; an Administrator gives the others "
+    "on the user's page.",
+    fields=["name", "description", "is_team_slot", "sort_order", "is_active"],
+    # A page of its own under Members in the sidebar, not a settings page.
+    heading_level=1,
+    columns=[
+        ("Name", "name"),
+        ("Description", "description"),
+        ("Praise Team tag", "is_team_slot"),
+        ("Order", "sort_order"),
+        ("Active", "is_active"),
+    ],
+)
 
 app_name = "accounts"
 
@@ -100,14 +125,13 @@ urlpatterns = [
         views.UserResendWelcomeView.as_view(),
         name="user_welcome",
     ),
-    # Roles
+    # System Roles: fixed, so only seen (decision 0016)
     path("roles/", views.RoleListView.as_view(), name="role_list"),
-    path("roles/new/", views.RoleCreateView.as_view(), name="role_create"),
     path(
         "roles/permissions/",
         views.PermissionMatrixView.as_view(),
         name="permission_matrix",
     ),
-    path("roles/<int:pk>/", views.RoleUpdateView.as_view(), name="role_update"),
-    path("roles/<int:pk>/delete/", views.RoleDeleteView.as_view(), name="role_delete"),
+    # Tags: the church's own list (decision 0016)
+    *setting_list_urls(TAGS_LIST),
 ]

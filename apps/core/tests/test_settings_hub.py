@@ -49,9 +49,10 @@ class MenuTests(TestCase):
         )
         # Users, roles and the Audit log are sidebar pages, not settings.
         every_page = [label for pages in found.values() for label in pages]
-        for page in ("Users", "Roles and permissions", "Audit log"):
+        for page in ("Users", "System Roles", "Tags", "Audit log"):
             self.assertNotIn(page, every_page)
-        self.assertEqual(found["Teams and bookings"], ["Team parts", "Booking types"])
+        # Team parts became Tags, a sidebar page (decision 0016).
+        self.assertEqual(found["Teams and bookings"], ["Booking types"])
         self.assertEqual(found["Integrations"], ["Spotify"])
 
     def test_worship_pages_sit_in_two_groups(self):
@@ -73,23 +74,20 @@ class MenuTests(TestCase):
         )
 
     def test_only_pages_the_person_may_open_show(self):
-        pastor = make_user(roles=["pastoral_staff"])
-        found = labels(menu_for(pastor))
+        editor = make_user(role="editor")
+        found = labels(menu_for(editor))
         self.assertNotIn("General", found)
         self.assertNotIn("Integrations", found)
         self.assertIn("Service templates", found["Worship"])
-        self.assertNotIn("Trusted artists", found["Worship"])
-        self.assertEqual(found["Teams and bookings"], ["Team parts", "Booking types"])
-        self.assertNotIn(
-            "Team parts",
-            labels(menu_for(make_user(roles=["office_staff"]))).get(
-                "Teams and bookings", []
-            ),
-        )
+        self.assertIn("Trusted artists", found["Worship"])
+        self.assertEqual(found["Teams and bookings"], ["Booking types"])
+        scheduler = labels(menu_for(make_user(role="scheduler")))
+        self.assertNotIn("Worship", scheduler)
+        self.assertNotIn("Teams and bookings", scheduler)
 
     def test_everyone_has_their_own_appearance(self):
         # Phase 9A, A7: a church member's only settings page is their own.
-        menu = menu_for(make_user(roles=["church_member"]))
+        menu = menu_for(make_user())
         # UI/UX Phase 2: Account settings too, first.
         self.assertEqual(labels(menu), {"Personal": ["Account", "Appearance"]})
         self.assertEqual(menu.home_url, reverse("accounts:profile"))
@@ -126,12 +124,12 @@ class HubPageTests(TestCase):
             f'href="{reverse("church:settings", kwargs={"section": "details"})}" '
             'title="Settings"',
         )
-        self.client.force_login(make_user(roles=["pastoral_staff"]))
+        self.client.force_login(make_user(role="editor"))
         page = self.client.get(reverse("home"))
         self.assertContains(
             page, f'href="{reverse("worship:template_list")}" title="Settings"'
         )
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         self.assertContains(
             self.client.get(reverse("home")),
             f'href="{reverse("accounts:profile")}" title="Settings"',
@@ -188,12 +186,10 @@ class HubPageTests(TestCase):
         self.assertNotContains(self.client.get(reverse("home")), "chord-settings-menu")
 
     def test_the_songs_more_menu_opens_worship_settings(self):
-        self.client.force_login(make_user(roles=["worship_leader"]))
+        self.client.force_login(make_user(role="editor"))
         page = self.client.get(reverse("songs:list"))
         self.assertContains(page, ">Worship settings</a>")
-        self.client.force_login(
-            make_user(roles=["team_member"], perms=["songs.view_song"])
-        )
+        self.client.force_login(make_user(role="viewer", perms=["songs.view_song"]))
         page = self.client.get(reverse("songs:list"))
         self.assertNotContains(page, "Worship settings")
         self.assertNotContains(page, ">More</button>")

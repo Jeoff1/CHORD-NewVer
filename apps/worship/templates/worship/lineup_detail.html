@@ -4,7 +4,7 @@
 {% block title %}{% if songs_label %}{{ songs_label }}{% else %}{% label "lineup" %}{% endif %} · {{ service }}{% endblock %}
 
 {% block content %}
-  {% label "lineup" as lineup_word %}{% label "pastor" as pastor_word %}{% label "pastor" plural=True as pastors_word %}
+  {% label "lineup" as lineup_word %}
   {% url 'worship:service' public_id=service.public_id as back_url %}{% with service_name=service|stringformat:"s" %}{% include "includes/back_link.html" with url=back_url label="Back to "|add:service_name %}{% endwith %}
 
   {# The Song Lineup step (Phase 9C): suggestions, the lineup and the playlist preview on one page. "Continue to confirm" is the one primary button; the rest is under More. #}
@@ -12,7 +12,6 @@
     <div class="chord-page-header__text">
       <h1 class="h3 mb-0">{% if songs_label %}{{ songs_label }}{% else %}{{ lineup_word }}{% endif %}
         {% if lineup and lineup_visible %}{% if lineup.is_confirmed %}{% include "includes/status_pill.html" with status="confirmed" %}{% else %}{% include "includes/status_pill.html" with status="draft" %}{% endif %}{% endif %}
-        {% if lineup and lineup_visible and lineup.pastor_locked and sees_lineup_drafts %}<span class="chord-pill chord-pill--accent">Locked by the {{ pastor_word|lower }}</span>{% endif %}
       </h1>
       <p class="chord-page-header__subtitle">{{ service.name }}{% if service.posted_theme %} · {{ service.posted_theme.title }}{% endif %}{% if lineup %} · Saved {{ lineup.created_at|date:"M j, g:i A" }}{% endif %}</p>
     </div>
@@ -21,9 +20,6 @@
         {% more_menu %}
           {% if can_change_lineup %}
             <li><form method="post" action="{% url 'worship:lineup_regenerate' public_id=service.public_id %}" data-confirm="The unlocked songs are chosen again from the latest suggestions; locked songs stay." data-confirm-title="Regenerate around locked songs?" data-confirm-action="Regenerate" data-confirm-danger="false">{% csrf_token %}<button type="submit" class="dropdown-item">Regenerate around locked songs</button></form></li>
-          {% endif %}
-          {% if has_final_say %}
-            <li><a class="dropdown-item" href="{% url 'worship:lineup_send_back' public_id=service.public_id %}">Send back to the worship leader</a></li>
           {% endif %}
           {% if has_final_say and lineup.is_confirmed %}
             <li><form method="post" action="{% url 'worship:lineup_reopen' public_id=service.public_id %}">{% csrf_token %}<button type="submit" class="dropdown-item">Reopen</button></form></li>
@@ -53,15 +49,6 @@
           <p class="small text-body-secondary">Confirmed by {{ lineup.confirmed_by_name }}, {{ lineup.confirmed_at|date:"M j, g:i A" }}.</p>
         {% elif lineup.is_being_revised %}
           <p class="small text-body-secondary">Reopened: the team sees that it is being revised until it is confirmed again.</p>
-        {% endif %}
-        {% if lineup.sent_back_note and sees_lineup_drafts %}
-          <div class="alert alert-info small">
-            <div class="fw-semibold">Sent back by {{ lineup.sent_back_by_name }}, {{ lineup.sent_back_at|date:"M j, g:i A" }}</div>
-            {{ lineup.sent_back_note|linebreaksbr }}
-          </div>
-        {% endif %}
-        {% if lineup.pastor_locked and sees_lineup_drafts and not can_change_lineup %}
-          <p class="small text-body-secondary">The {{ pastor_word|lower }} has the final say on this {{ lineup_word|lower }}: only {{ pastors_word|lower }} can change it until it is reopened.</p>
         {% endif %}
 
         {% if lineup_items %}<p class="small{% if lineup.is_confirmed and sheets_ready < lineup_items|length %} text-warning-emphasis{% else %} text-body-secondary{% endif %}">{{ sheets_ready }} of {{ lineup_items|length }} song{{ lineup_items|length|pluralize }} {{ lineup_items|length|pluralize:"has,have" }} a chord sheet.{% if lineup.is_confirmed and sheets_ready < lineup_items|length %} Every song needs one now that it is confirmed.{% endif %}</p>{% endif %}

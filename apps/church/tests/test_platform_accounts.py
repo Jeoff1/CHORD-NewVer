@@ -9,7 +9,7 @@ from django.test import Client, TestCase
 from django.urls import get_resolver, reverse
 from django.urls.resolvers import URLResolver
 
-from apps.accounts.models import Membership, Role
+from apps.accounts.models import Membership, Role, Tag
 from apps.audit.models import AuditEvent
 from apps.church import seeding
 from apps.church.forms import ChurchRegistrationForm
@@ -26,7 +26,6 @@ from apps.core.testing import (
     make_church,
     make_user,
 )
-from apps.teams.models import TeamPart
 
 REGISTER = reverse("churches:register")
 USERS = reverse("accounts:user_list")
@@ -45,10 +44,12 @@ def switch_url(church):
     return reverse("church:switch", kwargs={"slug": church.slug})
 
 
-def join(user, church, *roles):
-    membership = Membership.objects.create(user=user, church=church)
-    membership.roles.add(*Role.objects.filter(church=church, key__in=roles))
-    return membership
+def join(user, church, role=None):
+    return Membership.objects.create(
+        user=user,
+        church=church,
+        role=Role.objects.get(church=church, key=role) if role else None,
+    )
 
 
 class SlugTests(TestCase):
@@ -109,11 +110,11 @@ class RegisterChurchTests(TestCase):
         self.assertFalse(church.members_teams_unlocked)
         user = church.memberships.get().user
         self.assertEqual(user.username, "ruth@example.com")
-        self.assertEqual([r.key for r in user.roles_in(church)], ["administrator"])
+        self.assertEqual(user.role_in(church).key, "administrator")
         self.assertEqual(self.client.session[SESSION_KEY], church.pk)
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
         # Its own defaults; nothing of the other church.
-        self.assertEqual(Role.objects.filter(church=church).count(), 6)
+        self.assertEqual(Role.objects.filter(church=church).count(), 5)
 
     def test_a_signed_in_person_gives_only_the_name(self):
         person = make_user()
@@ -186,17 +187,17 @@ class AddExistingAccountTests(TestCase):
         self.ana = make_user(
             church=False, username="ana.cruz", email="Ana.Cruz@example.com"
         )
-        self.team = Role.objects.get(church=first_church(), key="team_member")
+        self.team = Role.objects.get(church=first_church(), key="viewer")
 
     def add(self, account):
         return self.client.post(
-            ADD_EXISTING, {"account": account, "roles": [self.team.pk]}
+            ADD_EXISTING, {"account": account, "role": self.team.pk}
         )
 
-    def test_an_exact_username_adds_them_with_roles(self):
+    def test_an_exact_username_adds_them_with_a_role(self):
         self.assertRedirects(self.add("ana.cruz"), USERS)
         membership = Membership.objects.get(user=self.ana, church=first_church())
-        self.assertEqual(list(membership.roles.all()), [self.team])
+        self.assertEqual(membership.role, self.team)
         self.assertTrue(
             AuditEvent.objects.filter(
                 object_id=str(self.ana.pk), church=first_church()
@@ -234,9 +235,9 @@ class SharedAccountTests(TestCase):
         self.admin = make_administrator()
         self.client.force_login(self.admin)
         self.other = make_church("Grace Chapel")
-        self.shared = make_user(roles=["team_member"], username="shared.one")
+        self.shared = make_user(role="viewer", username="shared.one")
         join(self.shared, self.other, "administrator")
-        self.only_here = make_user(roles=["team_member"], username="only.here")
+        self.only_here = make_user(role="viewer", username="only.here")
 
     def edit_url(self, user):
         return reverse("accounts:user_update", kwargs={"pk": user.pk})
@@ -263,8 +264,7 @@ class SharedAccountTests(TestCase):
         )
 
     def test_its_account_details_stay_as_they_are(self):
-        team = Role.objects.get(church=first_church(), key="team_member")
-        office = Role.objects.get(church=first_church(), key="office_staff")
+        office = Role.objects.get(church=first_church(), key="schedule_viewer")
         response = self.client.post(
             self.edit_url(self.shared),
             {
@@ -273,7 +273,7 @@ class SharedAccountTests(TestCase):
                 "first_name": "X",
                 "last_name": "Y",
                 "is_active": "",
-                "roles": [team.pk, office.pk],
+                "role": office.pk,
             },
         )
         self.assertRedirects(response, USERS)
@@ -281,8 +281,8 @@ class SharedAccountTests(TestCase):
         self.assertEqual(self.shared.username, "shared.one")
         self.assertNotEqual(self.shared.email, "attacker@example.com")
         self.assertTrue(self.shared.is_active)
-        # Its roles in this church are this church's to change.
-        self.assertEqual(set(self.shared.roles_in(first_church())), {team, office})
+        # Its role in this church is this church's to change.
+        self.assertEqual(self.shared.role_in(first_church()), office)
 
     def test_a_superusers_account_is_never_managed_by_a_church(self):
         boss = make_user(is_superuser=True)
@@ -324,7 +324,7 @@ class LastAdministratorTests(TestCase):
     def test_the_rule_is_per_church(self):
         # Church B's only administrator stays, however many Church A has.
         other = complete_setup(make_church("Grace Chapel"))
-        only_admin = make_user(church=other, roles=["administrator"])
+        only_admin = make_user(church=other, role="administrator")
         join(self.admin, other)
         manager_b = make_user(
             church=other, perms=["accounts.view_user", "accounts.change_user"]
@@ -343,7 +343,6 @@ class LastAdministratorTests(TestCase):
                 "username": self.admin.username,
                 "email": self.admin.email,
                 "is_active": "on",
-                "roles": [],
             },
         )
         self.assertContains(response, "only active administrator")
@@ -353,8 +352,8 @@ class ChurchSwitcherTests(TestCase):
     def setUp(self):
         self.a = complete_setup()
         self.b = complete_setup(make_church("Grace Chapel"))
-        self.person = make_user(roles=["team_member"])
-        self.membership_b = join(self.person, self.b, "team_member")
+        self.person = make_user(role="viewer")
+        self.membership_b = join(self.person, self.b, "viewer")
         self.client.force_login(self.person)
 
     def church_now(self):
@@ -440,7 +439,7 @@ class ModuleAvailabilityTests(TestCase):
     def setUp(self):
         self.a = complete_setup()
         self.b = complete_setup(make_church("Grace Chapel"))
-        self.admin_b = make_user(church=self.b, roles=["administrator"])
+        self.admin_b = make_user(church=self.b, role="administrator")
 
     def test_every_members_and_teams_view_checks_the_module(self):
         for namespace in ("members", "teams"):
@@ -468,11 +467,11 @@ class ModuleAvailabilityTests(TestCase):
         self.client.force_login(self.admin_b)
         self.assertTrue(is_enabled("teams", self.b))
         self.assertEqual(self.client.get(reverse("teams:roster")).status_code, 200)
-        parts = self.client.get(reverse("teams:parts_list"))
-        self.assertContains(parts, "Vocals")
+        tags = self.client.get(reverse("accounts:tags_list"))
+        self.assertContains(tags, "Vocals")
         self.assertEqual(
-            TeamPart.objects.for_church(self.b).count(),
-            TeamPart.objects.for_church(self.a).count(),
+            Tag.objects.for_church(self.b).count(),
+            Tag.objects.for_church(self.a).count(),
         )
 
     def test_every_church_switches_the_praise_team(self):

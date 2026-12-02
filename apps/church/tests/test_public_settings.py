@@ -213,7 +213,7 @@ class SetupWizardForANewChurchTests(TestCase):
 
     def test_its_administrator_goes_to_the_dashboard(self):
         # No setup wizard any more (owner, 27 Nov 2026).
-        admin = make_user(church=self.church, roles=["administrator"])
+        admin = make_user(church=self.church, role="administrator")
         self.assertEqual(self.home_as(admin).status_code, 200)
         self.church.refresh_from_db()
         self.assertTrue(self.church.setup_completed)
@@ -221,7 +221,7 @@ class SetupWizardForANewChurchTests(TestCase):
     def test_its_last_step_is_the_public_homepage(self):
         # The wizard's pages stay at their addresses, though nothing sends
         # anyone there now.
-        admin = make_user(church=self.church, roles=["administrator"])
+        admin = make_user(church=self.church, role="administrator")
         self.client.force_login(admin)
         session = self.client.session
         session[SESSION_KEY] = self.church.pk
@@ -249,7 +249,7 @@ class SetupWizardForANewChurchTests(TestCase):
 
     def test_once_set_up_nobody_is(self):
         complete_setup(self.church)
-        admin = make_user(church=self.church, roles=["administrator"])
+        admin = make_user(church=self.church, role="administrator")
         self.assertEqual(self.home_as(admin).status_code, 200)
 
 
@@ -274,16 +274,18 @@ class SignInHistoryTests(TestCase):
         )
 
     def test_an_account_of_this_church_only_shows_its_sign_ins(self):
-        person = make_user(roles=["team_member"])
+        person = make_user(role="viewer")
         self.signed_in(person)
         response = self.history(person)
         self.assertContains(response, "Signed in")
         self.assertNotContains(response, "Shared account")
 
     def test_a_shared_account_shows_changes_here_but_no_sign_ins(self):
-        person = make_user(roles=["team_member"])
-        Membership.objects.create(user=person, church=self.other).roles.add(
-            Role.objects.get(church=self.other, key="team_member")
+        person = make_user(role="viewer")
+        Membership.objects.create(
+            user=person,
+            church=self.other,
+            role=Role.objects.get(church=self.other, key="viewer"),
         )
         self.signed_in(person)
         here = make_church("Ignored")  # a record to change in each church

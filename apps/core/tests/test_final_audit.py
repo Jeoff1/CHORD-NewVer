@@ -45,7 +45,7 @@ class AuditTests(SimpleTestCase):
 class ErrorPageTests(TestCase):
     def test_the_404_page_uses_the_shared_look(self):
         complete_setup()
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         page = self.client.get("/no-such-page/")
         self.assertEqual(page.status_code, 404)
         self.assertContains(page, "chord-error", status_code=404)

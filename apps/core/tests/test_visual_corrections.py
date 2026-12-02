@@ -104,7 +104,7 @@ class PageTests(TestCase):
     def test_empty_slots_have_a_placeholder_and_no_dashes(self):
         service = make_service()
         make_lineup(service, [make_song()], confirmed=False)
-        self.client.force_login(make_user(roles=["worship_leader"]))
+        self.client.force_login(make_user(role="editor"))
         page = self.client.get(
             reverse("worship:lineup", kwargs={"public_id": service.public_id})
         )
@@ -196,7 +196,7 @@ class LandingThemeTests(TestCase):
         self.assertContains(
             self.client.get(reverse("landing")), 'var choice = "device"'
         )
-        person = make_user(roles=["church_member"])
+        person = make_user()
         person.theme = "light"
         person.save()
         self.client.force_login(person)

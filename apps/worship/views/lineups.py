@@ -15,7 +15,7 @@ from django.utils import formats
 from django.utils.functional import cached_property
 from django.utils.http import urlencode
 from django.views import View
-from django.views.generic import FormView, TemplateView, UpdateView
+from django.views.generic import TemplateView, UpdateView
 
 from apps.audit.models import AuditEvent
 from apps.audit.services import diff, record_change, snapshot
@@ -27,7 +27,7 @@ from apps.songs.views import playback_context, song_sheet_context
 from apps.teams.views import service_team_context
 
 from .. import lineups, playlists, suggesting
-from ..forms import LineupItemForm, SendBackForm
+from ..forms import LineupItemForm
 from ..models import Lineup, LineupItem, SearchRun, Suggestion
 from ..planning import CONFIRM, SONGS, planning_context, plans, songs_step_label
 from .base import ServiceMixin
@@ -53,9 +53,15 @@ def _with_warnings(objects, song=lambda obj: obj):
 def lineup_context(lineup, user):
     """What the lineup page and the service page's lineup card show."""
     visible = lineup is not None and lineups.visible_to(lineup, user)
-    if lineup is None or not (visible or lineup.is_being_revised):
-        # No lineup, or a draft the user may not see and that was never
-        # confirmed: for them there is no lineup yet.
+    revising = (
+        lineup is not None
+        and lineup.is_being_revised
+        and lineups.sees_service(user, lineup.service)
+    )
+    if lineup is None or not (visible or revising):
+        # No lineup, a draft the user may not see and that was never
+        # confirmed, or a service they aren't assigned to: for them there
+        # is no lineup.
         return {"lineup": None}
     items = _with_warnings(
         lineup.items.select_related("song", "slot").order_by("position", "pk")
@@ -152,7 +158,7 @@ class LineupMixin(ServiceMixin):
 
     def refuse_unless_changeable(self):
         """A redirect with the reason when the user may not change the
-        lineup now (the pastor's lock); None when they may."""
+        lineup (without change_lineup); None when they may."""
         try:
             lineups.check_change(self.lineup, self.request.user)
         except lineups.LineupRefused as refusal:
@@ -267,8 +273,11 @@ class LineupView(ServiceMixin, TemplateView):
                 can_add_songs=may_start(user)
                 and not suggesting.planning_closed(service),
             )
-        elif not lineups.visible_to(lineup, user) and not lineup.is_being_revised:
-            # A draft that was never confirmed doesn't exist for the team.
+        elif not lineups.visible_to(lineup, user) and not (
+            lineup.is_being_revised and lineups.sees_service(user, service)
+        ):
+            # A draft that was never confirmed doesn't exist for the team,
+            # nor does the lineup of a service a Viewer isn't assigned to.
             raise Http404("This lineup isn't confirmed yet.")
         else:
             context.update(lineup_context(lineup, user))
@@ -667,13 +676,10 @@ def rundown_warnings(service, lineup, context):
 
 class ConfirmView(LineupMixin, TemplateView):
     """The Confirm step (Phase 9C): a rundown of what will be confirmed,
-    then the worship leader or anyone with the final say confirms."""
+    then someone with the final say confirms (the Editor level)."""
 
     template_name = "worship/lineup_confirm.html"
-
-    def has_permission(self):
-        user = self.request.user
-        return user.has_perm(CHANGE) or user.has_perm(FINAL_SAY)
+    permission_required = FINAL_SAY
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -747,37 +753,4 @@ class ReopenView(LineupMixin, View):
                 request,
                 "Reopened as a draft. The team sees that it is being revised.",
             )
-        return redirect(self.lineup_url())
-
-
-class SendBackView(LineupMixin, FormPageMixin, FormView):
-    """Return the lineup to draft with a note for the worship leader."""
-
-    permission_required = FINAL_SAY
-    form_class = SendBackForm
-    submit_label = "Send back"
-
-    def get_page_title(self):
-        word = self.request.church.label_set.get("lineup").lower()
-        return f"Send the {word} back"
-
-    def get_context_data(self, **kwargs):
-        # Raise 404 for a service without a lineup before the page renders.
-        self.lineup
-        return super().get_context_data(**kwargs)
-
-    @property
-    def intro(self):
-        word = self.request.church.label_set.get("lineup").lower()
-        return (
-            f"The {word} goes back to draft, and the worship leader sees your "
-            "note. The team can't see it until it is confirmed again."
-        )
-
-    def get_cancel_url(self):
-        return self.lineup_url()
-
-    def form_valid(self, form):
-        if self.audited(lineups.send_back, form.cleaned_data["note"]):
-            messages.success(self.request, "Sent back with your note.")
         return redirect(self.lineup_url())

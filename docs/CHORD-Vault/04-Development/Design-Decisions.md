@@ -151,11 +151,15 @@ The rules below were completed on 2026-11-19 from the [[2026-11-19-Workflow-Revi
 
 ### The final say is a permission (question 9; review F1c, F6)
 
+> **Changed on 2026-12-02** ([[0016-system-roles-and-tags]]): the final say now belongs to the fixed Editor level, the Pastor's Lock and Send back are retired, and the mark reads "Edited by <name> (<their label tags>)". See "System Roles and Tags" below; the rules here are the record of Phase 6.
+
 - A dedicated permission, `worship.finalize_lineup`, gives the final say on lineups. The Pastoral Staff role holds it by default. The Administrator also holds it, as it holds every permission. Code checks this permission, never a role name ([[0008-final-say-permission]]).
 - In these rules, **the pastor** means anyone who holds `worship.finalize_lineup`. The pastor's lock (below) stops only people without it; a holder is never locked out.
 - A new church Label, `pastor` (default "Pastor"), names the pastoral role in UI text.
 
 ### Confirming, editing and the pastor's lock (review F1a, F1b)
+
+> **Changed on 2026-12-02** ([[0016-system-roles-and-tags]]): the final say now belongs to the fixed Editor level, the Pastor's Lock and Send back are retired, and the mark reads "Edited by <name> (<their label tags>)". See "System Roles and Tags" below; the rules here are the record of Phase 6.
 
 A lineup is either a **draft** or **confirmed**. There is no other state.
 
@@ -1829,6 +1833,112 @@ refused first song leaves no lineup; Find on Spotify comes back.
   open it.
 - Assigning returns to the assign page; the team label shows where the
   team is named.
+
+---
+
+## System Roles and Tags (owner, 2026-12-02; [[0016-system-roles-and-tags]])
+
+How much a person can do and who they are in the church are separate
+(the owner's summary, 2 Dec 2026; questions answered the same day). Built
+on branch `system-roles-and-tags`.
+
+### Church member, System Roles, Tags
+
+- **Church member:** everyone with an active Membership, with no role and
+  nobody assigning it. They see the schedule with theme titles,
+  announcements and their own account, and may request occasions
+  (`roles.MEMBER_PERMISSIONS`, held through the Membership). They never
+  see lineups, song pages or chord sheets. Visitors who join by
+  requesting an occasion, and batch accounts by default, get no role.
+- **System Roles:** five fixed levels, one per person or none
+  (`Membership.role`), each holding everything below it:
+  1. **Administrator:** everything, including users, settings, Modules.
+  2. **Editor** (the pastor): creates services, templates and themes;
+     builds lineups and confirms them with the final say; songs, their
+     settings (seasons, trusted artists, Worship Check, suggestion
+     settings, Bible books); occasions (booking, types, approving
+     requests); the church's Tags list.
+  3. **Scheduler:** assigns the team and sets people's Praise Team tags,
+     availability and swaps, announcements, attendance; sees every
+     confirmed lineup and the songs; adds chord sheets, approved at once.
+  4. **Schedule Viewer** (Office Staff): sees the schedule and records
+     attendance. Above Viewer, so the ladder stays cumulative: it is on
+     the team and sees the lineups of services it is assigned to.
+  5. **Viewer:** the confirmed lineups, song pages and chord sheets of the
+     services they are assigned to; on the team.
+- **Fixed:** churches can't add, rename or delete a level or change its
+  permissions; `roles.sync_levels` resets each church's rows after every
+  migration. The Roles page ("System Roles" in the sidebar) is a ranked
+  ladder of cards with each level's count and a card saying everyone is a
+  church member; the permission matrix is read-only, with a Church member
+  column. Administrators only.
+- **Tags** replace Team Parts. Each church edits its own list (Members >
+  Tags; Administrators and Editors), seeded with Vocals, Acoustic guitar,
+  Electric guitar, Bass, Keys, Drums (Praise Team tags) and Pastor,
+  Worship Leader (labels). A person has many, in each church. **Praise
+  Team tags** (`is_team_slot`) are the voices and instruments: only people
+  on the team with the tag can be assigned to it; people on the team
+  choose their own ("My Praise Team tags"); Schedulers and up set anyone's
+  on the roster. **Labels** such as Pastor are given only by an
+  Administrator, on the user's page. Tags give no access. The Users list
+  shows each person's role and tags and filters by tag.
+- Editors don't get the Users list (the owner: not yet).
+
+### Lineups
+
+- Only Editors (and Administrators) change and confirm lineups; they all
+  have the final say, so the **Pastor's Lock and Send back are retired**.
+  Reopening needs the final say.
+- **The mark** of an edit to a confirmed lineup: "Edited by <name> (<their
+  label tags>)", such as "Edited by Ana Cruz (Pastor)", or the name alone
+  for someone with no label tags. Notifications use the same words.
+- **Viewers see only the services they are assigned to** (Pending or
+  Accepted; declining takes it away). With Teams switched off nobody is
+  assigned, so there Viewers see every confirmed lineup. Schedulers and up
+  see every confirmed lineup. Team members still see a lineup only once it
+  is confirmed.
+
+### Chord sheets and occasions
+
+- The Scheduler pastes chord sheets and its sheets are approved at once;
+  Viewers only see them. The pending-sheet rules stay for anyone with
+  `add_chordsheet` but not `approve_chordsheet` (no level is like that).
+- Occasions belong to the Editor; everyone else sees "Booked".
+
+### Moving existing churches
+
+Administrator → Administrator; Pastoral Staff → Editor + Pastor tag;
+Worship Leader → Scheduler + Worship Leader tag; Office Staff → Schedule
+Viewer; Team Member → Viewer, their Team Parts becoming Praise Team tags;
+Church Member → no role; a role the church made → Viewer, marked "Check"
+in the Audit Trail and printed by `migrate`. Several roles → the highest
+level and every tag. Each move is in the person's Role and tag history.
+
+### Tests
+
+- `apps/accounts/tests/test_roles.py`: five levels per church in order;
+  each level holds everything below and exactly its code list; the brief
+  of each level; `sync_levels` resets a changed level; church members hold
+  only the member permissions, every level holds them too, an inactive
+  Membership holds none; `users_with_perm` for member permissions.
+- `test_role_management.py`: the ladder with counts and the church member
+  card; nothing edits a role; Administrators only; the matrix read-only
+  with a Church member column, a POST changes nothing; seeded Tags;
+  Administrators and Editors keep the Tags list, others are refused.
+- `test_user_management.py`: one role or none, tags on the user's page,
+  audited; the role field lists the levels and "No role".
+- `apps/worship/tests/test_lineup_rules.py` and `test_lineup_views.py`:
+  Editors confirm, another Editor may change a confirmed lineup, the mark
+  with label tags only, reopening; a Viewer sees only assigned services
+  (and loses it on declining), Schedulers see all, Teams off shows all,
+  church members and Schedule Viewers off the service see none.
+- `apps/teams/tests/`: Praise Team tags on the Membership, labels kept
+  when setting them, a label never makes a candidate; Schedulers and up
+  set others' tags; Editors keep the Tags list.
+- `apps/church/tests/test_platform_migration.py`: from before Phase 9B to
+  now, each old role moves to its level and tags, a church-made role to
+  Viewer with a "Check" entry, and a Team Profile part becomes a Praise
+  Team tag kept by its assignment.
 
 ---
 

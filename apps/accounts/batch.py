@@ -208,16 +208,14 @@ def create_accounts(people, role, actor, church):
                 if Membership.objects.filter(user=user, church=church).exists():
                     skipped.append(Skipped(person, "is already in this church"))
                     continue
-                membership = Membership.objects.create(user=user, church=church)
-                if role is not None:
-                    membership.roles.add(role)
+                Membership.objects.create(user=user, church=church, role=role)
                 record_change(
                     actor,
                     user,
                     AuditEvent.Action.CHANGED,
                     {
                         "Membership": ["", "Added to this church"],
-                        "Roles": ["", [role.title] if role else []],
+                        "System Role": ["", role.title if role else ""],
                     },
                     church=church,
                 )
@@ -231,9 +229,7 @@ def create_accounts(people, role, actor, church):
                 last_name=person.last_name,
             )
             give_temporary_password(user, password)
-            membership = Membership.objects.create(user=user, church=church)
-            if role is not None:
-                membership.roles.add(role)
+            Membership.objects.create(user=user, church=church, role=role)
             record_change(
                 actor,
                 user,

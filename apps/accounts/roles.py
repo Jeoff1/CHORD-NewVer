@@ -1,10 +1,22 @@
-"""Default roles, the permissions CHORD manages, and administrator rules.
+"""System Roles: CHORD's fixed levels of access, and who holds a permission.
 
-Each church has its own roles (decision 0014). The first church's default
-roles came from data migrations; every later church gets the same ones from
-``seed_roles`` when it is created. A church may rename its roles, edit their
-permissions, or delete them (except Administrator). The Administrator role
-always holds every managed permission, so a church can't lock itself out.
+Since 2 Dec 2026 (decision 0016) a church no longer edits its roles. How
+much a person can do is one of five fixed **System Roles**, or none; who
+they are in the church (Pastor, Vocals, Guitar) is their **Tags**, which
+the church edits and which give no access.
+
+- **Church member:** everyone with an active Membership in a church. It
+  isn't a role and nobody assigns it: its permissions
+  (``MEMBER_PERMISSIONS``) come with the Membership itself.
+- **System Roles** form a ladder. A person holds one or none, and each
+  level holds every permission of the levels below it, plus its own
+  (``LEVEL_PERMISSIONS``). The Administrator holds every managed
+  permission.
+
+Each church has its own row for each level (decision 0014), whose
+permissions ``sync_levels`` sets to exactly what this file says after
+every migration, so a level can't drift from the code. Code still checks
+only permissions, never a level's key or title (decision 0001).
 """
 
 from django.apps import apps as django_apps
@@ -13,135 +25,98 @@ from django.contrib.auth.models import Permission
 from django.db.models import Q
 
 ADMINISTRATOR = "administrator"
-# The role a visitor gets in a church they join by requesting a service there.
-CHURCH_MEMBER = "church_member"
+EDITOR = "editor"
+SCHEDULER = "scheduler"
+SCHEDULE_VIEWER = "schedule_viewer"
+VIEWER = "viewer"
 
-# key, title, description: what a new church starts with. Matches the
-# first church's roles as the data migrations left them.
-DEFAULT_ROLES = [
-    (ADMINISTRATOR, "Administrator", "Full access to every part of CHORD."),
+# key, title, description: the ladder, highest first. The Roles page shows
+# it in this order.
+LEVELS = [
     (
-        "office_staff",
-        "Office Staff",
-        "Day-to-day office work, such as keeping the member directory.",
+        ADMINISTRATOR,
+        "Administrator",
+        "Everything, including users, settings, Modules and the church itself.",
     ),
     (
-        "pastoral_staff",
-        "Pastoral Staff",
-        "Schedules worship services, posts each service's theme, and has the "
-        "final say on its lineup.",
+        EDITOR,
+        "Editor",
+        "Creates worship services and their themes, builds and confirms "
+        "lineups with the final say, keeps songs and chord sheets, handles "
+        "occasions, and keeps the church's Tags.",
     ),
     (
-        "worship_leader",
-        "Worship Leader",
-        "Builds and confirms lineups, and manages songs, chord sheets and teams.",
+        SCHEDULER,
+        "Scheduler",
+        "Assigns the team, handles availability and swaps, posts "
+        "announcements, records attendance, and adds chord sheets.",
     ),
     (
-        "team_member",
-        "Team Member",
-        "Sees confirmed lineups and song pages, and marks their own availability.",
+        SCHEDULE_VIEWER,
+        "Schedule Viewer",
+        "Sees the schedule and records each service's attendance.",
     ),
     (
-        "church_member",
-        "Church Member",
-        "Sees the schedule, announcements and their own member record. "
-        "Doesn't see lineups, song pages or chord sheets.",
+        VIEWER,
+        "Viewer",
+        "Sees the confirmed lineups, song pages and chord sheets of the "
+        "services they are assigned to, and marks their own availability.",
     ),
 ]
+LEVEL_KEYS = [key for key, _, _ in LEVELS]
+LEVEL_TITLES = {key: title for key, title, _ in LEVELS}
 
-# Apps whose permissions appear in the permission matrix, besides the Modules.
-CORE_PERMISSION_APPS = ("church", "accounts", "audit")
+# What every church member may do, with or without a role: see the schedule
+# with each service's theme title, and request an occasion. Announcements
+# to everyone and their own account need no permission.
+MEMBER_PERMISSIONS = (
+    "worship.view_worshipservice",
+    "occasions.request_occasion",
+)
 
-# "app_label.codename" permissions each default role receives once. Each
-# later phase adds the permissions for its Module here.
-DEFAULT_ROLE_PERMISSIONS = {
-    "office_staff": [
-        # Occasions (Phase 9A, A5): they see the bookings
-        "occasions.view_occasion",
-        # Members (Phase 2)
-        "members.view_member",
-        "members.add_member",
-        "members.change_member",
-        "members.view_private_details",
-        "members.import_member",
-        "members.export_member",
-        "members.view_household",
-        "members.add_household",
-        "members.change_household",
-        "members.view_membershipstatus",
-        "members.view_relationshiptype",
-        "members.view_memberfield",
-        # Worship schedule (Phase 3)
-        "worship.view_worshipservice",
+# "app_label.codename" permissions each level adds to the levels below it.
+# The Administrator isn't listed: it holds every managed permission.
+LEVEL_PERMISSIONS = {
+    VIEWER: [
+        # Lineups and chord sheets of the services they are assigned to
+        # (``lineups.visible_to``), only once confirmed
+        "worship.view_lineup",
+        "songs.view_chordsheet",
+        # On the team: assignments, swaps, blackout dates and their own
+        # Praise Team tags
+        "teams.view_assignment",
+    ],
+    SCHEDULE_VIEWER: [
         "worship.record_attendance",
     ],
-    "pastoral_staff": [
-        "members.view_member",
-        # Worship schedule (Phase 3)
-        "worship.view_worshipservice",
+    SCHEDULER: [
+        # Every confirmed lineup, and the songs, to add their chord sheets;
+        # a Scheduler's sheet is approved at once
+        "worship.view_all_lineups",
+        "songs.view_song",
+        "songs.view_lyrics",
+        "songs.add_chordsheet",
+        "songs.approve_chordsheet",
+        # The roster: assigning people and setting their Praise Team tags
+        "teams.add_assignment",
+        "teams.delete_assignment",
+        "accounts.set_team_tags",
+        "announcements.add_announcement",
+    ],
+    EDITOR: [
+        # Worship services, templates and themes
         "worship.add_worshipservice",
         "worship.change_worshipservice",
         "worship.change_theme",
-        "worship.record_attendance",
         "worship.view_servicetemplate",
         "worship.add_servicetemplate",
         "worship.change_servicetemplate",
         "worship.view_sermonseries",
         "worship.add_sermonseries",
         "worship.change_sermonseries",
-        # The church's Bible: which books it has (Phase 9C)
         "worship.view_biblesettings",
         "worship.change_biblesettings",
-        # Song pool (Phase 4); since Phase 9C the pastor brings songs in
-        # from Spotify too (decision 0015)
-        "songs.view_song",
-        "songs.add_song",
-        "songs.view_themetag",
-        # Song suggestions (Phase 5); never for team members
-        "worship.suggest_songs",
-        "worship.view_searchrun",
-        "worship.view_season",
-        # Lineups (Phase 6): the final say is a permission, never a role
-        # name (decision 0008)
-        "worship.view_lineup",
-        "worship.add_lineup",
-        "worship.change_lineup",
-        "worship.finalize_lineup",
-        # Reports (Phase 6)
-        "worship.view_song_usage",
-        # Chord sheets and lyrics (Phase 7); approving is a permission
-        "songs.view_lyrics",
-        "songs.view_chordsheet",
-        "songs.add_chordsheet",
-        "songs.approve_chordsheet",
-        # Teams (Phase 8): sees the roster and each service's team; since
-        # Phase 9C the pastor also assigns it (the planning steps' second step)
-        "teams.view_teampart",
-        "teams.view_teamprofile",
-        "teams.view_assignment",
-        "teams.add_assignment",
-        "teams.delete_assignment",
-        # Announcements (Phase 8)
-        "announcements.add_announcement",
-        # Occasions (Phase 9A, A5): they book occasions, keep the occasion
-        # types and approve requests (a permission, never a role name)
-        "occasions.view_occasion",
-        "occasions.add_occasion",
-        "occasions.change_occasion",
-        "occasions.view_occasiontype",
-        "occasions.add_occasiontype",
-        "occasions.change_occasiontype",
-        "occasions.request_occasion",
-        "occasions.approve_occasion",
-    ],
-    "worship_leader": [
-        "members.view_member",
-        # Worship schedule (Phase 3)
-        "worship.view_worshipservice",
-        "worship.view_servicetemplate",
-        "worship.view_sermonseries",
-        # Song pool (Phase 4)
-        "songs.view_song",
+        # The song pool and its settings
         "songs.add_song",
         "songs.change_song",
         "songs.view_themetag",
@@ -150,7 +125,9 @@ DEFAULT_ROLE_PERMISSIONS = {
         "songs.view_trustedartist",
         "songs.add_trustedartist",
         "songs.change_trustedartist",
-        # Song suggestions (Phase 5); never for team members
+        "songs.view_worshipchecksettings",
+        "songs.change_worshipchecksettings",
+        # Suggestions and their settings
         "worship.suggest_songs",
         "worship.view_searchrun",
         "worship.view_season",
@@ -158,59 +135,44 @@ DEFAULT_ROLE_PERMISSIONS = {
         "worship.change_season",
         "worship.view_suggestionsettings",
         "worship.change_suggestionsettings",
-        # Phase 5 smoke-test fixes
-        "songs.view_worshipchecksettings",
-        "songs.change_worshipchecksettings",
-        # Lineups (Phase 6)
-        "worship.view_lineup",
+        # Lineups, and the final say on them (decision 0008)
         "worship.add_lineup",
         "worship.change_lineup",
-        # Reports (Phase 6)
+        "worship.finalize_lineup",
         "worship.view_song_usage",
-        # Chord sheets and lyrics (Phase 7); approving is a permission
-        "songs.view_lyrics",
-        "songs.view_chordsheet",
-        "songs.add_chordsheet",
-        "songs.approve_chordsheet",
-        # Teams (Phase 8): the leader keeps the team parts and assigns people
-        "teams.view_teampart",
-        "teams.add_teampart",
-        "teams.change_teampart",
-        "teams.view_teamprofile",
-        "teams.change_teamprofile",
-        "teams.view_assignment",
-        "teams.add_assignment",
-        "teams.delete_assignment",
-        # Announcements (Phase 8)
-        "announcements.add_announcement",
-        # Occasions (Phase 9A, A5): they see the bookings, and may ask
+        # Occasions: booking them, their types, and approving requests
         "occasions.view_occasion",
-        "occasions.request_occasion",
-    ],
-    "team_member": [
-        # Worship schedule (Phase 3)
-        "worship.view_worshipservice",
-        # Lineups (Phase 6): confirmed lineups only
-        "worship.view_lineup",
-        # Chord sheets (Phase 7): their pastes wait for approval; the words
-        # come through the sheet, not the full lyrics
-        "songs.view_chordsheet",
-        "songs.add_chordsheet",
-        # Teams (Phase 8): sees each service's team; replies, Team Profile
-        # and Blackout Dates are their own and need no permission
-        "teams.view_assignment",
-    ],
-    "church_member": [
-        # Phase 9A (A1): the schedule, with each service's theme title. The
-        # service page shows lineups, the team, suggestions and theme notes
-        # only to holders of their own permissions, so none of them shows.
-        # Announcements to everyone and their own member record need no
-        # permission.
-        "worship.view_worshipservice",
-        # Occasions (Phase 9A, A5): they ask; others' show only as "Booked"
-        "occasions.request_occasion",
+        "occasions.add_occasion",
+        "occasions.change_occasion",
+        "occasions.view_occasiontype",
+        "occasions.add_occasiontype",
+        "occasions.change_occasiontype",
+        "occasions.approve_occasion",
+        # The church's list of Tags (giving label tags stays the
+        # Administrator's, on the user's page)
+        "accounts.view_tag",
+        "accounts.add_tag",
+        "accounts.change_tag",
     ],
 }
+
+# Apps whose permissions appear in the permission matrix, besides the Modules.
+CORE_PERMISSION_APPS = ("church", "accounts", "audit")
+
+
+def level_rank(key):
+    """0 for the Administrator, rising down the ladder; levels first."""
+    return LEVEL_KEYS.index(key) if key in LEVEL_KEYS else len(LEVEL_KEYS)
+
+
+def level_permission_names(key):
+    """The "app_label.codename" permissions the level ``key`` holds besides
+    those of a church member: its own and every lower level's. The
+    Administrator's are every managed permission (``sync_levels``)."""
+    names = []
+    for level in reversed(LEVEL_KEYS[level_rank(key) :]):
+        names.extend(LEVEL_PERMISSIONS.get(level, []))
+    return names
 
 
 def managed_permission_apps():
@@ -250,69 +212,77 @@ def managed_permissions():
     )
 
 
+def _permissions_named(names):
+    wanted = Q(pk__in=[])
+    for name in names:
+        app_label, codename = name.split(".")
+        wanted |= Q(content_type__app_label=app_label, codename=codename)
+    return Permission.objects.filter(wanted)
+
+
 def seed_roles(church):
-    """Give a new church its own default roles and their permissions."""
+    """Give a new church its row for each System Role, with its permissions."""
+    sync_levels(church)
+
+
+def sync_levels(church=None):
+    """In each church (or only ``church``), make sure every System Role has
+    its row, with the title, description and permissions this file gives
+    it, and nothing else."""
+    from apps.church.models import ChurchProfile
+
     from .models import Role
 
-    for key, title, description in DEFAULT_ROLES:
-        Role.objects.get_or_create(
-            church=church,
-            key=key,
-            defaults={"title": title, "description": description},
-        )
-    sync_default_role_permissions(church)
-
-
-def sync_default_role_permissions(church=None):
-    """In each church (or only ``church``), give the Administrator every
-    managed permission, and grant default permissions not yet granted to
-    the other default roles."""
-    from .models import Role
-
-    roles = Role.objects.exclude(key=None)
-    if church is not None:
-        roles = roles.filter(church=church)
+    churches = [church] if church is not None else ChurchProfile.objects.all()
     managed = list(managed_permissions())
-    for administrator in roles.filter(key=ADMINISTRATOR):
-        administrator.permissions.add(*managed)
-
-    for role in roles.filter(key__in=DEFAULT_ROLE_PERMISSIONS):
-        perm_names = DEFAULT_ROLE_PERMISSIONS[role.key]
-        pending = [name for name in perm_names if name not in role.granted_defaults]
-        for name in pending:
-            app_label, codename = name.split(".")
-            permission = Permission.objects.filter(
-                content_type__app_label=app_label, codename=codename
-            ).first()
-            if permission:
-                role.permissions.add(permission)
-                role.granted_defaults.append(name)
-        role.save(update_fields=["granted_defaults"])
+    for each in churches:
+        for rank, (key, title, description) in enumerate(LEVELS):
+            role, _ = Role.objects.get_or_create(
+                church=each,
+                key=key,
+                defaults={"title": title, "description": description, "rank": rank},
+            )
+            if (role.title, role.description, role.rank) != (title, description, rank):
+                role.title, role.description, role.rank = title, description, rank
+                role.save()
+            if key == ADMINISTRATOR:
+                role.permissions.set(managed)
+            else:
+                role.permissions.set(_permissions_named(level_permission_names(key)))
 
 
 def _holders(church, roles_condition):
-    """A condition on User: an active Membership in ``church`` with a role
-    matching ``roles_condition`` (a Q on Role)."""
+    """A condition on User: an active Membership in ``church`` whose role
+    matches ``roles_condition`` (a Q on Role)."""
     from .models import Membership, Role
 
     return Q(
         memberships__in=Membership.objects.filter(
             church=church,
             is_active=True,
-            roles__in=Role.objects.filter(roles_condition),
+            role__in=Role.objects.filter(roles_condition),
         )
     )
+
+
+def _members(church):
+    from .models import Membership
+
+    return Q(memberships__in=Membership.objects.filter(church=church, is_active=True))
 
 
 def users_with_perm(church, perm, *, include_superusers=False):
     """Active users holding ``perm`` ("app_label.codename") in ``church``,
     for code without a request (notifications, approvers, the worker)."""
-    app_label, codename = perm.split(".")
-    condition = _holders(
-        church,
-        Q(permissions__content_type__app_label=app_label)
-        & Q(permissions__codename=codename),
-    )
+    if perm in MEMBER_PERMISSIONS:
+        condition = _members(church)
+    else:
+        app_label, codename = perm.split(".")
+        condition = _holders(
+            church,
+            Q(permissions__content_type__app_label=app_label)
+            & Q(permissions__codename=codename),
+        )
     if include_superusers:
         condition |= Q(is_superuser=True)
     return get_user_model().objects.filter(condition, is_active=True).distinct()

@@ -22,6 +22,7 @@ from apps.core.testing import (
     complete_setup,
     first_church,
     make_administrator,
+    make_assignment,
     make_church,
     make_lineup,
     make_service,
@@ -84,8 +85,8 @@ class ChurchAccountTestCase(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.admin = make_administrator()
-        self.leader = make_user(roles=["worship_leader"])
-        self.member = make_user(roles=["team_member"])
+        self.leader = make_user(role="editor")
+        self.member = make_user(role="viewer")
 
     def new_lineup(self, *titles):
         service = make_service()
@@ -93,6 +94,8 @@ class ChurchAccountTestCase(TestCase):
             make_song(title=title, spotify_id=f"track{title[:1]}{'X' * 16}")
             for title in titles
         ]
+        # A Viewer sees the lineups of services they are assigned to (0016).
+        make_assignment(service, self.member)
         return make_lineup(service, songs, confirmed=False)
 
     def confirm(self, lineup, user=None):
@@ -444,8 +447,10 @@ class ChurchAccountSettingTests(ChurchAccountTestCase):
     def test_a_connection_started_in_another_church_isnt_finished_here(self):
         # Decision 0014: the account joins the church that asked for it.
         other = make_church("Grace Chapel")
-        Membership.objects.create(user=self.admin, church=other).roles.add(
-            Role.objects.get(church=other, key="administrator")
+        Membership.objects.create(
+            user=self.admin,
+            church=other,
+            role=Role.objects.get(church=other, key="administrator"),
         )
         self.client.force_login(self.admin)
         response = self.client.post(CONNECT)
@@ -469,7 +474,7 @@ class ChurchAccountSettingTests(ChurchAccountTestCase):
         state = urllib.parse.parse_qs(
             urllib.parse.urlsplit(response["Location"]).query
         )["state"][0]
-        holder.memberships.get().roles.clear()
+        holder.memberships.update(role=None)
         with FakeHttp() as web:
             response = self.client.get(CALLBACK, {"code": "c", "state": state})
         self.assertEqual(response.status_code, 403)
@@ -511,6 +516,7 @@ class NeverUsedForPlaybackTests(ChurchAccountTestCase):
             make_service(), [make_song(spotify_id="trackZ" + "X" * 16)]
         )
         item = lineup.items.get()
+        make_assignment(lineup.service, self.member)
         self.client.force_login(self.member)
         page = self.client.get(
             reverse(

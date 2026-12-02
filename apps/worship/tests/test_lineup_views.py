@@ -1,6 +1,7 @@
 """The lineup pages: who sees a lineup, by page and by URL; each review
 action through its view; confirmation and the final say; the mark; and
-the audit trail (Design-Decisions, Phase 6; review F4, F5, F7)."""
+the audit trail (Design-Decisions, Phase 6; decision 0016; review F4, F5,
+F7)."""
 
 import datetime
 
@@ -8,11 +9,13 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import dateformat, timezone
 
+from apps.accounts.models import Membership, Tag
 from apps.audit.models import AuditEvent
 from apps.core.testing import (
     complete_setup,
     first_church,
     make_administrator,
+    make_assignment,
     make_search_run,
     make_service,
     make_song,
@@ -40,12 +43,13 @@ class LineupViewTestCase(TestCase):
             for letter in "ABCDEF"
         ]
         self.run = make_search_run(self.service, self.songs)
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(
-            roles=["pastoral_staff"], first_name="Ana", last_name="Cruz"
-        )
-        self.team_member = make_user(roles=["team_member"])
-        self.office = make_user(roles=["office_staff"])
+        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="editor", first_name="Ana", last_name="Cruz")
+        # A Viewer sees only the services they are assigned to (decision
+        # 0016), so this one is on this service's team.
+        self.team_member = make_user(role="viewer")
+        make_assignment(self.service, self.team_member, reply="accepted")
+        self.office = make_user(role="schedule_viewer")
 
     def make_lineup(self):
         return lineups.create_from_run(self.service, self.leader)
@@ -163,14 +167,12 @@ class VisibilityTests(LineupViewTestCase):
                 url(self.service, "lineup_add"),
                 url(self.service, "lineup_swap", pk=item.pk),
                 url(self.service, "lineup_item", pk=item.pk),
-                url(self.service, "lineup_send_back"),
             ],
             "post": [
                 url(self.service, "lineup_confirm"),
                 url(self.service, "lineup_reopen"),
                 url(self.service, "lineup_regenerate"),
                 url(self.service, "lineup_add"),
-                url(self.service, "lineup_send_back"),
                 url(self.service, "lineup_swap", pk=item.pk),
                 url(self.service, "lineup_item", pk=item.pk),
                 url(self.service, "lineup_item_action", pk=item.pk, action="remove"),
@@ -192,12 +194,35 @@ class VisibilityTests(LineupViewTestCase):
         self.assertEqual(self.titles(lineup), ["Song A", "Song B", "Song C", "Song D"])
         self.assertFalse(Lineup.objects.get().is_confirmed)
 
-    def test_office_staff_see_no_lineup(self):
+    def test_people_not_on_the_service_see_no_lineup(self):
+        # A Schedule Viewer, a Viewer on another service's team, and a church
+        # member see nothing of it (decision 0016).
         self.make_lineup()
         lineups.confirm(Lineup.objects.get(), self.leader)
-        self.login(self.office)
+        elsewhere = make_user(role="viewer")
+        make_assignment(make_service(), elsewhere)
+        for user in (self.office, elsewhere):
+            self.login(user)
+            self.assertEqual(
+                self.client.get(url(self.service, "lineup")).status_code, 404
+            )
+            page = self.client.get(url(self.service, "service"))
+            self.assertNotContains(page, "Song A")
+            self.assertIsNone(page.context["lineup"])
+        self.login(make_user())
         self.assertEqual(self.client.get(url(self.service, "lineup")).status_code, 403)
         self.assertNotContains(self.client.get(url(self.service, "service")), "Song A")
+
+    def test_an_unassigned_viewer_gets_no_revising_note(self):
+        lineup = self.make_lineup()
+        lineups.confirm(lineup, self.leader)
+        lineups.reopen(lineup, self.pastor)
+        elsewhere = make_user(role="viewer")
+        self.login(elsewhere)
+        self.assertEqual(self.client.get(url(self.service, "lineup")).status_code, 404)
+        self.assertNotContains(
+            self.client.get(url(self.service, "service")), "is being revised"
+        )
 
     def test_a_team_member_sees_a_confirmed_lineup_without_the_planning(self):
         lineup = self.make_lineup()
@@ -230,12 +255,6 @@ class VisibilityTests(LineupViewTestCase):
             self.assertEqual(page.status_code, 200)
             self.assertContains(page, "is being revised")
             self.assertNotContains(page, "Song A")
-        # Sending back a confirmed lineup reopens it the same way.
-        lineups.confirm(Lineup.objects.get(), self.leader)
-        lineups.send_back(Lineup.objects.get(), "Change the closer", self.pastor)
-        page = self.client.get(url(self.service, "lineup"))
-        self.assertContains(page, "is being revised")
-        self.assertNotContains(page, "Change the closer")
 
     def test_planners_see_the_draft(self):
         self.make_lineup()
@@ -402,58 +421,70 @@ class ConfirmationViewTests(LineupViewTestCase):
     def setUp(self):
         super().setUp()
         self.lineup = self.make_lineup()
+        self.scheduler = make_user(role="scheduler")
+        pastor_tag = Tag.objects.get(church=first_church(), name="Pastor")
+        Membership.objects.get(user=self.pastor).tags.add(pastor_tag)
 
     def reload(self):
         return Lineup.objects.get(pk=self.lineup.pk)
 
-    def test_the_leader_confirms(self):
+    def stamp(self, lineup):
+        """The mark's time as the pages show it, in the church's time zone."""
+        with timezone.override(scheduling.church_time_zone(first_church())):
+            return dateformat.format(timezone.localtime(lineup.edited_at), "M j, g:i A")
+
+    def test_an_editor_confirms(self):
         self.login(self.leader)
         page = self.client.get(url(self.service, "lineup"))
         # Phase 9C: the lineup page leads to the rundown, which confirms.
         self.assertContains(page, ">Continue to confirm<")
         rundown = self.client.get(url(self.service, "lineup_confirm"))
         self.assertContains(rundown, ">Confirm lineup<")
+        # Send back is retired (decision 0016).
         self.assertNotContains(page, "Send back")
         self.assertNotContains(page, ">Reopen<")
         self.client.post(url(self.service, "lineup_confirm"))
-        lineup = self.reload()
-        self.assertTrue(lineup.is_confirmed)
-        self.assertFalse(lineup.pastor_locked)
+        self.assertTrue(self.reload().is_confirmed)
         self.assertTrue(
             AuditEvent.objects.filter(changes__Status=["Draft", "Confirmed"]).exists()
         )
 
-    def test_team_members_and_office_staff_may_not_confirm(self):
-        for user in (self.team_member, self.office):
+    def test_people_below_the_editor_may_not_confirm(self):
+        for user in (self.scheduler, self.team_member, self.office):
             self.login(user)
-            self.assertEqual(
-                self.client.post(url(self.service, "lineup_confirm")).status_code, 403
-            )
+            for method in ("get", "post"):
+                response = getattr(self.client, method)(
+                    url(self.service, "lineup_confirm")
+                )
+                self.assertEqual(response.status_code, 403, (user, method))
         self.assertFalse(self.reload().is_confirmed)
 
-    def test_the_pastors_confirmation_blocks_the_leader(self):
-        self.login(self.pastor)
-        self.client.post(url(self.service, "lineup_confirm"))
-        self.assertTrue(self.reload().pastor_locked)
-        self.login(self.leader)
+    def test_a_scheduler_sees_the_confirmed_lineup_but_cant_change_it(self):
+        lineups.confirm(self.lineup, self.pastor)
+        self.login(self.scheduler)
         page = self.client.get(url(self.service, "lineup"))
-        self.assertContains(page, "only pastors can change it")
+        self.assertContains(page, "Song A")
         self.assertNotContains(page, "Swap")
         item = self.item(self.lineup, "Song A")
-        response = self.client.get(url(self.service, "lineup_swap", pk=item.pk))
-        self.assertRedirects(response, url(self.service, "lineup"))
+        self.assertEqual(
+            self.client.get(url(self.service, "lineup_add")).status_code, 403
+        )
         response = self.client.post(
             url(self.service, "lineup_swap", pk=item.pk),
             {"song": self.songs[4].public_id},
-            follow=True,
         )
-        self.assertContains(response, "has the final say")
+        self.assertEqual(response.status_code, 403)
         self.assertEqual(self.titles(self.lineup)[0], "Song A")
-        for name in ("lineup_add", "lineup_send_back"):
-            response = self.client.get(url(self.service, name))
-            self.assertIn(response.status_code, (302, 403))
 
-    def test_the_pastors_edit_keeps_it_confirmed_and_everyone_sees_the_mark(self):
+    def test_another_editor_may_change_a_confirmed_lineup(self):
+        # No Pastor's Lock (decision 0016).
+        lineups.confirm(self.lineup, self.pastor)
+        self.login(self.leader)
+        page = self.client.get(url(self.service, "lineup"))
+        self.assertContains(page, "Swap")
+        self.assertNotContains(page, "final say")
+
+    def test_an_edit_keeps_it_confirmed_and_everyone_sees_the_mark(self):
         lineups.confirm(self.lineup, self.leader)
         self.login(self.pastor)
         item = self.item(self.lineup, "Song A")
@@ -463,23 +494,15 @@ class ConfirmationViewTests(LineupViewTestCase):
         )
         lineup = self.reload()
         self.assertTrue(lineup.is_confirmed)
-        self.assertTrue(lineup.pastor_locked)
         stamp = self.stamp(lineup)
         for user in (self.leader, self.pastor, self.team_member):
             self.login(user)
             for address in (url(self.service, "lineup"), url(self.service, "service")):
                 page = self.client.get(address)
-                self.assertContains(page, f"Edited by Pastor (Ana Cruz), {stamp}")
+                self.assertContains(page, f"Edited by Ana Cruz (Pastor), {stamp}")
 
-    def stamp(self, lineup):
-        """The mark's time as the pages show it, in the church's time zone."""
-        with timezone.override(scheduling.church_time_zone(first_church())):
-            return dateformat.format(timezone.localtime(lineup.edited_at), "M j, g:i A")
-
-    def test_the_leaders_edit_to_a_confirmed_lineup_shows_changed_by(self):
-        leader = make_user(
-            roles=["worship_leader"], first_name="Ben", last_name="Reyes"
-        )
+    def test_an_editor_without_label_tags_is_named_alone(self):
+        leader = make_user(role="editor", first_name="Ben", last_name="Reyes")
         lineups.confirm(self.lineup, leader)
         self.login(leader)
         item = self.item(self.lineup, "Song B")
@@ -488,36 +511,29 @@ class ConfirmationViewTests(LineupViewTestCase):
         )
         lineup = self.reload()
         self.assertTrue(lineup.is_confirmed)
-        self.assertFalse(lineup.pastor_locked)
         stamp = self.stamp(lineup)
         for user in (leader, self.pastor, self.team_member):
             self.login(user)
             for address in (url(self.service, "lineup"), url(self.service, "service")):
                 page = self.client.get(address)
-                self.assertContains(page, f"Changed by Ben Reyes, {stamp}")
-                self.assertNotContains(page, "Edited by")
-        # The leader can still edit: no lock.
-        self.login(leader)
-        self.assertContains(self.client.get(url(self.service, "lineup")), "Swap")
+                self.assertContains(page, f"Edited by Ben Reyes, {stamp}")
+                self.assertNotContains(page, "Changed by")
 
     def test_only_the_latest_mark_shows_and_reopening_clears_it(self):
-        leader = make_user(
-            roles=["worship_leader"], first_name="Ben", last_name="Reyes"
-        )
+        leader = make_user(role="editor", first_name="Ben", last_name="Reyes")
         lineups.confirm(self.lineup, leader)
         lineups.move(self.lineup, self.item(self.lineup, "Song A"), 1, leader)
         lineups.move(self.lineup, self.item(self.lineup, "Song C"), 1, self.pastor)
         self.login(self.team_member)
         page = self.client.get(url(self.service, "lineup"))
-        self.assertContains(page, "Edited by Pastor (Ana Cruz)")
-        self.assertNotContains(page, "Changed by")
+        self.assertContains(page, "Edited by Ana Cruz (Pastor)")
+        self.assertNotContains(page, "Edited by Ben Reyes")
         lineups.reopen(self.lineup, self.pastor)
         lineups.confirm(self.lineup, leader)
         for user in (self.team_member, leader):
             self.login(user)
             page = self.client.get(url(self.service, "lineup"))
             self.assertNotContains(page, "Edited by")
-            self.assertNotContains(page, "Changed by")
 
     def test_locking_a_song_leaves_no_mark(self):
         lineups.confirm(self.lineup, self.leader)
@@ -528,70 +544,29 @@ class ConfirmationViewTests(LineupViewTestCase):
         )
         self.login(self.team_member)
         page = self.client.get(url(self.service, "lineup"))
-        self.assertNotContains(page, "Changed by")
+        self.assertNotContains(page, "Edited by")
         self.assertIsNone(self.reload().edited_at)
 
-    def test_the_mark_uses_the_church_label(self):
-        complete_setup(labels={"pastor": {"singular": "Elder", "plural": "Elders"}})
+    def test_the_mark_uses_the_tags_as_the_church_names_them(self):
+        Tag.objects.filter(church=first_church(), name="Pastor").update(name="Elder")
         lineups.confirm(self.lineup, self.leader)
         lineups.move(self.lineup, self.item(self.lineup, "Song A"), 1, self.pastor)
         self.login(self.team_member)
         page = self.client.get(url(self.service, "lineup"))
-        self.assertContains(page, "Edited by Elder (Ana Cruz)")
-        self.login(self.leader)
-        page = self.client.get(url(self.service, "lineup"))
-        self.assertContains(page, "only elders can change it")
+        self.assertContains(page, "Edited by Ana Cruz (Elder)")
 
-    def test_reopening_by_the_pastor_unblocks_the_leader(self):
+    def test_only_the_final_say_reopens(self):
         lineups.confirm(self.lineup, self.pastor)
-        self.login(self.leader)
-        self.assertEqual(
-            self.client.post(url(self.service, "lineup_reopen")).status_code, 403
-        )
+        for user in (self.scheduler, self.team_member):
+            self.login(user)
+            self.assertEqual(
+                self.client.post(url(self.service, "lineup_reopen")).status_code, 403
+            )
         self.assertTrue(self.reload().is_confirmed)
-        self.login(self.pastor)
+        self.login(self.leader)
         self.assertContains(self.client.get(url(self.service, "lineup")), ">Reopen<")
         self.client.post(url(self.service, "lineup_reopen"))
-        lineup = self.reload()
-        self.assertFalse(lineup.is_confirmed)
-        self.assertFalse(lineup.pastor_locked)
-        self.login(self.leader)
-        item = self.item(self.lineup, "Song A")
-        self.client.post(
-            url(self.service, "lineup_swap", pk=item.pk),
-            {"song": self.songs[4].public_id},
-        )
-        self.assertEqual(self.titles(self.lineup)[0], "Song E")
-
-    def test_sending_back_with_a_note(self):
-        lineups.confirm(self.lineup, self.pastor)
-        self.login(self.leader)
-        self.assertEqual(
-            self.client.get(url(self.service, "lineup_send_back")).status_code, 403
-        )
-        self.login(self.pastor)
-        page = self.client.get(url(self.service, "lineup_send_back"))
-        self.assertContains(page, "Send the lineup back")
-        response = self.client.post(url(self.service, "lineup_send_back"), {"note": ""})
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(self.reload().is_confirmed)
-        self.client.post(
-            url(self.service, "lineup_send_back"), {"note": "A slower closer, please"}
-        )
-        lineup = self.reload()
-        self.assertFalse(lineup.is_confirmed)
-        self.assertFalse(lineup.pastor_locked)
-        self.login(self.leader)
-        page = self.client.get(url(self.service, "lineup"))
-        self.assertContains(page, "A slower closer, please")
-        self.assertContains(page, "Sent back by Ana Cruz")
-
-    def test_send_back_without_a_lineup_is_404(self):
-        self.login(self.pastor)
-        other = make_service()
-        self.assertEqual(
-            self.client.get(url(other, "lineup_send_back")).status_code, 404
-        )
+        self.assertFalse(self.reload().is_confirmed)
 
     def test_a_user_with_the_final_say_but_not_the_role(self):
         elder = make_user(
@@ -603,14 +578,14 @@ class ConfirmationViewTests(LineupViewTestCase):
         )
         self.login(elder)
         self.client.post(url(self.service, "lineup_confirm"))
-        self.assertTrue(self.reload().pastor_locked)
+        self.assertTrue(self.reload().is_confirmed)
         self.client.post(url(self.service, "lineup_reopen"))
         self.assertFalse(self.reload().is_confirmed)
 
     def test_the_administrator(self):
         self.login(make_administrator())
         self.client.post(url(self.service, "lineup_confirm"))
-        self.assertTrue(self.reload().pastor_locked)
+        self.assertTrue(self.reload().is_confirmed)
 
 
 class PlanningNotesTests(LineupViewTestCase):
@@ -690,7 +665,7 @@ class ClickThroughFixTests(LineupViewTestCase):
         self.assertContains(page, "Reason for Song A.")  # the theme reason stays
 
     def test_people_are_named_by_full_name_or_username(self):
-        named = make_user(roles=["worship_leader"], first_name="Ben", last_name="Reyes")
+        named = make_user(role="editor", first_name="Ben", last_name="Reyes")
         lineups.confirm(self.lineup, named)
         self.run.requested_by = named
         self.run.save()

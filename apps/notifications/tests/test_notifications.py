@@ -15,8 +15,8 @@ LINK = "/worship/"
 class NotificationPageTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.person = make_user(roles=["church_member"])
-        self.other = make_user(roles=["church_member"])
+        self.person = make_user()
+        self.other = make_user()
         notify([self.person], "Your request was approved.", LINK, church=first_church())
         self.note = Notification.objects.get(recipient=self.person)
 

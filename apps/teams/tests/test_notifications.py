@@ -7,14 +7,16 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.accounts.models import Tag
 from apps.core.testing import (
     complete_setup,
+    first_church,
+    give_team_tags,
     make_assignment,
     make_lineup,
     make_service,
     make_song,
-    make_team_part,
-    make_team_profile,
+    make_team_tag,
     make_user,
 )
 from apps.notifications.models import Notification
@@ -33,19 +35,21 @@ def texts(user):
 class NotificationTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.leader = make_user(
-            roles=["worship_leader"], first_name="Lea", last_name="Lead"
-        )
+        # Both are Editors; the pastor carries the Pastor tag (decision 0016).
+        self.leader = make_user(role="editor", first_name="Lea", last_name="Lead")
         self.pastor = make_user(
-            roles=["pastoral_staff"], first_name="Pat", last_name="Pastor"
+            role="editor",
+            first_name="Pat",
+            last_name="Pastor",
+            tags=[Tag.objects.get(church=first_church(), name="Pastor")],
         )
-        self.part = make_team_part("Bass guitar")
+        self.part = make_team_tag("Bass guitar")
         self.service = make_service()
-        self.pending = make_user(roles=["team_member"])
-        self.accepted = make_user(roles=["team_member"])
-        self.declined = make_user(roles=["team_member"])
-        self.elsewhere = make_user(roles=["team_member"])
-        self.outsider = make_user(roles=["team_member"])
+        self.pending = make_user(role="viewer")
+        self.accepted = make_user(role="viewer")
+        self.declined = make_user(role="viewer")
+        self.elsewhere = make_user(role="viewer")
+        self.outsider = make_user(role="viewer")
         make_assignment(self.service, self.pending, self.part)
         make_assignment(self.service, self.accepted, self.part, reply="accepted")
         make_assignment(self.service, self.declined, self.part, reply="declined")
@@ -74,25 +78,25 @@ class LineupNotificationTests(NotificationTestCase):
         )
         self.assertEqual(texts(self.leader), [])
 
-    def test_the_leaders_edit_of_a_confirmed_lineup_says_changed_by(self):
+    def test_an_edit_by_someone_without_label_tags_names_them(self):
         lineups.confirm(self.lineup, self.leader)
         Notification.objects.all().delete()
         lineups.set_details(self.lineup, self.item(), "G", "", self.leader)
         self.assert_only_serving_people_told(
-            f"The confirmed lineup for {self.service} was changed by Lea Lead."
+            f"The confirmed lineup for {self.service} was edited by Lea Lead."
         )
 
-    def test_the_pastors_edit_says_edited_by_the_pastor(self):
+    def test_an_edit_names_the_editor_with_their_label_tags(self):
         lineups.confirm(self.lineup, self.leader)
         Notification.objects.all().delete()
         lineups.set_details(self.lineup, self.item(), "A", "", self.pastor)
         self.assert_only_serving_people_told(
-            f"The confirmed lineup for {self.service} was edited by Pastor (Pat Pastor)."
+            f"The confirmed lineup for {self.service} was edited by Pat Pastor (Pastor)."
         )
         self.assertEqual(texts(self.pastor), [])
 
     def test_the_person_who_caused_it_isnt_told_even_when_assigned(self):
-        make_assignment(self.service, self.leader, make_team_part(), reply="accepted")
+        make_assignment(self.service, self.leader, make_team_tag(), reply="accepted")
         lineups.confirm(self.lineup, self.leader)
         self.assertEqual(texts(self.leader), [])
         self.assertEqual(len(texts(self.accepted)), 1)
@@ -112,10 +116,9 @@ class LineupNotificationTests(NotificationTestCase):
         lineups.set_details(self.lineup, self.item(), "A", "", self.pastor)
         notes = texts(self.accepted)
         self.assertEqual(len(notes), 2)  # the confirmation and one edit note
-        self.assertIn("edited by Pastor (Pat Pastor)", notes[0])
+        self.assertIn("edited by Pat Pastor (Pastor)", notes[0])
         # Once read, a later edit is a new note.
         mark_all_read(self.accepted)
-        # The pastor's lock now stops the leader, so the pastor edits again.
         lineups.set_details(self.lineup, self.item(), "B", "", self.pastor)
         self.assertEqual(len(texts(self.accepted)), 3)
 
@@ -140,8 +143,8 @@ class LineupNotificationTests(NotificationTestCase):
 
 class AssignedNotificationTests(NotificationTestCase):
     def test_a_person_is_told_when_assigned(self):
-        newcomer = make_user(roles=["team_member"])
-        make_team_profile(newcomer, [self.part])
+        newcomer = make_user(role="viewer")
+        give_team_tags(newcomer, [self.part])
         rostering.assign(self.service, self.part, newcomer, self.leader)
         self.assertEqual(
             texts(newcomer), [f"You were assigned to Bass guitar at {self.service}."]
@@ -152,6 +155,6 @@ class AssignedNotificationTests(NotificationTestCase):
         )
 
     def test_assigning_yourself_tells_nobody(self):
-        make_team_profile(self.leader, [self.part])
+        give_team_tags(self.leader, [self.part])
         rostering.assign(self.service, self.part, self.leader, self.leader)
         self.assertFalse(Notification.objects.exists())

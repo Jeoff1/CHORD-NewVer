@@ -1,25 +1,12 @@
 from django.urls import path
 
-from apps.core.setting_lists import SettingList, setting_list_urls
-
 from . import views
-from .models import TeamPart
 
 app_name = "teams"
 
-PARTS_LIST = SettingList(
-    model=TeamPart,
-    url_prefix="parts",
-    title="Team parts",
-    item_name="Team part",
-    intro="The voices and instruments people can take at a service. People "
-    "choose theirs in their Team Profile; only they can be assigned to it.",
-    module="teams",
-)
-
 urlpatterns = [
     path("", views.MyScheduleView.as_view(), name="my_schedule"),
-    path("my-parts/", views.MyPartsView.as_view(), name="my_parts"),
+    path("my-tags/", views.MyPartsView.as_view(), name="my_tags"),
     path("blackouts/new/", views.BlackoutCreateView.as_view(), name="blackout_create"),
     path(
         "blackouts/<int:pk>/remove/",
@@ -52,6 +39,5 @@ urlpatterns = [
         name="swap_action",
     ),
     path("roster/", views.RosterView.as_view(), name="roster"),
-    path("roster/<int:pk>/", views.PersonPartsView.as_view(), name="person_parts"),
-    *setting_list_urls(PARTS_LIST, route_prefix="settings/"),
+    path("roster/<int:pk>/", views.PersonPartsView.as_view(), name="person_tags"),
 ]

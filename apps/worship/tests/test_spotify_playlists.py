@@ -15,6 +15,7 @@ from apps.core.testing import (
     SPOTIFY_TEST_SETTINGS,
     FakeHttp,
     complete_setup,
+    make_assignment,
     make_lineup,
     make_service,
     make_song,
@@ -54,9 +55,9 @@ class PlaylistTestCase(TestCase):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.member = make_user(roles=["team_member"])
+        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="editor")
+        self.member = make_user(role="viewer")
         self.service = make_service()
         self.first = make_song(title="First Song", spotify_id="trackAAAAAAAAAAAAAAAAA")
         self.second = make_song(
@@ -65,6 +66,8 @@ class PlaylistTestCase(TestCase):
         self.lineup = make_lineup(
             self.service, [self.first, self.second], confirmed=False
         )
+        # A Viewer sees the lineups of services they are assigned to (0016).
+        make_assignment(self.service, self.member)
         self.lineup_url = reverse(
             "worship:lineup", kwargs={"public_id": self.service.public_id}
         )
@@ -296,10 +299,12 @@ class PlaybackTests(TestCase):
 
     def setUp(self):
         complete_setup()
-        self.member = make_user(roles=["team_member"])
+        self.member = make_user(role="viewer")
         self.song = make_song(title="Made Up Song", spotify_id="trackDDDDDDDDDDDDDDDDD")
         self.lineup = make_lineup(make_service(), [self.song])
         self.item = self.lineup.items.get()
+        # A Viewer sees the lineups of services they are assigned to (0016).
+        make_assignment(self.lineup.service, self.member)
         self.url = reverse(
             "worship:lineup_song",
             kwargs={"public_id": self.lineup.service.public_id, "pk": self.item.pk},

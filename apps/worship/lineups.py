@@ -1,5 +1,5 @@
-"""Lineup rules: building a lineup, reviewing it, and the pastor's final
-say (Design-Decisions, Phase 6; decisions 0008 and 0015).
+"""Lineup rules: building a lineup, reviewing it, and the final say
+(Design-Decisions, Phase 6; decisions 0008, 0015 and 0016).
 
 - The lineup comes first; suggestions assist (decision 0015). People add
   songs slot by slot from the pool (or Spotify, through the pool), add one
@@ -9,21 +9,21 @@ say (Design-Decisions, Phase 6; decisions 0008 and 0015).
 - Review: swap a song for a ranked alternative, lock a song in place,
   reorder, remove, add a song from the pool, and regenerate around locked
   songs. A lineup never holds two songs with the same title.
-- The worship leader (``change_lineup``) or anyone with the final say
-  (``finalize_lineup``) confirms. The rules call the final-say holders "the
-  pastor", and check only the permission, never a role name.
-- The **pastor's lock** starts when the pastor confirms a lineup, or edits
-  one that is already confirmed; it stops everyone without the final say
-  until the pastor reopens it. The pastor's edits to a draft don't lock
-  anyone out.
+- Since System Roles (decision 0016) the Editor level builds lineups
+  (``change_lineup``) and confirms them with the final say
+  (``finalize_lineup``); the rules check only the permissions, never a
+  role name. The Pastor's Lock and Send back are retired: everyone who may
+  change a lineup also has the final say.
 - An edit to a confirmed lineup keeps it confirmed and marks it with the
-  time: "Edited by <pastor Label> (<name>)" for the pastor, "Changed by
-  <name>" for anyone else (who may edit only while there is no pastor's
-  lock). Only the latest mark shows. Locking or unlocking a song isn't an
-  edit.
-- Reopening makes the lineup a draft again and lifts the lock and the mark.
-  Sending back is the same with a note for the leader, and only the pastor
-  may do it. Confirming again clears the note.
+  time: "Edited by <name> (<their label tags>)", such as "Edited by Ana
+  Cruz (Pastor)". Only the latest mark shows. Locking or unlocking a song
+  isn't an edit.
+- Reopening makes the lineup a draft again and lifts the mark.
+- **Who sees a confirmed lineup:** holders of ``view_all_lineups``
+  (Scheduler and up) see every one; other holders of ``view_lineup``
+  (Viewers) see only those of services they are assigned to, Pending or
+  Accepted. A church with Teams switched off assigns nobody, so there
+  Viewers see every confirmed lineup.
 - Any pool song can be added except one a person marked "Not a worship
   song"; a song that failed the Worship Check or was never checked gets a
   warning in the review instead (the person's choice wins over the model).
@@ -39,14 +39,20 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.accounts.tags import label_tags
+from apps.church.modules import is_enabled
+from apps.core.people import display_name
 from apps.songs.cleanup import base_title
 from apps.songs.models import Song
 
 from . import feedback, sequencing, signals, suggesting
 from .models import Lineup, LineupItem, SearchRun
 
+VIEW = "worship.view_lineup"
+VIEW_ALL = "worship.view_all_lineups"
 CHANGE = "worship.change_lineup"
 FINAL_SAY = "worship.finalize_lineup"
+SERVING = ("pending", "accepted")
 ADDED_FROM_POOL = "Added from the song pool."
 
 
@@ -76,36 +82,62 @@ def sees_drafts(user):
     return user.has_perm(CHANGE) or has_final_say(user)
 
 
+def serves_at(user, service):
+    """Whether ``user`` is assigned to ``service`` (Pending or Accepted).
+    With Teams switched off nobody is assigned, so every holder of
+    ``view_lineup`` counts (decision 0016)."""
+    if not is_enabled("teams", service.church):
+        return True
+    return service.assignments.filter(person=user, reply__in=SERVING).exists()
+
+
+def sees_service(user, service):
+    """Whether ``user`` may see ``service``'s lineup once it is confirmed:
+    every service with ``view_all_lineups``, else only those they are
+    assigned to (decision 0016)."""
+    if not user.has_perm(VIEW):
+        return False
+    return user.has_perm(VIEW_ALL) or sees_drafts(user) or serves_at(user, service)
+
+
 def visible_to(lineup, user):
-    """Whether ``user`` may see the lineup's songs. Team members see only a
-    confirmed lineup (Design-Decisions, Phase 6)."""
-    return lineup.is_confirmed or sees_drafts(user)
+    """Whether ``user`` may see the lineup's songs. The team sees only a
+    confirmed lineup (Design-Decisions, Phase 6), and a Viewer only one of a
+    service they are assigned to."""
+    if sees_drafts(user):
+        return True
+    return lineup.is_confirmed and sees_service(user, lineup.service)
 
 
 def may_change(lineup, user):
     """Whether ``user`` may change the lineup's songs now."""
-    if not user.has_perm(CHANGE):
-        return False
-    return not lineup.pastor_locked or has_final_say(user)
+    return user.has_perm(CHANGE)
 
 
 def may_confirm(lineup, user):
-    return not lineup.is_confirmed and (user.has_perm(CHANGE) or has_final_say(user))
+    return not lineup.is_confirmed and has_final_say(user)
 
 
 def check_change(lineup, user):
     if may_change(lineup, user):
         return
-    labels = _labels(lineup.service.church)
-    if lineup.pastor_locked:
-        raise LineupRefused(
-            f"The {labels.get('pastor').lower()} has the final say on this "
-            f"{labels.get('lineup').lower()}: only people with the final say can "
-            "change it until it is reopened."
-        )
     raise LineupRefused(
-        f"You may not change this {labels.get('lineup').lower()}."
+        f"You may not change this "
+        f"{_labels(lineup.service.church).get('lineup').lower()}."
     )  # pragma: no cover (views check the permission first)
+
+
+def mark_text(lineup):
+    """The mark of a confirmed lineup's latest edit: "Edited by <name>
+    (<their label tags>)", or "" with no edit. The tags are the editor's
+    in the lineup's church now, such as "Pastor"."""
+    if not lineup.edited_at:
+        return ""
+    who = display_name(lineup.edited_by)
+    tags = (
+        label_tags(lineup.edited_by, lineup.service.church) if lineup.edited_by else []
+    )
+    return f"Edited by {who} ({', '.join(tags)})" if tags else f"Edited by {who}"
 
 
 def _check_final_say(user):
@@ -115,16 +147,11 @@ def _check_final_say(user):
 
 def _edited(lineup, user):
     """After a change to the songs. An edit to a confirmed lineup keeps it
-    confirmed and replaces its mark with this one; the pastor's edit also
-    puts on the pastor's lock. Edits to a draft leave no mark (and, since
-    team members can't see a draft, notify nobody)."""
+    confirmed and replaces its mark with this one. Edits to a draft leave
+    no mark (and, since the team can't see a draft, notify nobody)."""
     confirmed = lineup.is_confirmed
     if confirmed:
-        final_say = has_final_say(user)
         lineup.edited_at, lineup.edited_by = timezone.now(), user
-        lineup.edited_with_final_say = final_say
-        if final_say:
-            lineup.pastor_locked = True
     lineup.save()
     if confirmed:
         signals.lineup_changed.send(
@@ -134,7 +161,6 @@ def _edited(lineup, user):
 
 def _clear_mark(lineup):
     lineup.edited_at, lineup.edited_by = None, None
-    lineup.edited_with_final_say = False
 
 
 # --- The Worship Check, in the review ----------------------------------------
@@ -604,8 +630,7 @@ def regenerate(lineup, user):
 
 
 def confirm(lineup, user):
-    """Confirm the lineup. The pastor's confirmation puts on the pastor's
-    lock; the leader's doesn't."""
+    """Confirm the lineup, with the final say."""
     with transaction.atomic():
         lineup = _locked_lineup(lineup)
         lineup_word = _labels(lineup.service.church).get("lineup").lower()
@@ -619,8 +644,6 @@ def confirm(lineup, user):
             raise LineupRefused(f"Add a song before confirming the {lineup_word}.")
         lineup.status = Lineup.Status.CONFIRMED
         lineup.confirmed_at, lineup.confirmed_by = timezone.now(), user
-        lineup.pastor_locked = has_final_say(user)
-        lineup.sent_back_note, lineup.sent_back_at, lineup.sent_back_by = "", None, None
         lineup.save()
         feedback.record(lineup)
         signals.lineup_changed.send(
@@ -631,13 +654,12 @@ def confirm(lineup, user):
 
 def _back_to_draft(lineup):
     lineup.status = Lineup.Status.DRAFT
-    lineup.pastor_locked = False
     _clear_mark(lineup)
 
 
 def reopen(lineup, user):
-    """Make a confirmed lineup a draft again and lift the pastor's lock.
-    Team members then see a note that it is being revised."""
+    """Make a confirmed lineup a draft again. The team then sees a note
+    that it is being revised."""
     with transaction.atomic():
         lineup = _locked_lineup(lineup)
         _check_final_say(user)
@@ -647,22 +669,6 @@ def reopen(lineup, user):
                 "isn't confirmed."
             )
         _back_to_draft(lineup)
-        lineup.save()
-    return lineup
-
-
-def send_back(lineup, note, user):
-    """Return the lineup to draft with a note for the worship leader.
-    Sending back a confirmed lineup reopens it."""
-    note = note.strip()
-    with transaction.atomic():
-        lineup = _locked_lineup(lineup)
-        _check_final_say(user)
-        if not note:
-            raise LineupRefused("Write a note saying what to change.")
-        _back_to_draft(lineup)
-        lineup.sent_back_note = note
-        lineup.sent_back_at, lineup.sent_back_by = timezone.now(), user
         lineup.save()
     return lineup
 
@@ -687,6 +693,4 @@ LINEUP_AUDIT_FIELDS = {
     "Song notes": lambda lineup: "; ".join(
         f"{item.song.title}: {item.notes}" for item in _items(lineup) if item.notes
     ),
-    "Locked for the final say": "pastor_locked",
-    "Sent back with the note": "sent_back_note",
 }

@@ -35,7 +35,7 @@ class LogoTests(TestCase):
         self.assertContains(page, "chord-logo__dark")
 
     def test_signed_in_logos_go_to_welcome(self):
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         for url in (reverse("home"), reverse("landing"), reverse("churches:directory")):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), LOGO_TO_WELCOME)

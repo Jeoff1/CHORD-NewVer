@@ -1,13 +1,12 @@
-"""The Church Member default role (Phase 9A, A1; Design-Decisions,
-"Adviser comments, 24 Nov").
+"""Church members (Phase 9A, A1; since decision 0016 not a role: everyone
+with an active Membership, with no role needed).
 
-A Church Member sees the dashboard, the schedule with theme titles,
+A church member sees the dashboard, the schedule with theme titles,
 announcements to everyone and their own member record; never lineups, song
 pages, chord sheets, lyrics, suggestions, theme notes, the roster or other
 members' records.
 """
 
-from django.contrib.auth.models import Permission
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -29,40 +28,22 @@ from apps.core.testing import (
 REFUSED = (403, 404)
 
 
-class ChurchMemberRoleTests(TestCase):
-    def test_role_is_seeded_with_the_schedule_and_occasion_requests(self):
-        role = Role.objects.get(key="church_member")
-        self.assertEqual(role.title, "Church Member")
+class ChurchMemberDefaultTests(TestCase):
+    def test_it_is_the_default_not_a_role(self):
+        self.assertFalse(Role.objects.filter(key="church_member").exists())
+        member = make_user()
+        self.assertIsNone(member.role_in(first_church()))
         self.assertEqual(
-            {
-                f"{p.content_type.app_label}.{p.codename}"
-                for p in role.permissions.all()
-            },
+            set(roles.MEMBER_PERMISSIONS),
             {"worship.view_worshipservice", "occasions.request_occasion"},
         )
-        self.assertEqual(
-            roles.DEFAULT_ROLE_PERMISSIONS["church_member"],
-            ["worship.view_worshipservice", "occasions.request_occasion"],
-        )
-
-    def test_role_is_editable_like_any_role(self):
-        """Code checks permissions, never the role: a permission the church
-        removes is gone, and the schedule is refused."""
-        role = Role.objects.get(key="church_member")
-        role.permissions.remove(
-            Permission.objects.get(
-                content_type__app_label="worship", codename="view_worshipservice"
-            )
-        )
-        complete_setup()
-        self.client.force_login(make_user(roles=["church_member"]))
-        self.assertEqual(self.client.get(reverse("worship:home")).status_code, 403)
+        self.assertEqual(member.get_all_permissions(), set(roles.MEMBER_PERMISSIONS))
 
 
 class ChurchMemberPagesTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.user = make_user(roles=["church_member"], first_name="Rosa")
+        self.user = make_user(first_name="Rosa")
         self.client.force_login(self.user)
         self.service = make_service()
         make_theme(
@@ -110,7 +91,7 @@ class ChurchMemberPagesTests(TestCase):
             church=first_church(),
             title="Picnic on Saturday",
             body="Bring a dish.",
-            author=make_user(roles=["pastoral_staff"]),
+            author=make_user(role="editor"),
         )
         response = self.client.get(reverse("announcements:list"))
         self.assertEqual(response.status_code, 200)
@@ -177,11 +158,15 @@ class ModuleNavigationTests(TestCase):
         return [entry.code for entry in response.context["module_entries"]]
 
     def test_each_role_sees_the_modules_it_can_open(self):
+        everything = ["worship", "teams", "occasions", "announcements"]
         expected = {
-            # No "members": the Member Directory is retired.
-            "office_staff": ["worship", "occasions", "announcements"],
-            "team_member": ["worship", "teams", "announcements"],
-            "worship_leader": [
+            # No "members": the Member Directory is retired. Everyone may
+            # request an occasion, so Occasions opens for everyone.
+            None: ["worship", "occasions", "announcements"],
+            "viewer": everything,
+            "schedule_viewer": everything,
+            "scheduler": everything,
+            "editor": [
                 "worship",
                 "teams",
                 "occasions",
@@ -196,33 +181,36 @@ class ModuleNavigationTests(TestCase):
         }
         for role, codes in expected.items():
             with self.subTest(role):
-                self.assertEqual(self.codes(make_user(roles=[role])), codes)
+                self.assertEqual(self.codes(make_user(role=role)), codes)
 
     @override_settings(RETIRED_MODULES=())
     def test_a_permission_given_to_one_user_shows_the_module(self):
-        user = make_user(roles=["church_member"], perms=["members.view_member"])
+        user = make_user(perms=["members.view_member"])
         self.assertIn("members", self.codes(user))
 
     def test_spotify_account_link_only_for_people_who_see_lineups(self):
         link = f'href="{reverse("songs:spotify_account")}"'
         for role, shown in (
-            ("church_member", False),
-            ("office_staff", False),
-            ("team_member", True),
-            ("worship_leader", True),
+            (None, False),
+            ("viewer", True),
+            ("schedule_viewer", True),
+            ("editor", True),
         ):
             with self.subTest(role):
-                self.client.force_login(make_user(roles=[role]))
+                self.client.force_login(make_user(role=role))
                 response = self.client.get(reverse("home"))
                 if shown:
                     self.assertContains(response, link)
                 else:
                     self.assertNotContains(response, link)
 
+    @override_settings(RETIRED_MODULES=())
     def test_no_role_gets_a_message_instead_of_cards(self):
-        """Announcements need no permission, so switch them off to leave a
-        user without a role nothing to open."""
-        complete_setup(disabled_modules=["announcements"])
+        """Announcements need no permission and church members see the
+        schedule and may request occasions, so switch those off to leave a
+        church member nothing to open (Members stays on, but they may not
+        open it)."""
+        complete_setup(disabled_modules=["announcements", "worship", "occasions"])
         self.client.force_login(make_user())
         response = self.client.get(reverse("home"))
         self.assertContains(response, "Your role doesn't open any module yet.")

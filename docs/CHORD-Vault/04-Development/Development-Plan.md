@@ -641,6 +641,27 @@ existing test still passes (updated where a screen moved): the team never
 sees the step bar, suggestions or a draft; each moved action is still
 permission-checked; with Teams off there are three steps.
 
+## Owner's change: System Roles and Tags (2026-12-02)
+
+**Status: built on branch `system-roles-and-tags` (2026-12-02), not merged
+into `master` yet.** The owner's summary of 2 Dec 2026: five fixed System
+Roles for access, church-edited Tags for identity, church member as the
+default ([[0016-system-roles-and-tags]]; rules in [[Design-Decisions]],
+"System Roles and Tags").
+
+- [x] Fixed levels with exact permissions (`roles.py`, `sync_levels`); church
+  members' permissions through the Membership; one role per Membership.
+- [x] Tags replacing Team Parts and Team Profiles; people choose their own
+  Praise Team tags, Schedulers set them, Administrators give labels.
+- [x] Viewers see only the services they are assigned to; Schedulers see
+  every confirmed lineup and add chord sheets approved at once.
+- [x] The Pastor's Lock and Send back retired; the mark with label tags.
+- [x] The System Roles ladder, the read-only matrix, the Tags list, roles
+  and tags on the Users list and user page.
+- [x] Migrations moving every church's roles and team parts; tried on a
+  copy of the development database.
+- [ ] The owner's click-through, then merging into `master`.
+
 ## Phase 9: Learning to rank
 
 **Built only if time remains after Phase 9A** (owner's choice, 2026-11-24).

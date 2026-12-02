@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from apps.core.testing import (
     complete_setup,
+    make_assignment,
     make_chord_sheet,
     make_lineup,
     make_service,
@@ -21,7 +22,10 @@ class LineupSongScreenTests(TestCase):
         songs = [make_song(title=title) for title in ("Alpha", "Beta", "Gamma")]
         self.lineup = make_lineup(self.service, songs, keys=("D", "G", "C"))
         self.items = list(self.lineup.items.order_by("position", "pk"))
-        self.client.force_login(make_user(roles=["team_member"]))
+        viewer = make_user(role="viewer")
+        # A Viewer sees the lineups of services they are assigned to (0016).
+        make_assignment(self.service, viewer)
+        self.client.force_login(viewer)
 
     def page(self, item):
         return self.client.get(

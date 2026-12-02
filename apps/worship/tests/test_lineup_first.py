@@ -36,9 +36,9 @@ class LineupFirstTestCase(TestCase):
             for letter in "ABCDEF"
         ]
         self.run = make_search_run(self.service, self.songs)
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.leader = make_user(roles=["worship_leader"])
-        self.member = make_user(roles=["team_member"])
+        self.pastor = make_user(role="editor")
+        self.leader = make_user(role="editor")
+        self.member = make_user(role="viewer")
         self.own = make_song(title="Pastor's Choice", worship_check=ACCEPTED)
 
     def suggestion(self, title):

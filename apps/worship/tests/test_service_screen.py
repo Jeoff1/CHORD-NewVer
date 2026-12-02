@@ -10,7 +10,7 @@ from apps.core.testing import (
     make_lineup,
     make_service,
     make_song,
-    make_team_part,
+    make_team_tag,
     make_theme,
     make_user,
 )
@@ -19,7 +19,7 @@ from apps.core.testing import (
 class ServiceScreenTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(roles=["pastoral_staff"])
+        self.pastor = make_user(role="editor")
         self.service = make_service(name="Sunday gathering")
         self.url = reverse(
             "worship:service", kwargs={"public_id": self.service.public_id}
@@ -56,7 +56,7 @@ class ServiceScreenTests(TestCase):
     def test_the_team_sees_no_step_bar_no_draft_and_no_notes(self):
         make_theme(self.service, notes="Outline here")
         make_lineup(self.service, [make_song()], confirmed=False)
-        member = make_user(roles=["team_member"])
+        member = make_user(role="viewer")
         self.client.force_login(member)
         page = self.client.get(self.url)
         self.assertNotContains(page, "Planning steps")
@@ -66,7 +66,7 @@ class ServiceScreenTests(TestCase):
     def test_edit_is_the_primary_button_for_people_who_may_edit(self):
         self.client.force_login(self.pastor)
         self.assertContains(self.client.get(self.url), ">Edit worship service</a>")
-        self.client.force_login(make_user(roles=["team_member"]))
+        self.client.force_login(make_user(role="viewer"))
         page = self.client.get(self.url)
         self.assertNotContains(page, "Edit worship service")
         self.assertNotContains(page, ">More</button>")
@@ -76,7 +76,7 @@ class ServiceScreenTests(TestCase):
         self.assertEqual(self.client.get(edit).status_code, 403)
 
     def test_the_team_card_counts_and_shows_pills(self):
-        part = make_team_part()
+        part = make_team_tag()
         make_assignment(
             self.service,
             make_user(first_name="Jo", last_name="Tan"),

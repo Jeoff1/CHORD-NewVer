@@ -52,7 +52,9 @@ class BookingTabsTests(OccasionTestCase):
         self.assertContains(page, 'aria-current="page">Past</a>')
 
     def test_people_who_request_without_approving_get_my_requests(self):
-        self.client.force_login(make_user(roles=["worship_leader"]))
+        # No System Role sees bookings without approving them since decision
+        # 0016, so a test-only role does.
+        self.client.force_login(make_user(perms=["occasions.view_occasion"]))
         page = self.client.get(reverse("occasions:list"))
         self.assertEqual(tabs(page), ["Upcoming", "Past", "My requests"])
         page = self.client.get(reverse("occasions:my_requests"))
@@ -105,7 +107,7 @@ class BookingPopupTests(OccasionTestCase):
                 )
 
     def test_request_a_booking_opens_in_three_steps(self):
-        for person in (make_user(roles=["worship_leader"]), self.member):
+        for person in (make_user(role="scheduler"), self.member):
             with self.subTest(person.username):
                 self.client.force_login(person)
                 page = self.client.get(reverse("occasions:my_requests"))
@@ -220,5 +222,5 @@ class PopupCheckTests(OccasionTestCase):
     def test_the_check_needs_the_forms_permission(self):
         self.client.force_login(self.member)
         self.assertEqual(self.check(CREATE, self.booking()).status_code, 403)
-        self.client.force_login(self.team)
-        self.assertEqual(self.check(REQUEST, self.booking()).status_code, 403)
+        self.client.force_login(make_user(role="scheduler"))
+        self.assertEqual(self.check(CREATE, self.booking()).status_code, 403)

@@ -60,9 +60,10 @@ class ScheduleListTests(WorshipTestCase):
         response = self.client.get(HOME, params)
         return [service.name for service in response.context["object_list"]]
 
-    def test_needs_permission(self):
+    def test_every_church_member_sees_it(self):
+        # Church members see the schedule with no role (decision 0016).
         self.client.force_login(make_user())
-        self.assertEqual(self.client.get(HOME).status_code, 403)
+        self.assertEqual(self.client.get(HOME).status_code, 200)
 
     def test_switched_off_module_is_404_and_keeps_its_data(self):
         service = make_service()
@@ -119,9 +120,9 @@ class CalendarTests(WorshipTestCase):
         response = self.client.get(reverse("worship:calendar"), {"month": "soon"})
         self.assertEqual(response.context["month"], timezone.localdate().replace(day=1))
 
-    def test_needs_permission(self):
+    def test_every_church_member_sees_it(self):
         self.client.force_login(make_user())
-        self.assertEqual(self.client.get(reverse("worship:calendar")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("worship:calendar")).status_code, 200)
 
     def test_a_late_service_lands_on_its_local_date(self):
         late = make_service(
@@ -187,9 +188,9 @@ class ServiceTests(WorshipTestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
         self.assertNotContains(self.client.get(service_url(service)), url)
 
-    def test_detail_needs_permission(self):
+    def test_every_church_member_sees_the_detail(self):
         self.client.force_login(make_user())
-        self.assertEqual(self.client.get(service_url(make_service())).status_code, 403)
+        self.assertEqual(self.client.get(service_url(make_service())).status_code, 200)
 
 
 class ThemeTests(WorshipTestCase):
@@ -535,7 +536,7 @@ class SeriesTests(WorshipTestCase):
 
 class DefaultRoleTests(WorshipTestCase):
     def test_pastoral_staff_schedule_and_post_themes(self):
-        user = make_user(roles=["pastoral_staff"])
+        user = make_user(role="editor")
         for permission in (
             "worship.add_worshipservice",
             "worship.change_theme",
@@ -543,9 +544,9 @@ class DefaultRoleTests(WorshipTestCase):
         ):
             self.assertTrue(user.has_perm(permission), permission)
 
-    def test_worship_leader_and_team_member_see_the_schedule_only(self):
-        for role in ("worship_leader", "team_member"):
-            user = make_user(roles=[role])
+    def test_schedulers_and_viewers_see_the_schedule_only(self):
+        for role in ("scheduler", "viewer"):
+            user = make_user(role=role)
             self.assertTrue(user.has_perm("worship.view_worshipservice"))
             self.assertFalse(user.has_perm("worship.add_worshipservice"))
             self.assertFalse(user.has_perm("worship.change_theme"))

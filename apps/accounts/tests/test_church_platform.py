@@ -6,9 +6,8 @@ from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
-from apps.accounts.forms import RoleForm
-from apps.accounts.models import Membership, Role
-from apps.accounts.roles import DEFAULT_ROLES, administrators, users_with_perm
+from apps.accounts.models import Membership, Role, Tag
+from apps.accounts.roles import LEVEL_KEYS, administrators, users_with_perm
 from apps.church.middleware import SESSION_KEY, CurrentChurchMiddleware
 from apps.core.testing import first_church, make_administrator, make_church, make_user
 from apps.occasions.models import OccasionType
@@ -36,9 +35,11 @@ class PermissionsFollowTheCurrentChurchTests(TestCase):
         self.assertFalse(working_in(user, self.other).has_perm(CHANGE_PROFILE))
 
     def test_each_church_gives_its_own_roles(self):
-        user = make_user(roles=["team_member"])
-        Membership.objects.create(user=user, church=self.other).roles.add(
-            Role.objects.get(church=self.other, key="administrator")
+        user = make_user(role="viewer")
+        Membership.objects.create(
+            user=user,
+            church=self.other,
+            role=Role.objects.get(church=self.other, key="administrator"),
         )
         self.assertFalse(working_in(user, self.first).has_perm(CHANGE_PROFILE))
         self.assertTrue(working_in(user, self.other).has_perm(CHANGE_PROFILE))
@@ -67,13 +68,13 @@ class PermissionsFollowTheCurrentChurchTests(TestCase):
 
     def test_users_with_perm_looks_in_one_church(self):
         here = make_administrator()
-        there = make_user(church=self.other, roles=["administrator"])
+        there = make_user(church=self.other, role="administrator")
         self.assertEqual(list(users_with_perm(self.first, CHANGE_PROFILE)), [here])
         self.assertEqual(list(users_with_perm(self.other, CHANGE_PROFILE)), [there])
 
     def test_administrators_are_per_church(self):
         here = make_administrator()
-        there = make_user(church=self.other, roles=["administrator"])
+        there = make_user(church=self.other, role="administrator")
         self.assertIn(here, administrators(self.first))
         self.assertNotIn(there, administrators(self.first))
         self.assertIn(there, administrators(self.other))
@@ -128,18 +129,10 @@ class SeedChurchTests(TestCase):
         church = make_church("Grace Chapel")
         roles = Role.objects.filter(church=church)
         self.assertEqual(
-            sorted(roles.values_list("key", flat=True)),
-            sorted(key for key, _, _ in DEFAULT_ROLES),
-        )
-        self.assertEqual(
-            set(
-                roles.get(key="church_member").permissions.values_list(
-                    "codename", flat=True
-                )
-            ),
-            {"view_worshipservice", "request_occasion"},
+            list(roles.order_by("rank").values_list("key", flat=True)), LEVEL_KEYS
         )
         self.assertTrue(roles.get(key="administrator").permissions.exists())
+        self.assertEqual(Tag.objects.filter(church=church).count(), 8)
         self.assertEqual(ThemeTag.objects.filter(church=church).count(), 30)
         template = ServiceTemplate.objects.get(church=church)
         self.assertEqual(template.slots.count(), 4)
@@ -179,13 +172,19 @@ class NamesArePerChurchTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("An item with this name already exists.", str(form.errors))
 
-    def test_a_repeated_role_name_is_a_form_error_only_in_the_same_church(self):
-        taken = RoleForm({"title": "Ushers"}, church=self.first)
-        self.assertTrue(taken.is_valid())
-        taken.save()
-        again = RoleForm({"title": "ushers"}, church=self.first)
-        self.assertFalse(again.is_valid())
-        self.assertTrue(RoleForm({"title": "Ushers"}, church=self.other).is_valid())
+    def test_a_repeated_tag_name_is_a_form_error_only_in_the_same_church(self):
+        from django.forms import modelform_factory
+
+        form_class = modelform_factory(Tag, fields=["name", "sort_order"])
+        form = form_class(
+            {"name": "Vocals", "sort_order": 0}, instance=Tag(church=self.other)
+        )
+        self.assertFalse(form.is_valid())
+        Tag.objects.filter(church=self.other, name="Vocals").delete()
+        form = form_class(
+            {"name": "Vocals", "sort_order": 0}, instance=Tag(church=self.other)
+        )
+        self.assertTrue(form.is_valid())
 
 
 class AccountsPagesShowOneChurchTests(TestCase):
@@ -193,11 +192,12 @@ class AccountsPagesShowOneChurchTests(TestCase):
         self.other = make_church("Grace Chapel")
         self.client.force_login(make_administrator())
 
-    def test_only_this_churchs_roles(self):
-        theirs = Role.objects.get(church=self.other, key="team_member")
+    def test_only_this_churchs_roles_and_tags(self):
+        theirs = Role.objects.get(church=self.other, key="viewer")
         response = self.client.get(reverse("accounts:role_list"))
-        self.assertNotIn(theirs, response.context["object_list"])
-        url = reverse("accounts:role_update", kwargs={"pk": theirs.pk})
+        self.assertNotIn(theirs, list(response.context["levels"]))
+        their_tag = Tag.objects.get(church=self.other, name="Vocals")
+        url = reverse("accounts:tags_update", kwargs={"pk": their_tag.pk})
         self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_only_this_churchs_users(self):
@@ -209,19 +209,19 @@ class AccountsPagesShowOneChurchTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 404, name)
 
     def test_adding_a_user_makes_a_membership_here(self):
-        role = Role.objects.get(church=first_church(), key="team_member")
+        role = Role.objects.get(church=first_church(), key="viewer")
         self.client.post(
             reverse("accounts:user_create"),
             {
                 "username": "newbie",
                 "password1": "a-Long-pass-8472",
                 "password2": "a-Long-pass-8472",
-                "roles": [role.pk],
+                "role": role.pk,
             },
         )
         membership = Membership.objects.get(user__username="newbie")
         self.assertEqual(membership.church, first_church())
-        self.assertEqual(list(membership.roles.all()), [role])
+        self.assertEqual(membership.role, role)
 
 
 class NoChurchTests(TestCase):

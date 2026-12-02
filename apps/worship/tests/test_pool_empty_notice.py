@@ -53,7 +53,7 @@ class PoolEmptyModalTests(TestCase):
     def setUp(self):
         complete_setup()
         self.service = make_service()
-        self.pastor = make_user(roles=["pastoral_staff"])
+        self.pastor = make_user(role="editor")
         self.url = reverse(
             "worship:lineup", kwargs={"public_id": self.service.public_id}
         )
@@ -107,7 +107,7 @@ class PoolEmptyModalTests(TestCase):
         self.assertNotContains(self.page(), MODAL)
 
     def test_not_shown_to_people_who_cant_suggest_songs(self):
-        leader = make_user(roles=["team_member"])
+        leader = make_user(role="viewer")
         self.client.force_login(leader)
         response = self.client.get(self.url)
         self.assertNotContains(response, MODAL, status_code=response.status_code)

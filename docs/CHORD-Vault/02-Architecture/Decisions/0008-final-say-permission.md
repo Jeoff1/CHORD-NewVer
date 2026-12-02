@@ -42,3 +42,16 @@ F1c and F6). The rules it gates are in [[Design-Decisions]], Phase 6.
 - Hard to reverse: once churches have granted `worship.finalize_lineup` to
   their roles, renaming or replacing it needs a data migration of those
   grants.
+
+## Update (2026-12-02): the Editor level, and the lock retired
+
+Since [[0016-system-roles-and-tags]] the final say is still the permission
+`worship.finalize_lineup`, now held by the fixed **Editor** level (and the
+Administrator), never a role name. The Editor also holds `change_lineup`,
+and no lower level does, so everyone who may change a lineup has the
+final say: the **Pastor's Lock and Send back are retired** (their fields
+dropped by `worship 0018`). Confirming and reopening need the final say.
+The mark became "Edited by <name> (<their label tags>)", such as "Edited
+by Ana Cruz (Pastor)", from the editor's Tags that aren't Praise Team
+tags; someone with none is named alone. It no longer uses the "pastor"
+Label.

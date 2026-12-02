@@ -9,7 +9,7 @@ from apps.core.testing import (
     make_lineup,
     make_service,
     make_song,
-    make_team_part,
+    make_team_tag,
     make_theme,
     make_user,
 )
@@ -21,15 +21,13 @@ CALENDAR = reverse("worship:calendar")
 class ScheduleScreenTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(roles=["pastoral_staff"])
+        self.pastor = make_user(role="editor")
         self.service = make_service(name="Sunday gathering")
         make_theme(self.service, title="Grace that forgives", scripture="Ephesians 2:8")
         make_lineup(self.service, [make_song()], confirmed=False)
-        part = make_team_part()
-        make_assignment(
-            self.service, make_user(roles=["team_member"]), part, reply="accepted"
-        )
-        make_assignment(self.service, make_user(roles=["team_member"]), part)
+        part = make_team_tag()
+        make_assignment(self.service, make_user(role="viewer"), part, reply="accepted")
+        make_assignment(self.service, make_user(role="viewer"), part)
 
     def test_the_planner_sees_every_column(self):
         self.client.force_login(self.pastor)
@@ -49,13 +47,13 @@ class ScheduleScreenTests(TestCase):
         )
 
     def test_the_team_never_sees_a_draft(self):
-        self.client.force_login(make_user(roles=["team_member"]))
+        self.client.force_login(make_user(role="viewer"))
         page = self.client.get(SCHEDULE)
         self.assertNotContains(page, ">Draft")
         self.assertContains(page, "None yet")
 
     def test_a_church_member_sees_no_lineup_or_team_column(self):
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         page = self.client.get(SCHEDULE)
         self.assertContains(page, "Sunday gathering")
         self.assertNotContains(page, "accepted")
@@ -73,7 +71,7 @@ class ScheduleScreenTests(TestCase):
         self.assertNotContains(page, "Schedule weeks ahead")
 
     def test_moved_actions_still_need_their_permission(self):
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         for url in (
             reverse("worship:schedule_ahead"),
             reverse("worship:service_create"),
@@ -107,7 +105,7 @@ class CalendarScreenTests(TestCase):
         complete_setup()
 
     def test_month_controls_legend_and_tabs(self):
-        self.client.force_login(make_user(roles=["pastoral_staff"]))
+        self.client.force_login(make_user(role="editor"))
         page = self.client.get(CALENDAR)
         self.assertContains(page, 'aria-label="Previous month"')
         self.assertContains(page, 'aria-label="Next month"')

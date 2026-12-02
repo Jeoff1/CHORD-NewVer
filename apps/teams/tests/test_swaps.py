@@ -13,10 +13,10 @@ from apps.audit.models import AuditEvent
 from apps.core.testing import (
     complete_setup,
     first_church,
+    give_team_tags,
     make_assignment,
     make_service,
-    make_team_part,
-    make_team_profile,
+    make_team_tag,
     make_user,
 )
 from apps.teams import rostering
@@ -35,14 +35,12 @@ def action_url(swap, action):
 class SwapTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.leader = make_user(roles=["worship_leader"])
-        self.bass = make_team_part("Bass guitar")
-        self.asker = make_user(roles=["team_member"], first_name="Ann", last_name="Ask")
-        self.taker = make_user(
-            roles=["team_member"], first_name="Tom", last_name="Take"
-        )
-        make_team_profile(self.asker, [self.bass])
-        make_team_profile(self.taker, [self.bass])
+        self.leader = make_user(role="editor")
+        self.bass = make_team_tag("Bass guitar")
+        self.asker = make_user(role="viewer", first_name="Ann", last_name="Ask")
+        self.taker = make_user(role="viewer", first_name="Tom", last_name="Take")
+        give_team_tags(self.asker, [self.bass])
+        give_team_tags(self.taker, [self.bass])
         self.service = make_service()
         self.assignment = rostering.assign(
             self.service, self.bass, self.asker, self.leader
@@ -120,19 +118,19 @@ class WhoSeesItTests(SwapTestCase):
         )
         self.assertEqual(rostering.swaps_open_to(self.asker, first_church()), [])
 
-        no_part = make_user(roles=["team_member"])
-        make_team_profile(no_part, [make_team_part()])
-        blacked_out = make_user(roles=["team_member"])
-        make_team_profile(blacked_out, [self.bass])
+        no_part = make_user(role="viewer")
+        give_team_tags(no_part, [make_team_tag()])
+        blacked_out = make_user(role="viewer")
+        give_team_tags(blacked_out, [self.bass])
         day = rostering.service_day(self.service)
         BlackoutDate.objects.create(
             church=first_church(), person=blacked_out, starts_on=day, ends_on=day
         )
-        already_on = make_user(roles=["team_member"])
-        make_team_profile(already_on, [self.bass])
-        make_assignment(self.service, already_on, make_team_part())
-        not_on_team = make_user(roles=["office_staff"])
-        make_team_profile(not_on_team, [self.bass])
+        already_on = make_user(role="viewer")
+        give_team_tags(already_on, [self.bass])
+        make_assignment(self.service, already_on, make_team_tag())
+        not_on_team = make_user()
+        give_team_tags(not_on_team, [self.bass])
         for person in (no_part, blacked_out, already_on, not_on_team):
             self.assertEqual(
                 rostering.swaps_open_to(person, first_church()), [], person
@@ -187,8 +185,8 @@ class TakingTests(SwapTestCase):
         self.assertEqual(ended.actor, self.taker)
 
     def test_the_second_person_is_refused_once_it_is_taken(self):
-        second = make_user(roles=["team_member"])
-        make_team_profile(second, [self.bass])
+        second = make_user(role="viewer")
+        give_team_tags(second, [self.bass])
         stale = SwapRequest.objects.get(pk=self.swap.pk)  # read before the take
         rostering.take_swap(self.swap, self.taker)
         self.assertEqual(
@@ -212,11 +210,11 @@ class SimultaneousTakeTests(TransactionTestCase):
 
     def test_only_the_first_of_two_gets_it(self):
         complete_setup()
-        leader = make_user(roles=["worship_leader"])
-        bass = make_team_part("Bass guitar")
-        asker, first, second = (make_user(roles=["team_member"]) for _ in range(3))
+        leader = make_user(role="editor")
+        bass = make_team_tag("Bass guitar")
+        asker, first, second = (make_user(role="viewer") for _ in range(3))
         for person in (asker, first, second):
-            make_team_profile(person, [bass])
+            give_team_tags(person, [bass])
         service = make_service()
         assignment = rostering.assign(service, bass, asker, leader)
         swap = rostering.request_swap(assignment, asker)
@@ -296,7 +294,7 @@ class SwapPageTests(SwapTestCase):
 
     def test_people_not_on_the_team_are_refused(self):
         swap = rostering.request_swap(self.assignment, self.asker)
-        office = make_user(roles=["office_staff"])
+        office = make_user()
         self.client.force_login(office)
         self.assertEqual(self.client.post(action_url(swap, "take")).status_code, 403)
         self.assertEqual(

@@ -168,7 +168,7 @@ class ChurchAddedToastTests(TestCase):
         return self.client.post(REGISTER, {"church-name": name})
 
     def test_adding_a_church_says_church_added_once(self):
-        self.add(make_user(roles=["administrator"]))
+        self.add(make_user(role="administrator"))
         branch = ChurchProfile.objects.get(name="Grace Branch")
         dashboard = self.client.get(HOME)
         self.assertTemplateUsed(dashboard, "includes/welcome_toast.html")
@@ -192,7 +192,7 @@ class ChurchAddedToastTests(TestCase):
         self.assertNotContains(dashboard, "Church added")
 
     def test_a_church_left_behind_doesnt_count(self):
-        person = make_user(roles=["team_member"])
+        person = make_user(role="viewer")
         person.memberships.update(is_active=False)
         self.add(person)
         dashboard = self.client.get(HOME)

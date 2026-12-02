@@ -82,7 +82,7 @@ class SuggestingTestCase(TestCase):
     def setUp(self):
         complete_setup()
         quiet_logger(self)
-        self.leader = make_user(roles=["worship_leader"])
+        self.leader = make_user(role="editor")
         self.service = make_service()
         make_theme(
             self.service,

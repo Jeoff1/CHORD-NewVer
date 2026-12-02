@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.urls import reverse
 
+from apps.accounts.forms import church_roles, role_field
 from apps.core.custom_fields import CustomFieldsFormMixin, FieldType
 from apps.core.storage import PrivateFileInput
 
@@ -144,7 +145,8 @@ class ImportUploadForm(forms.Form):
 
 
 class MemberAccountsForm(forms.Form):
-    """Accounts for ticked members, with one role (Phase 9A, A4). Members
+    """Accounts for ticked members, with one System Role or none (Phase 9A,
+    A4; decision 0016). Members
     who already have an account by the time it is saved are skipped, not
     refused, so the queryset is every member."""
 
@@ -153,19 +155,11 @@ class MemberAccountsForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
         error_messages={"required": "Tick at least one person."},
     )
-    role = forms.ModelChoiceField(
-        queryset=None,
-        empty_label=None,
-        help_text="Every new account gets this role. You can change it later "
-        "on each user's page.",
+    role = role_field(
+        help_text="Every new account gets this System Role, or none: a church "
+        "member. You can change it later on each user's page."
     )
 
     def __init__(self, *args, church, **kwargs):
-        from apps.accounts.models import Role
-
         super().__init__(*args, **kwargs)
-        roles = Role.objects.filter(church=church).order_by("title")
-        self.fields["role"].queryset = roles
-        default = roles.filter(key="church_member").first()
-        if default:
-            self.fields["role"].initial = default.pk
+        self.fields["role"].queryset = church_roles(church)

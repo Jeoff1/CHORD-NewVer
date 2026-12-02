@@ -8,6 +8,7 @@ from django.urls import reverse
 from apps.core.testing import (
     SPOTIFY_TEST_SETTINGS,
     complete_setup,
+    make_assignment,
     make_lineup,
     make_service,
     make_song,
@@ -22,7 +23,7 @@ class PlayerCardTests(TestCase):
 
     def setUp(self):
         complete_setup()
-        self.member = make_user(roles=["team_member"])
+        self.member = make_user(role="viewer")
         self.song = make_song(
             title="Made Up Song",
             artist="Invented Artist",
@@ -30,6 +31,8 @@ class PlayerCardTests(TestCase):
             length_seconds=272,
         )
         self.lineup = make_lineup(make_service(), [self.song])
+        # A Viewer sees the lineups of services they are assigned to (0016).
+        make_assignment(self.lineup.service, self.member)
         item = self.lineup.items.get()
         self.url = reverse(
             "worship:lineup_song",
@@ -74,7 +77,7 @@ class PlayerCardTests(TestCase):
     def test_a_song_without_a_track_still_gets_the_card(self):
         self.song.spotify_id = ""
         self.song.save()
-        pastor = make_user(roles=["pastoral_staff"])
+        pastor = make_user(role="editor")
         for person in (self.member, pastor):
             self.client.force_login(person)
             with self.subTest(person=person.username):
@@ -107,7 +110,7 @@ class ThemeTests(TestCase):
         complete_setup()
 
     def test_every_page_loads_the_theme_and_follows_the_device(self):
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         page = self.client.get(reverse("home"))
         self.assertContains(page, "css/chord.css")
         self.assertContains(page, "prefers-color-scheme: dark")
@@ -120,19 +123,17 @@ class ThemeTests(TestCase):
 
     def test_the_avatar_shows_the_initials_of_the_name(self):
         # UI/UX Phase 2: first and last initials, else the username's first letter.
-        self.client.force_login(
-            make_user(roles=["church_member"], first_name="rosa", last_name="Lim")
-        )
+        self.client.force_login(make_user(first_name="rosa", last_name="Lim"))
         page = self.client.get(reverse("home"))
         self.assertContains(page, "data-account-initials>RL</span>")
         self.assertContains(page, "data-account-name>rosa Lim</span>")
-        self.client.force_login(make_user(username="zed", roles=["church_member"]))
+        self.client.force_login(make_user(username="zed"))
         page = self.client.get(reverse("home"))
         self.assertContains(page, "data-account-initials>Z</span>")
         self.assertContains(page, "data-account-name>zed</span>")
 
     def test_back_links_are_the_shared_pill(self):
-        self.client.force_login(make_user(roles=["pastoral_staff"]))
+        self.client.force_login(make_user(role="editor"))
         service = make_service()
         page = self.client.get(
             reverse("worship:service", kwargs={"public_id": service.public_id})

@@ -5,8 +5,7 @@ They go to a service's assigned people whose reply is Pending or Accepted,
 never to the person who caused them, when:
 
 - the lineup is confirmed;
-- a confirmed lineup is edited, by the pastor ("Edited by <pastor Label>")
-  or anyone else ("Changed by");
+- a confirmed lineup is edited ("Edited by <name> (<their label tags>)");
 
 and to a person when they are assigned to a service. Nothing is sent for
 a cancelled or past service, or while Teams is switched off. Lineup edits
@@ -17,6 +16,7 @@ gets it updated, not another one.
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
+from apps.accounts.tags import label_tags
 from apps.church.modules import is_enabled
 from apps.core.people import display_name
 from apps.notifications.services import notify
@@ -65,11 +65,9 @@ def lineup_text(lineup, user, event):
     service = lineup.service
     if event == signals.CONFIRMED:
         return f"The {word} for {service} was confirmed."
-    who = display_name(user)
-    if lineup.edited_with_final_say:
-        who = f"{labels.get('pastor')} ({who})"
-    verb = "edited" if lineup.edited_with_final_say else "changed"
-    return f"The confirmed {word} for {service} was {verb} by {who}."
+    tags = label_tags(user, service.church)
+    who = display_name(user) + (f" ({', '.join(tags)})" if tags else "")
+    return f"The confirmed {word} for {service} was edited by {who}."
 
 
 def on_lineup_changed(sender, lineup, user, event, **kwargs):

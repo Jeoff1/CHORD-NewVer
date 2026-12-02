@@ -221,10 +221,10 @@ def build(request, settings_menu=None):
             else None,
             _link(
                 user,
-                "teams.view_teamprofile",
+                "teams.add_assignment",
                 "Team Roster",
                 "teams:roster",
-                exact=("teams:roster", "teams:person_parts"),
+                exact=("teams:roster", "teams:person_tags"),
             )
             if on["teams"]
             else None,
@@ -269,7 +269,7 @@ def build(request, settings_menu=None):
         )
         if on["members"]
         else None,
-        # Accounts, roles and the audit trail are core, so they stay when
+        # Accounts, roles, tags and the audit trail are core, so they stay when
         # Members is off. They are pages of their own, not Settings pages
         # (the owner, 28 Nov 2026).
         _link(
@@ -282,9 +282,16 @@ def build(request, settings_menu=None):
         _link(
             user,
             "accounts.view_role",
-            "Roles and Permissions",
+            "System Roles",
             "accounts:role_list",
             prefixes=("accounts:role", "accounts:permission_matrix"),
+        ),
+        _link(
+            user,
+            "accounts.view_tag",
+            "Tags",
+            "accounts:tags_list",
+            prefixes=("accounts:tags_",),
         ),
         _link(
             user,
@@ -392,10 +399,8 @@ def quick_actions(request):
 
 def role_line(user, church):
     """The line under the church's name: "Church Administration" for its
-    administrators, else the person's roles there, else nothing."""
-    from apps.accounts.roles import ADMINISTRATOR
-
-    roles = list(user.roles_in(church).order_by("title"))
-    if any(role.key == ADMINISTRATOR for role in roles):
-        return "Church Administration"
-    return ", ".join(role.title for role in roles)
+    administrators, else the person's System Role there, else nothing."""
+    role = user.role_in(church)
+    if role is None:
+        return ""
+    return "Church Administration" if role.is_administrator else role.title

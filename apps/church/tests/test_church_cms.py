@@ -51,7 +51,7 @@ class SignedInLandingTests(TestCase):
 
     def test_a_signed_in_person_gets_the_account_menu_instead(self):
         self.client.force_login(
-            make_user(roles=["administrator"], first_name="Maria", last_name="Santos")
+            make_user(role="administrator", first_name="Maria", last_name="Santos")
         )
         page = self.client.get(LANDING)
         self.assertEqual(page.status_code, 200)
@@ -74,9 +74,9 @@ class SignedInLandingTests(TestCase):
         church = first_church()
         church.show_in_directory = False
         church.save()
-        self.client.force_login(make_user(roles=["team_member"]))
+        self.client.force_login(make_user(role="viewer"))
         self.assertNotContains(self.client.get(LANDING), f'href="{page_url(church)}"')
-        self.client.force_login(make_user(roles=["administrator"]))
+        self.client.force_login(make_user(role="administrator"))
         self.assertContains(self.client.get(LANDING), f'href="{page_url(church)}"')
 
 
@@ -85,14 +85,14 @@ class SidebarLinkTests(TestCase):
         complete_setup(show_in_directory=True)
 
     def test_the_logo_opens_the_landing_page_with_a_tooltip(self):
-        self.client.force_login(make_user(roles=["administrator"]))
+        self.client.force_login(make_user(role="administrator"))
         page = self.client.get(reverse("home"))
         self.assertContains(page, f'class="chord-logo chord-sb__logo" href="{LANDING}"')
         self.assertContains(page, 'data-tip="Go to Homepage"')
         self.assertNotContains(page, "View Website")
 
     def test_the_church_panel_opens_the_church_page(self):
-        self.client.force_login(make_user(roles=["team_member"]))
+        self.client.force_login(make_user(role="viewer"))
         page = self.client.get(reverse("home"))
         self.assertContains(
             page,
@@ -117,8 +117,8 @@ class ChurchPageTests(TestCase):
     def test_visitors_and_members_get_no_editing_tools(self):
         for user in (
             None,
-            make_user(roles=["team_member"]),
-            make_user(roles=["church_member"]),
+            make_user(role="viewer"),
+            make_user(),
         ):
             with self.subTest(user=user):
                 self.client.logout()
@@ -131,7 +131,7 @@ class ChurchPageTests(TestCase):
                 self.assertNotContains(page, "profile_edit.js")
 
     def test_its_administrator_gets_the_editing_tools(self):
-        self.client.force_login(make_user(roles=["administrator"]))
+        self.client.force_login(make_user(role="administrator"))
         page = self.client.get(page_url(self.church))
         self.assertContains(page, 'id="pf-editor"')
         self.assertContains(page, "Edit cover photo")
@@ -155,7 +155,7 @@ class ChurchPageTests(TestCase):
 
     def test_another_churchs_administrator_gets_none(self):
         other = complete_setup(make_church("Hope Hall", show_in_directory=True))
-        self.client.force_login(make_user(roles=["administrator"], church=other))
+        self.client.force_login(make_user(role="administrator", church=other))
         page = self.client.get(page_url(self.church))
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, "pf-editor")
@@ -166,7 +166,7 @@ class ProfileEditTests(MediaMixin, TestCase):
         super().setUp()
         complete_setup(show_in_directory=True)
         self.church = first_church()
-        self.admin = make_user(roles=["administrator"])
+        self.admin = make_user(role="administrator")
 
     def test_saving_the_editor_updates_the_church_and_the_audit_trail(self):
         self.client.force_login(self.admin)
@@ -199,7 +199,7 @@ class ProfileEditTests(MediaMixin, TestCase):
         self.assertNotEqual(self.church.name, "")
 
     def test_only_the_people_who_manage_the_church_may_save(self):
-        self.client.force_login(make_user(roles=["team_member"]))
+        self.client.force_login(make_user(role="viewer"))
         self.assertEqual(self.client.post(EDIT, editor_data()).status_code, 403)
         self.client.logout()
         self.assertEqual(self.client.post(EDIT, editor_data()).status_code, 302)
@@ -208,7 +208,7 @@ class ProfileEditTests(MediaMixin, TestCase):
 
     def test_it_only_edits_the_current_church(self):
         other = complete_setup(make_church("Hope Hall", show_in_directory=True))
-        self.client.force_login(make_user(roles=["administrator"], church=other))
+        self.client.force_login(make_user(role="administrator", church=other))
         self.client.post(EDIT, editor_data(**{"details-name": "Renamed"}))
         self.church.refresh_from_db()
         other.refresh_from_db()

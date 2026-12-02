@@ -55,7 +55,7 @@ class SettingsModalTests(TestCase):
 class NoSettingsTests(TestCase):
     def test_a_person_with_any_settings_page_gets_it(self):
         complete_setup()
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         page = self.client.get(reverse("home"))
         # Everyone has Personal (Account, Appearance).
         self.assertContains(page, "data-settings-modal")

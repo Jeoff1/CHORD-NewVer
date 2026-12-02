@@ -19,9 +19,10 @@ roles and settings.
 _Avoid_: multi-tenant, SaaS
 
 **Membership**:
-A user's place in one church: which church, which roles, and whether it is
-active. A user has at most one Membership per church and may belong to
-several churches.
+A user's place in one church: which church, their System Role there (one or
+none), their Tags, and whether it is active. A user has at most one
+Membership per church and may belong to several churches. Everyone with an
+active Membership is a Church Member.
 _Avoid_: tenant user, seat
 
 **Current Church**:
@@ -63,11 +64,23 @@ The church's own word for a common concept, such as "Sermon", "Homily" or
 "Message" for the talk given at a service.
 _Avoid_: terminology preset
 
-**Role**:
-A named set of permissions the church gives to users, such as Worship
-Leader or Team Member. The church edits roles; the Administrator role
-always has full access.
-_Avoid_: user type, position
+**System Role**:
+One of five fixed levels of access, highest first: Administrator, Editor,
+Scheduler, Schedule Viewer, Viewer. Each holds everything the levels below
+it hold. A person holds one or none in each church; churches can't add,
+rename or delete them or change their permissions
+([[0016-system-roles-and-tags]]). "Role" alone means this. Who a person is
+in the church is their Tags, not their role.
+_Avoid_: user type, position, custom role
+
+**Tag**:
+A label a church gives its people, such as Pastor, Worship Leader, Vocals
+or Guitar, from a Church-edited List (Members > Tags). A person can have
+many; tags give no access. A **Praise Team tag** is a voice or instrument:
+only people on the Team with it can be assigned to it. Labels such as
+Pastor are given only by an Administrator. Not the same as a Theme Tag,
+which belongs to songs and themes.
+_Avoid_: team part, label (alone; that is a Label), badge
 
 **Audit Trail**:
 The permanent record of who changed what, and when. Entries are never
@@ -114,10 +127,12 @@ A field the church adds to a kind of record, such as "Baptism date" on
 every Member. It can be required, and private.
 _Avoid_: extra field, user-defined field
 
-**Church Member** (role):
-The default Role for ordinary members who sign in (Phase 9A): they see the
-schedule, announcements and their own record, and request Occasions, but
-never lineups or song pages. Not the same as a Member record: a Member is a
+**Church Member**:
+Everyone with an active Membership in a church, with or without a System
+Role; it isn't a role and nobody assigns it (since
+[[0016-system-roles-and-tags]]). A church member sees the schedule,
+announcements and their own account, and requests Occasions, but never
+lineups or song pages. Not the same as a Member record: a Member is a
 directory entry, with or without an account.
 _Avoid_: member user, congregant
 
@@ -335,7 +350,8 @@ _Avoid_: play count, plays (nothing is counted from Spotify)
 A song's chords and words in ChordPro, in the song's original key. It is
 transposed on the server for each view: the Service Key, a personal
 transpose, a capo or Nashville numbers. A pasted chart is converted to
-ChordPro on the server; a team member's paste waits for approval. A Song
+ChordPro on the server; a Scheduler's paste is approved at once (a paste by
+someone who may add but not approve waits for approval). A Song
 has at most one approved Chord Sheet.
 _Avoid_: chart (alone), tab
 
@@ -398,18 +414,11 @@ scopes and is never used for playback. See [[0011-church-spotify-account]].
 _Avoid_: shared account, team account
 
 **Final Say**:
-The permission `worship.finalize_lineup`, held by the Pastoral Staff role
-by default (and by the Administrator). Its holders, called "the pastor" in
-the rules and named in the app by the church's "pastor" Label, can put on
-the Pastor's Lock, reopen a Lineup and send it back. See
-[[0008-final-say-permission]].
-_Avoid_: pastor override, veto
-
-**Pastor's Lock**:
-What stops the worship leader from changing a Lineup, from the moment a
-holder of the Final Say confirms it or edits it after it was confirmed,
-until a holder reopens it. Reopening makes the Lineup a draft again.
-_Avoid_: lock (alone; that is a Locked Song), freeze
+The permission `worship.finalize_lineup`, held by the Editor level (and the
+Administrator). Its holders, called "the pastor" in the rules, confirm and
+reopen a Lineup. See [[0008-final-say-permission]]. The Pastor's Lock and
+Send Back it once gave are retired ([[0016-system-roles-and-tags]]).
+_Avoid_: pastor override, veto, pastor's lock
 
 **Locked Song**:
 A song in a Lineup kept where it is: it isn't swapped, moved, removed or
@@ -419,16 +428,10 @@ _Avoid_: pinned, fixed
 
 **Mark**:
 The latest edit to a confirmed Lineup, with the time, shown to everyone
-who can see it: "Edited by <pastor Label> (<name>)" for a holder of the
-Final Say, "Changed by <name>" for anyone else. Only the latest shows;
-reopening or sending back clears it.
+who can see it: "Edited by <name> (<their label Tags>)", such as "Edited by
+Ana Cruz (Pastor)", or the name alone. Only the latest shows; reopening
+clears it.
 _Avoid_: badge, edit history (only the latest edit shows)
-
-**Send Back**:
-Returning a Lineup to draft with a note for the worship leader. Only
-holders of the Final Say can do it. It is not a state of its own: sending
-back a confirmed Lineup reopens it.
-_Avoid_: reject, decline
 
 ### Song suggestions
 
@@ -469,29 +472,25 @@ _Avoid_: ban, block (alone)
 
 ### Teams
 
-**Team Part**:
-A voice or instrument someone can take at a Worship Service, such as
-Vocals or Bass. A Church-edited List with neutral defaults.
-_Avoid_: position, instrument (alone), ministry role
+**Part**:
+The Praise Team tag (a voice or instrument, such as Vocals or Bass) a
+person takes in an Assignment. Team Parts became Praise Team tags on
+2 Dec 2026 ([[0016-system-roles-and-tags]]).
+_Avoid_: position, instrument (alone), ministry role, team part
 
 **Team**:
-The people who hold the permission `teams.view_assignment` (Team Member,
-Worship Leader and Pastoral Staff by default). Only they have a Team
-Profile and Blackout Dates, can be assigned and can take a Swap Request.
+The people who hold the permission `teams.view_assignment` (the Viewer
+level and up). Only they choose Praise Team tags, have Blackout Dates, can
+be assigned and can take a Swap Request.
 A **service's team** is that service's assigned people whose reply is
 Pending or Accepted. The service page and the Planning Steps name it with
 the church's "team" Label (default "Praise Team").
 _Avoid_: band, musicians, ministry
 
-**Team Profile**:
-The Team Parts a person on the Team can take. It belongs to their user
-account, not to a Member record, and holds nothing else (no vocal range).
-_Avoid_: musician profile, skills
-
 **Assignment**:
-One person taking one Team Part at one Worship Service, with their
-**Reply**: Pending, Accepted or Declined. Only people whose Team Profile
-has the part can be assigned, never on a Blackout Date, and never to a
+One person taking one Part (a Praise Team tag) at one Worship Service, with
+their **Reply**: Pending, Accepted or Declined. Only people on the Team with
+the part's Praise Team tag can be assigned, never on a Blackout Date, and never to a
 cancelled or past service.
 _Avoid_: booking, slot (that is a Song Slot), schedule entry
 
@@ -503,7 +502,7 @@ _Avoid_: unavailability, time off, leave
 
 **My Schedule**:
 A person's own page in Teams: their Assignments with reply buttons, their
-Team Profile and their Blackout Dates.
+Praise Team tags and their Blackout Dates.
 _Avoid_: my roster, calendar (that is the service calendar)
 
 **Swap Request**:

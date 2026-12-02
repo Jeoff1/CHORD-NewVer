@@ -2,6 +2,12 @@
 its conversion and ChordPro check, Find chords, and full lyrics only for
 people who plan (Design-Decisions, Phase 7; workflow review F13).
 
+Since System Roles (decision 0016) the Scheduler adds sheets, approved at
+once, and Viewers only see them. The rules for a sheet that waits for
+approval still hold for anyone with ``add_chordsheet`` but not
+``approve_chordsheet``; ``self.member`` and ``self.other_member`` are such
+people, on a test-only role.
+
 Chord sheet text here is public domain or made up (AGENTS.md)."""
 
 from django.test import TestCase
@@ -22,6 +28,13 @@ from apps.songs import sheets
 from apps.songs.models import ChordSheet, Song
 
 Status = ChordSheet.Status
+# Adds chord sheets that wait for approval (see the module docstring).
+PASTER = [
+    "worship.view_worshipservice",
+    "worship.view_lineup",
+    "songs.view_chordsheet",
+    "songs.add_chordsheet",
+]
 
 
 def form_url(song, next_url=""):
@@ -36,10 +49,10 @@ def detail_url(song):
 class SheetTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.member = make_user(roles=["team_member"], first_name="Tess")
-        self.other_member = make_user(roles=["team_member"])
+        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="editor")
+        self.member = make_user(perms=PASTER, first_name="Tess")
+        self.other_member = make_user(perms=PASTER)
         self.song = make_song(
             title="Amazing Grace",
             lyrics="Made-up words for a test",
@@ -115,7 +128,7 @@ class RuleTests(SheetTestCase):
             sheets.approve(pending, self.other_member)
         elder = make_user(perms=["songs.approve_chordsheet"])
         sheets.approve(pending, elder)
-        role = Role.objects.get(key="worship_leader")
+        role = Role.objects.get(church=self.service.church, key="editor")
         role.permissions.remove(*role.permissions.filter(codename="approve_chordsheet"))
         leader = type(self.leader).objects.get(pk=self.leader.pk)
         self.assertFalse(sheets.may_approve(leader))
@@ -323,6 +336,24 @@ class SongPageTests(SheetTestCase):
         self.assertContains(page, ">Approve<")
 
 
+class SchedulerAndViewerTests(SheetTestCase):
+    """Decision 0016: the Scheduler pastes chord sheets, approved at once;
+    Viewers only see them."""
+
+    def test_a_schedulers_sheet_is_approved_at_once(self):
+        scheduler = make_user(role="scheduler")
+        self.assertTrue(sheets.may_add(scheduler, self.song))
+        sheet = sheets.save(self.song, scheduler, HYMN_SHEET, "G")
+        self.assertEqual(sheet.status, Status.APPROVED)
+
+    def test_a_viewer_cant_paste_even_for_a_confirmed_lineup_song(self):
+        viewer = make_user(role="viewer")
+        self.confirm_in_lineup()
+        self.assertFalse(sheets.may_add(viewer, self.song))
+        with self.assertRaises(sheets.SheetRefused):
+            sheets.save(self.song, viewer, HYMN_SHEET, "G")
+
+
 class LyricsTests(SheetTestCase):
     """Workflow review F13: full lyrics only for people who plan, by a
     permission."""
@@ -335,7 +366,7 @@ class LyricsTests(SheetTestCase):
             )
 
     def test_without_the_permission_the_lyrics_are_hidden(self):
-        viewer = make_user(roles=["team_member"], perms=["songs.view_song"])
+        viewer = make_user(role="viewer", perms=["songs.view_song"])
         self.client.force_login(viewer)
         page = self.client.get(detail_url(self.song))
         self.assertEqual(page.status_code, 200)
@@ -348,21 +379,17 @@ class DefaultRoleTests(TestCase):
         return Role.objects.get(key=key).permissions.filter(codename=codename).exists()
 
     def test_default_roles(self):
+        planner = {
+            "view_lyrics",
+            "view_chordsheet",
+            "add_chordsheet",
+            "approve_chordsheet",
+        }
         expected = {
-            "worship_leader": {
-                "view_lyrics",
-                "view_chordsheet",
-                "add_chordsheet",
-                "approve_chordsheet",
-            },
-            "pastoral_staff": {
-                "view_lyrics",
-                "view_chordsheet",
-                "add_chordsheet",
-                "approve_chordsheet",
-            },
-            "team_member": {"view_chordsheet", "add_chordsheet"},
-            "office_staff": set(),
+            "editor": planner,
+            "scheduler": planner,
+            "schedule_viewer": {"view_chordsheet"},
+            "viewer": {"view_chordsheet"},
         }
         for key, held in expected.items():
             for codename in (

@@ -2,8 +2,9 @@
 
 Once the emailed code is right (``verification.check``), ``create_account``
 makes the account from what the visitor gave, with the password hash they
-chose, and links it to the church they asked: a Membership with the Church
-Member role. They can still request services from other churches.
+chose, and links it to the church they asked: a Membership with no System
+Role, so they are a church member there (decision 0016). They can still
+request services from other churches.
 """
 
 from django.db import transaction
@@ -12,8 +13,7 @@ from apps.audit.models import AuditEvent
 from apps.audit.services import record_change
 
 from .forms import username_from_email
-from .models import Membership, Role, User
-from .roles import CHURCH_MEMBER
+from .models import Membership, User
 from .verification import CodeRefused
 
 
@@ -34,9 +34,7 @@ def create_account(pending, church):
         password=pending["password"],
     )
     user.save()
-    membership = Membership.objects.create(user=user, church=church)
-    roles = list(Role.objects.filter(church=church, key=CHURCH_MEMBER))
-    membership.roles.add(*roles)
+    Membership.objects.create(user=user, church=church)
     record_change(
         user,
         user,
@@ -44,7 +42,6 @@ def create_account(pending, church):
         {
             "Account": ["", "Made when requesting a service"],
             "Membership": ["", "Joined this church"],
-            "Roles": ["", [role.title for role in roles]],
         },
         church=church,
     )

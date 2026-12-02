@@ -4,11 +4,12 @@ comments, 24 Nov"): "what if X is no longer the Worship Leader next month?"
 
 import datetime
 
+from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.accounts.models import Role
+from apps.accounts.models import User
 from apps.accounts.tests.test_user_management import edit_data
 from apps.audit.models import AuditEvent
 from apps.core.testing import (
@@ -30,10 +31,7 @@ class RoleChangeKeepsHistoryTests(TestCase):
         complete_setup()
         self.admin = make_administrator()
         self.client.force_login(self.admin)
-        self.leader = make_user(
-            roles=["worship_leader"], first_name="Ana", last_name="Cruz"
-        )
-        self.church_member = Role.objects.get(key="church_member")
+        self.leader = make_user(role="editor", first_name="Ana", last_name="Cruz")
         # What the leader did while leading worship.
         past = make_service(starts_at=timezone.now() - datetime.timedelta(days=14))
         self.lineup = make_lineup(past, [make_song()])
@@ -48,16 +46,15 @@ class RoleChangeKeepsHistoryTests(TestCase):
     def make_church_member(self):
         return self.client.post(
             reverse("accounts:user_update", kwargs={"pk": self.leader.pk}),
-            edit_data(self.leader, roles=[self.church_member.pk]),
+            # No role: a church member (decision 0016).
+            edit_data(self.leader, role=""),
         )
 
     def test_past_records_stay_under_their_name(self):
         response = self.make_church_member()
         self.assertRedirects(response, reverse("accounts:user_list"))
         self.leader.refresh_from_db()
-        self.assertEqual(
-            list(self.leader.roles_in(first_church())), [self.church_member]
-        )
+        self.assertIsNone(self.leader.role_in(first_church()))
 
         self.lineup.refresh_from_db()
         self.sheet.refresh_from_db()
@@ -79,10 +76,32 @@ class RoleChangeKeepsHistoryTests(TestCase):
         history = response.context["role_history"]
         self.assertEqual(len(history), 1)
         event, rows = history[0]
-        self.assertEqual(rows, [("Roles", "Worship Leader", "Church Member")])
+        self.assertEqual(rows, [("System Role", "Editor", "")])
         self.assertEqual(event.actor, self.admin)
-        self.assertContains(response, "Role history")
-        self.assertContains(response, "Worship Leader → Church Member")
+        self.assertContains(response, "Role and tag history")
+
+    def test_the_move_to_system_roles_shows_in_the_history(self):
+        # Entries from before System Roles recorded "Roles" as lists; the
+        # move itself records "Roles", "System Role" and "Tags" (0015).
+        AuditEvent.objects.create(
+            church=first_church(),
+            action=AuditEvent.Action.CHANGED,
+            content_type=ContentType.objects.get_for_model(User),
+            object_id=str(self.leader.pk),
+            object_repr=self.leader.username,
+            changes={
+                "Roles": [["Worship Leader"], []],
+                "System Role": ["", "Scheduler"],
+                "Tags": [[], ["Worship Leader"]],
+            },
+        )
+        response = self.client.get(
+            reverse("accounts:user_update", kwargs={"pk": self.leader.pk})
+        )
+        _, rows = response.context["role_history"][0]
+        self.assertEqual(
+            [label for label, _, _ in rows], ["System Role", "Roles", "Tags"]
+        )
 
     def test_deactivating_shows_in_the_history(self):
         self.client.post(
@@ -100,10 +119,10 @@ class RoleChangeKeepsHistoryTests(TestCase):
             reverse("accounts:user_update", kwargs={"pk": self.leader.pk})
         )
         self.assertEqual(response.context["role_history"], [])
-        self.assertContains(response, "No role changes recorded yet.")
+        self.assertContains(response, "No role or tag changes recorded yet.")
 
     def test_history_needs_the_edit_permission(self):
-        self.client.force_login(make_user(roles=["worship_leader"]))
+        self.client.force_login(make_user(role="editor"))
         response = self.client.get(
             reverse("accounts:user_update", kwargs={"pk": self.leader.pk})
         )

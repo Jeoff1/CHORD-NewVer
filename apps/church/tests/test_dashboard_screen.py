@@ -16,7 +16,7 @@ from apps.core.testing import (
     make_occasion_type,
     make_service,
     make_song,
-    make_team_part,
+    make_team_tag,
     make_theme,
     make_user,
 )
@@ -29,10 +29,10 @@ HOME = reverse("home")
 class DashboardScreenTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(roles=["pastoral_staff"], first_name="Pat")
-        self.leader = make_user(roles=["worship_leader"])
-        self.member = make_user(roles=["team_member"])
-        self.church_member = make_user(roles=["church_member"])
+        self.pastor = make_user(role="editor", first_name="Pat")
+        self.leader = make_user(role="editor")
+        self.member = make_user(role="viewer")
+        self.church_member = make_user()
 
     def page(self, user):
         self.client.force_login(user)
@@ -63,7 +63,7 @@ class DashboardScreenTests(TestCase):
     def test_a_service_without_a_theme_is_for_people_who_post_themes(self):
         make_service(name="Midweek prayer")
         self.assertContains(self.page(self.pastor), "Post the theme for Midweek prayer")
-        self.assertNotContains(self.page(self.leader), "Post the theme")
+        self.assertNotContains(self.page(make_user(role="scheduler")), "Post the theme")
 
     def test_booking_requests_are_for_approvers(self):
         # On screen the Occasions Module is "Bookings" (owner, 29 Nov 2026).
@@ -77,7 +77,9 @@ class DashboardScreenTests(TestCase):
         page = self.page(self.pastor)
         self.assertContains(page, "1 booking request is waiting")
         self.assertContains(page, ">Open requests</a>")
-        self.assertNotContains(self.page(self.leader), "booking request")
+        self.assertNotContains(
+            self.page(make_user(role="scheduler")), "booking request"
+        )
 
     def test_chord_sheets_waiting_are_for_people_who_approve_them(self):
         ChordSheet.objects.create(
@@ -116,7 +118,7 @@ class DashboardScreenTests(TestCase):
 
     def test_my_schedule_is_for_the_team(self):
         service = make_service(name="Sunday gathering")
-        make_assignment(service, self.member, make_team_part(), reply="accepted")
+        make_assignment(service, self.member, make_team_tag(), reply="accepted")
         page = self.page(self.member)
         self.assertContains(page, "My schedule")
         self.assertContains(page, ">Open my schedule</a>")

@@ -29,7 +29,8 @@ def switch_url(church):
 
 def join(user, church, role):
     membership = Membership.objects.create(user=user, church=church)
-    membership.roles.add(Role.objects.get(church=church, key=role))
+    membership.role = Role.objects.get(church=church, key=role)
+    membership.save()
 
 
 class ChurchMenuTests(TestCase):
@@ -52,7 +53,7 @@ class ChurchMenuTests(TestCase):
         ).group(1)
 
     def test_an_administrator_may_add_a_church(self):
-        panel = self.panel(make_user(roles=["administrator"]))
+        panel = self.panel(make_user(role="administrator"))
         self.assertIn(MENU, panel)
         self.assertIn('data-bs-toggle="dropdown"', panel)
         self.assertIn(f'href="{REGISTER}">', panel)
@@ -70,8 +71,8 @@ class ChurchMenuTests(TestCase):
         self.assertNotIn("/church/switch/", panel)
 
     def test_a_person_in_two_churches_switches_but_doesnt_add_one(self):
-        person = make_user(roles=["team_member"])
-        join(person, self.other, "team_member")
+        person = make_user(role="viewer")
+        join(person, self.other, "viewer")
         panel = self.panel(person)
         self.assertIn(MENU, panel)
         self.assertIn(f'action="{switch_url(self.other)}"', panel)
@@ -88,8 +89,8 @@ class ChurchMenuTests(TestCase):
 
     def test_a_public_page_is_only_viewed_by_those_who_dont_manage_it(self):
         complete_setup(show_in_directory=True)
-        person = make_user(roles=["team_member"])
-        join(person, self.other, "team_member")
+        person = make_user(role="viewer")
+        join(person, self.other, "viewer")
         panel = self.panel(person)
         self.assertIn("View church page", panel)
         self.assertIn(
@@ -100,8 +101,8 @@ class ChurchMenuTests(TestCase):
         self.assertNotIn("Add church", panel)
 
     def test_switching_ticks_the_other_church(self):
-        person = make_user(roles=["team_member"])
-        join(person, self.other, "team_member")
+        person = make_user(role="viewer")
+        join(person, self.other, "viewer")
         self.client.force_login(person)
         response = self.client.post(switch_url(self.other))
         self.assertRedirects(response, HOME)
@@ -110,8 +111,8 @@ class ChurchMenuTests(TestCase):
         self.assertIn(f'action="{switch_url(self.church)}"', panel)
 
     def test_add_church_follows_the_current_churchs_permission(self):
-        person = make_user(roles=["administrator"])
-        join(person, self.other, "team_member")
+        person = make_user(role="administrator")
+        join(person, self.other, "viewer")
         self.assertIn("Add church", self.panel(person))
         self.client.post(switch_url(self.other))
         panel = self.panel()
@@ -119,15 +120,15 @@ class ChurchMenuTests(TestCase):
         self.assertNotIn("Add church", panel)
 
     def test_one_church_and_no_right_to_add_one_keeps_the_plain_panel(self):
-        panel = self.panel(make_user(roles=["team_member"]))
+        panel = self.panel(make_user(role="viewer"))
         self.assertNotIn(MENU, panel)
         self.assertIn('<div class="chord-sb__church"', panel)
         self.assertNotIn("Add church", panel)
         self.assertNotIn('data-bs-toggle="dropdown"', panel)
 
     def test_the_account_menu_no_longer_switches(self):
-        person = make_user(roles=["team_member"])
-        join(person, self.other, "team_member")
+        person = make_user(role="viewer")
+        join(person, self.other, "viewer")
         self.client.force_login(person)
         page = self.client.get(HOME).content.decode()
         account_menu = page.split("data-account-menu", 1)[1]
@@ -135,7 +136,7 @@ class ChurchMenuTests(TestCase):
         self.assertNotIn("Working in", page)
 
     def test_add_church_makes_them_its_administrator_and_works_in_it(self):
-        admin = make_user(roles=["administrator"])
+        admin = make_user(role="administrator")
         self.client.force_login(admin)
         self.client.get(REGISTER)
         token = self.client.session["church_registration_token"]

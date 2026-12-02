@@ -1,23 +1,24 @@
 """Lineup rules (``apps/worship/lineups.py``): making a lineup from
-suggestions, each review action, and the pastor's final say
-(Design-Decisions, Phase 6; decision 0008; workflow review F4, F5, F7)."""
+suggestions, each review action, and the final say (Design-Decisions,
+Phase 6; decisions 0008 and 0016; workflow review F4, F5, F7)."""
 
 import datetime
 import importlib
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
-from apps.accounts.models import Role
+from apps.accounts.models import Membership, Role, Tag
 from apps.core.testing import (
     complete_setup,
     first_church,
     make_administrator,
+    make_assignment,
     make_search_run,
     make_service,
     make_song,
+    make_tag,
     make_theme,
     make_user,
 )
@@ -57,12 +58,11 @@ class LineupTestCase(TestCase):
         self.slots = list(self.service.template.slots.all())
         self.songs = [accepted_song(f"Song {letter}") for letter in "ABCDEF"]
         self.run = make_search_run(self.service, self.songs)
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(
-            roles=["pastoral_staff"], first_name="Ana", last_name="Cruz"
-        )
-        self.team_member = make_user(roles=["team_member"])
-        self.office = make_user(roles=["office_staff"])
+        # Both plan as Editors (decision 0016).
+        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="editor", first_name="Ana", last_name="Cruz")
+        self.team_member = make_user(role="viewer")
+        self.office = make_user(role="schedule_viewer")
 
     def make_lineup(self):
         return lineups.create_from_run(self.service, self.leader)
@@ -469,103 +469,33 @@ class ReviewActionTests(LineupTestCase):
 
 
 class FinalSayTests(LineupTestCase):
-    """Design-Decisions, Phase 6: confirmation, the pastor's lock, the mark,
-    reopening and sending back, for every role."""
+    """Design-Decisions, Phase 6, as System Roles left it (decision 0016):
+    the Editor level builds and confirms with the final say; the Pastor's
+    Lock and Send back are retired; the mark names the editor and their
+    label tags; reopening needs the final say."""
 
     def setUp(self):
         super().setUp()
         self.lineup = self.make_lineup()
+        self.scheduler = make_user(role="scheduler")
 
     def item(self, title):
         return self.lineup.items.get(song__title=title)
 
-    def assert_leader_blocked(self):
-        actions = [
-            lambda: lineups.swap(
-                self.lineup, self.item("Song A"), self.songs[4], self.leader
-            ),
-            lambda: lineups.move(self.lineup, self.item("Song A"), 1, self.leader),
-            lambda: lineups.remove(self.lineup, self.item("Song A"), self.leader),
-            lambda: lineups.add_from_pool(
-                self.lineup, accepted_song("Blocked Add"), None, self.leader
-            ),
-            lambda: lineups.set_details(
-                self.lineup, self.item("Song A"), "G", "", self.leader
-            ),
-            lambda: lineups.set_locked(
-                self.lineup, self.item("Song A"), True, self.leader
-            ),
-            lambda: lineups.regenerate(self.lineup, self.leader),
-        ]
-        for action in actions:
-            with self.assertRaisesMessage(LineupRefused, "has the final say"):
-                action()
-        self.assertFalse(lineups.may_change(self.reload(self.lineup), self.leader))
-
-    def test_the_leader_can_confirm_without_locking(self):
+    def test_an_editor_confirms(self):
         lineup = lineups.confirm(self.lineup, self.leader)
         self.assertTrue(lineup.is_confirmed)
         self.assertEqual(lineup.confirmed_by, self.leader)
-        self.assertFalse(lineup.pastor_locked)
         self.assertIsNone(lineup.edited_at)
 
-    def test_the_leaders_edit_to_a_confirmed_lineup_is_marked_without_a_lock(self):
-        lineups.confirm(self.lineup, self.leader)
-        before = timezone.now()
+    def test_another_editor_can_still_change_a_confirmed_lineup(self):
+        # No Pastor's Lock: everyone who may change it has the final say.
+        lineups.confirm(self.lineup, self.pastor)
+        self.assertTrue(lineups.may_change(self.reload(self.lineup), self.leader))
         lineups.move(self.lineup, self.item("Song A"), 1, self.leader)
-        lineup = self.reload(self.lineup)
-        self.assertTrue(lineup.is_confirmed)
-        self.assertEqual(lineup.edited_by, self.leader)
-        self.assertGreaterEqual(lineup.edited_at, before)
-        self.assertFalse(lineup.edited_with_final_say)
-        self.assertFalse(lineup.pastor_locked)
-        # A later edit by the leader replaces the mark's time; still no lock.
-        lineups.set_details(lineup, self.item("Song B"), "D", "", self.leader)
-        self.assertTrue(lineups.may_change(self.reload(lineup), self.leader))
+        self.assertEqual(self.reload(self.lineup).edited_by, self.leader)
 
-    def test_the_pastors_edit_replaces_the_leaders_mark(self):
-        lineups.confirm(self.lineup, self.leader)
-        lineups.move(self.lineup, self.item("Song A"), 1, self.leader)
-        lineups.move(self.lineup, self.item("Song C"), 1, self.pastor)
-        lineup = self.reload(self.lineup)
-        self.assertEqual(lineup.edited_by, self.pastor)
-        self.assertTrue(lineup.edited_with_final_say)
-        self.assertTrue(lineup.pastor_locked)
-
-    def test_the_leaders_mark_is_cleared_by_reopening_or_sending_back(self):
-        for back_to_draft in (
-            lambda: lineups.reopen(self.lineup, self.pastor),
-            lambda: lineups.send_back(self.lineup, "Another opener", self.pastor),
-        ):
-            lineups.confirm(self.lineup, self.leader)
-            lineups.move(self.lineup, self.item("Song A"), 1, self.leader)
-            self.assertIsNotNone(self.reload(self.lineup).edited_at)
-            lineup = back_to_draft()
-            self.assertIsNone(lineup.edited_at)
-            self.assertIsNone(lineup.edited_by)
-            # Edits to the draft leave no mark.
-            lineups.move(lineup, self.item("Song A"), -1, self.leader)
-            self.assertIsNone(self.reload(lineup).edited_at)
-
-    def test_the_pastor_can_confirm_and_that_locks_the_leader_out(self):
-        lineup = lineups.confirm(self.lineup, self.pastor)
-        self.assertTrue(lineup.is_confirmed)
-        self.assertTrue(lineup.pastor_locked)
-        self.assert_leader_blocked()
-        # Anyone with the final say is never locked out.
-        lineups.move(self.lineup, self.item("Song A"), 1, self.pastor)
-
-    def test_the_pastors_edits_to_a_draft_dont_lock_the_leader_out(self):
-        lineups.swap(self.lineup, self.item("Song A"), self.songs[4], self.pastor)
-        lineup = self.reload(self.lineup)
-        self.assertFalse(lineup.pastor_locked)
-        self.assertIsNone(lineup.edited_at)
-        self.assertTrue(lineups.may_change(lineup, self.leader))
-        lineups.move(lineup, self.item("Song E"), 1, self.leader)
-
-    def test_the_pastors_edit_to_a_confirmed_lineup_keeps_it_confirmed_and_marks_it(
-        self,
-    ):
+    def test_an_edit_to_a_confirmed_lineup_keeps_it_confirmed_and_marks_it(self):
         lineups.confirm(self.lineup, self.leader)
         before = timezone.now()
         lineups.swap(self.lineup, self.item("Song D"), self.songs[5], self.pastor)
@@ -574,65 +504,65 @@ class FinalSayTests(LineupTestCase):
         self.assertEqual(lineup.edited_by, self.pastor)
         self.assertGreaterEqual(lineup.edited_at, before)
         self.assertEqual(lineup.edited_by_name, "Ana Cruz")
-        self.assertTrue(lineup.edited_with_final_say)
-        self.assertTrue(lineup.pastor_locked)
-        self.assert_leader_blocked()
+
+    def test_the_mark_names_the_editor_and_their_label_tags(self):
+        pastor_tag = Tag.objects.get(church=first_church(), name="Pastor")
+        elder = make_tag("Elder", sort_order=200)
+        bass = make_tag("Bass guitar", is_team_slot=True)
+        Membership.objects.get(user=self.pastor).tags.add(pastor_tag, elder, bass)
+        lineups.confirm(self.lineup, self.leader)
+        lineups.move(self.lineup, self.item("Song A"), 1, self.leader)
+        self.assertEqual(
+            self.reload(self.lineup).mark,
+            "Edited by " + (self.leader.get_full_name() or self.leader.username),
+        )
+        lineups.move(self.lineup, self.item("Song C"), 1, self.pastor)
+        # Only labels, not Praise Team tags, in the list's order.
+        self.assertEqual(
+            self.reload(self.lineup).mark, "Edited by Ana Cruz (Pastor, Elder)"
+        )
+
+    def test_the_mark_is_cleared_by_reopening(self):
+        lineups.confirm(self.lineup, self.leader)
+        lineups.move(self.lineup, self.item("Song A"), 1, self.leader)
+        self.assertIsNotNone(self.reload(self.lineup).edited_at)
+        lineup = lineups.reopen(self.lineup, self.pastor)
+        self.assertIsNone(lineup.edited_at)
+        self.assertIsNone(lineup.edited_by)
+        self.assertEqual(lineup.mark, "")
+        # Edits to the draft leave no mark.
+        lineups.move(lineup, self.item("Song A"), -1, self.leader)
+        self.assertIsNone(self.reload(lineup).edited_at)
 
     def test_locking_a_song_isnt_an_edit(self):
         lineups.confirm(self.lineup, self.leader)
         for user in (self.pastor, self.leader):
             lineups.set_locked(self.lineup, self.item("Song A"), True, user)
             lineups.set_locked(self.lineup, self.item("Song A"), False, user)
-        lineup = self.reload(self.lineup)
-        self.assertIsNone(lineup.edited_at)
-        self.assertFalse(lineup.pastor_locked)
+        self.assertIsNone(self.reload(self.lineup).edited_at)
 
-    def test_reopening_lifts_the_lock_and_makes_a_draft(self):
+    def test_reopening_makes_a_draft_the_team_cant_see(self):
         lineups.confirm(self.lineup, self.leader)
-        lineups.swap(self.lineup, self.item("Song A"), self.songs[4], self.pastor)
         lineup = lineups.reopen(self.lineup, self.pastor)
         self.assertEqual(lineup.status, Lineup.Status.DRAFT)
-        self.assertFalse(lineup.pastor_locked)
-        self.assertIsNone(lineup.edited_at)
         self.assertTrue(lineup.is_being_revised)
         self.assertFalse(lineups.visible_to(lineup, self.team_member))
-        self.assertTrue(lineups.may_change(lineup, self.leader))
-        lineups.move(lineup, self.item("Song E"), 1, self.leader)
+        self.assertFalse(lineups.visible_to(lineup, self.scheduler))
 
-    def test_only_the_final_say_reopens_or_sends_back(self):
+    def test_only_the_final_say_reopens(self):
         lineups.confirm(self.lineup, self.leader)
-        for user in (self.leader, self.team_member, self.office):
+        for user in (self.scheduler, self.team_member, self.office):
             with self.assertRaisesMessage(LineupRefused, "final say"):
                 lineups.reopen(self.lineup, user)
-            with self.assertRaisesMessage(LineupRefused, "final say"):
-                lineups.send_back(self.lineup, "Change it", user)
         self.assertTrue(self.reload(self.lineup).is_confirmed)
 
     def test_reopening_a_draft_is_refused(self):
         with self.assertRaisesMessage(LineupRefused, "isn't confirmed"):
             lineups.reopen(self.lineup, self.pastor)
 
-    def test_sending_back_returns_to_draft_with_a_note(self):
-        lineups.confirm(self.lineup, self.pastor)
-        lineup = lineups.send_back(self.lineup, "  Use a slower closer.  ", self.pastor)
-        self.assertEqual(lineup.status, Lineup.Status.DRAFT)
-        self.assertFalse(lineup.pastor_locked)  # sending back reopens it
-        self.assertEqual(lineup.sent_back_note, "Use a slower closer.")
-        self.assertEqual(lineup.sent_back_by, self.pastor)
-        self.assertTrue(lineup.is_being_revised)
-        # Confirming again clears the note.
-        lineup = lineups.confirm(lineup, self.leader)
-        self.assertEqual(lineup.sent_back_note, "")
-
-    def test_sending_back_a_draft_adds_a_note_and_needs_one(self):
-        with self.assertRaisesMessage(LineupRefused, "Write a note"):
-            lineups.send_back(self.lineup, "   ", self.pastor)
-        lineup = lineups.send_back(self.lineup, "More upbeat", self.pastor)
-        self.assertEqual(lineup.status, Lineup.Status.DRAFT)
-        self.assertFalse(lineup.is_being_revised)
-
-    def test_confirming_is_refused_twice_when_empty_and_for_other_roles(self):
-        for user in (self.team_member, self.office):
+    def test_only_editors_change_or_confirm(self):
+        for user in (self.scheduler, self.team_member, self.office):
+            self.assertFalse(lineups.may_change(self.lineup, user))
             self.assertFalse(lineups.may_confirm(self.lineup, user))
             with self.assertRaisesMessage(LineupRefused, "may not confirm"):
                 lineups.confirm(self.lineup, user)
@@ -643,16 +573,52 @@ class FinalSayTests(LineupTestCase):
         with self.assertRaisesMessage(LineupRefused, "Add a song"):
             lineups.confirm(empty, self.leader)
 
-    def test_team_members_see_only_a_confirmed_lineup(self):
-        self.assertFalse(lineups.visible_to(self.lineup, self.team_member))
-        self.assertFalse(lineups.visible_to(self.lineup, self.office))
+    def test_the_team_sees_only_a_confirmed_lineup(self):
+        make_assignment(self.service, self.team_member)
+        for user in (self.team_member, self.office, self.scheduler):
+            self.assertFalse(lineups.visible_to(self.lineup, user))
         for planner in (self.leader, self.pastor):
             self.assertTrue(lineups.visible_to(self.lineup, planner))
         lineup = lineups.confirm(self.lineup, self.leader)
         self.assertTrue(lineups.visible_to(lineup, self.team_member))
+        self.assertTrue(lineups.visible_to(lineup, self.scheduler))
+
+    def test_a_viewer_sees_only_the_services_they_are_assigned_to(self):
+        lineup = lineups.confirm(self.lineup, self.leader)
+        self.assertFalse(lineups.visible_to(lineup, self.team_member))
+        assignment = make_assignment(self.service, self.team_member)
+        self.assertTrue(lineups.visible_to(lineup, self.team_member))
+        # Declining takes it away again; Accepted keeps it.
+        assignment.reply = "declined"
+        assignment.save()
+        self.assertFalse(lineups.visible_to(lineup, self.team_member))
+        assignment.reply = "accepted"
+        assignment.save()
+        self.assertTrue(lineups.visible_to(lineup, self.team_member))
+        # Assigned to another service only: still not this one.
+        other = make_user(role="viewer")
+        make_assignment(make_service(), other)
+        self.assertFalse(lineups.visible_to(lineup, other))
+
+    def test_schedulers_see_every_confirmed_lineup(self):
+        lineup = lineups.confirm(self.lineup, self.leader)
+        self.assertTrue(lineups.visible_to(lineup, self.scheduler))
+        self.assertTrue(lineups.sees_service(self.scheduler, self.service))
+
+    def test_with_teams_switched_off_viewers_see_every_confirmed_lineup(self):
+        lineup = lineups.confirm(self.lineup, self.leader)
+        complete_setup(disabled_modules=["teams"])
+        viewer = fresh(self.team_member)
+        self.assertTrue(lineups.visible_to(self.reload(lineup), viewer))
+
+    def test_church_members_and_schedule_viewers_never_see_one(self):
+        lineup = lineups.confirm(self.lineup, self.leader)
+        member = make_user()
+        for user in (member, self.office):
+            self.assertFalse(lineups.visible_to(lineup, user))
 
     def test_the_final_say_follows_the_permission_not_the_role(self):
-        # A user with the permission, but not the Pastoral Staff role.
+        # A user with the permissions on a role of their own.
         elder = make_user(
             perms=[
                 "worship.view_lineup",
@@ -661,45 +627,49 @@ class FinalSayTests(LineupTestCase):
             ]
         )
         lineup = lineups.confirm(self.lineup, elder)
-        self.assertTrue(lineup.pastor_locked)
+        self.assertTrue(lineup.is_confirmed)
         lineups.reopen(lineup, elder)
-        # A Pastoral Staff user whose role lost the permission.
-        role = Role.objects.get(key="pastoral_staff")
-        role.permissions.remove(Permission.objects.get(codename="finalize_lineup"))
-        pastor = fresh(self.pastor)
-        self.assertFalse(lineups.has_final_say(pastor))
-        lineup = lineups.confirm(self.reload(lineup), pastor)
-        self.assertFalse(lineup.pastor_locked)
-        with self.assertRaisesMessage(LineupRefused, "final say"):
-            lineups.reopen(lineup, pastor)
+        # Changing without the final say: may change, may not confirm.
+        builder = make_user(perms=["worship.view_lineup", "worship.change_lineup"])
+        self.assertTrue(lineups.may_change(self.reload(lineup), builder))
+        self.assertFalse(lineups.may_confirm(self.reload(lineup), builder))
 
     def test_the_administrator_has_the_final_say_too(self):
         # Decision 0008: the Administrator holds every permission.
         admin = make_administrator()
         self.assertTrue(lineups.has_final_say(admin))
-        self.assertTrue(lineups.confirm(self.lineup, admin).pastor_locked)
+        self.assertTrue(lineups.confirm(self.lineup, admin).is_confirmed)
 
 
 class DefaultRoleTests(TestCase):
-    """The lineup permissions each default role gets (decision 0008; F5)."""
+    """The lineup permissions each System Role holds (decisions 0008, 0016)."""
 
     def holds(self, key, codename):
-        return Role.objects.get(key=key).permissions.filter(codename=codename).exists()
+        return (
+            Role.objects.get(church=first_church(), key=key)
+            .permissions.filter(codename=codename)
+            .exists()
+        )
 
-    def test_default_roles(self):
+    def test_each_level(self):
         expected = {
-            "pastoral_staff": {"view", "add", "change", "finalize"},
-            "worship_leader": {"view", "add", "change"},
-            "team_member": {"view"},
-            "office_staff": set(),
-            "administrator": {"view", "add", "change", "finalize"},
+            "administrator": {"view", "view_all", "add", "change", "finalize"},
+            "editor": {"view", "view_all", "add", "change", "finalize"},
+            "scheduler": {"view", "view_all"},
+            "schedule_viewer": {"view"},
+            "viewer": {"view"},
+        }
+        codenames = {
+            "view": "view_lineup",
+            "view_all": "view_all_lineups",
+            "add": "add_lineup",
+            "change": "change_lineup",
+            "finalize": "finalize_lineup",
         }
         for key, actions in expected.items():
-            for action in ("view", "add", "change", "finalize"):
+            for action, codename in codenames.items():
                 with self.subTest(role=key, action=action):
-                    self.assertEqual(
-                        self.holds(key, f"{action}_lineup"), action in actions
-                    )
+                    self.assertEqual(self.holds(key, codename), action in actions)
 
 
 class SavedReasonTextTests(SimpleTestCase):

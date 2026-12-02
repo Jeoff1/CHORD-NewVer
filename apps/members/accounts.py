@@ -96,9 +96,7 @@ def create_accounts(members, role, actor, church):
             )
             user.must_change_password = True
             user.save(update_fields=["must_change_password"])
-            membership = Membership.objects.create(user=user, church=church)
-            if role is not None:
-                membership.roles.add(role)
+            Membership.objects.create(user=user, church=church, role=role)
             record_change(
                 actor,
                 user,

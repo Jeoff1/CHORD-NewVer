@@ -14,7 +14,7 @@ from apps.core.testing import (
     first_church,
     make_assignment,
     make_service,
-    make_team_part,
+    make_team_tag,
     make_user,
 )
 
@@ -32,15 +32,15 @@ def archive_url(announcement):
 class AnnouncementTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.member = make_user(roles=["team_member"])
-        self.office = make_user(roles=["office_staff"])
+        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="editor")
+        self.member = make_user(role="viewer")
+        self.office = make_user(role="schedule_viewer")
         self.service = make_service()
-        part = make_team_part()
-        self.pending = make_user(roles=["team_member"])
-        self.accepted = make_user(roles=["team_member"])
-        self.declined = make_user(roles=["team_member"])
+        part = make_team_tag()
+        self.pending = make_user(role="viewer")
+        self.accepted = make_user(role="viewer")
+        self.declined = make_user(role="viewer")
         make_assignment(self.service, self.pending, part)
         make_assignment(self.service, self.accepted, part, reply="accepted")
         make_assignment(self.service, self.declined, part, reply="declined")
@@ -113,7 +113,10 @@ class AudienceTests(AnnouncementTestCase):
         self.client.force_login(self.leader)
         page = self.client.get(CREATE)
         self.assertContains(page, "Everyone signed in")
-        self.assertNotContains(page, "team")
+        self.assertEqual(
+            [value for value, _ in page.context["form"].fields["audience"].choices],
+            ["everyone"],
+        )
 
     def test_posting_is_in_the_audit_trail(self):
         services.post(

@@ -24,6 +24,7 @@ from apps.core.testing import (
     make_assignment,
     make_service,
     make_user,
+    role_key,
 )
 from apps.teams.models import Assignment, SwapRequest
 
@@ -33,9 +34,8 @@ class LeavingTheTeamTests(TestCase):
         complete_setup()
         self.admin = make_administrator()
         self.client.force_login(self.admin)
-        self.person = make_user(roles=["team_member"], first_name="Ben")
+        self.person = make_user(role="viewer", first_name="Ben")
         self.url = reverse("accounts:user_update", kwargs={"pk": self.person.pk})
-        self.church_member = Role.objects.get(key="church_member")
         now = timezone.now()
         self.coming = make_assignment(make_service(), self.person, reply="accepted")
         self.pending = make_assignment(
@@ -59,7 +59,8 @@ class LeavingTheTeamTests(TestCase):
         )
 
     def post(self, **extra):
-        data = edit_data(self.person, roles=[self.church_member.pk])
+        # No role: a church member, off the team (decision 0016).
+        data = edit_data(self.person, role="")
         data.update(extra)
         return self.client.post(self.url, data)
 
@@ -76,9 +77,7 @@ class LeavingTheTeamTests(TestCase):
         self.assertIn("(Pending)", consequence.items[1])
         self.assertContains(response, "This change takes Ben off the team.")
         self.person.refresh_from_db()
-        self.assertEqual(
-            [r.key for r in self.person.roles_in(first_church())], ["team_member"]
-        )
+        self.assertEqual(role_key(self.person), "viewer")
         self.assertEqual(len(self.ids()), 5)
 
     def test_end_frees_the_places_and_withdraws_open_swaps(self):
@@ -96,9 +95,7 @@ class LeavingTheTeamTests(TestCase):
         swap.refresh_from_db()
         self.assertEqual(swap.status, SwapRequest.Status.WITHDRAWN)
         self.person.refresh_from_db()
-        self.assertEqual(
-            [r.key for r in self.person.roles_in(first_church())], ["church_member"]
-        )
+        self.assertIsNone(role_key(self.person))
         event = AuditEvent.objects.filter(object_id=str(self.person.pk)).first()
         self.assertEqual(
             event.changes["Assignments on coming services"], ["", "Ended (2)"]
@@ -134,30 +131,30 @@ class LeavingTheTeamTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["consequences"][0].items), 2)
 
-    def test_still_on_the_team_through_another_role(self):
-        leader = Role.objects.get(key="worship_leader")
-        data = edit_data(self.person, roles=[self.church_member.pk, leader.pk])
+    def test_a_higher_level_keeps_them_on_the_team(self):
+        scheduler = Role.objects.get(church=first_church(), key="scheduler")
+        data = edit_data(self.person, role=scheduler.pk)
         response = self.client.post(self.url, data)
         self.assertRedirects(response, reverse("accounts:user_list"))
         self.assertEqual(len(self.ids()), 5)
 
     def test_a_permission_given_to_the_user_directly_doesnt_keep_them_on(self):
         # Permissions come only from roles (decision 0014).
-        person = make_user(roles=["team_member"])
+        person = make_user(role="viewer")
         person.user_permissions.add(Permission.objects.get(codename="view_assignment"))
         make_assignment(make_service(), person)
         response = self.client.post(
             reverse("accounts:user_update", kwargs={"pk": person.pk}),
-            edit_data(person, roles=[self.church_member.pk]),
+            edit_data(person, role=""),
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["consequences"][0].items), 1)
 
     def test_no_coming_assignments_saves_at_once(self):
-        person = make_user(roles=["team_member"])
+        person = make_user(role="viewer")
         response = self.client.post(
             reverse("accounts:user_update", kwargs={"pk": person.pk}),
-            edit_data(person, roles=[self.church_member.pk]),
+            edit_data(person, role=""),
         )
         self.assertRedirects(response, reverse("accounts:user_list"))
 

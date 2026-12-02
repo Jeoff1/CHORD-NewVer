@@ -70,7 +70,7 @@ class EmptyStateTests(SimpleTestCase):
 class PageTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.client.force_login(make_user(roles=["administrator"]))
+        self.client.force_login(make_user(role="administrator"))
 
     def test_every_page_loads_the_shared_layer(self):
         page = self.client.get(reverse("home"))

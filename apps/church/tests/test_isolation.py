@@ -23,7 +23,7 @@ from django.urls import get_resolver, reverse
 from django.urls.resolvers import URLResolver
 from django.utils import timezone
 
-from apps.accounts.models import Role
+from apps.accounts.models import Role, Tag
 from apps.announcements.models import Announcement
 from apps.core.testing import (
     complete_setup,
@@ -42,7 +42,7 @@ from apps.core.testing import (
 from apps.notifications.models import Notification
 from apps.occasions.models import OccasionRequest, OccasionType
 from apps.songs.models import ThemeTag, TrustedArtist
-from apps.teams.models import BlackoutDate, SwapRequest, TeamPart
+from apps.teams.models import BlackoutDate, SwapRequest
 from apps.worship.models import Season, SermonSeries, ServiceTemplate
 
 # Every URL taking an object: its name, and its arguments from one church's
@@ -54,8 +54,8 @@ OBJECT_URLS = {
     "accounts:user_remove": lambda o: {"pk": o["admin"].pk},
     "accounts:user_welcome": lambda o: {"pk": o["admin"].pk},
     "church:switch": lambda o: {"slug": o["church"].slug},
-    "accounts:role_update": lambda o: {"pk": o["role"].pk},
-    "accounts:role_delete": lambda o: {"pk": o["role"].pk},
+    "accounts:tags_update": lambda o: {"pk": o["person_tag"].pk},
+    "accounts:tags_switch": lambda o: {"pk": o["person_tag"].pk},
     "notifications:open": lambda o: {"pk": o["notification"].pk},
     "songs:detail": lambda o: {"public_id": o["song"].public_id},
     "songs:update": lambda o: {"public_id": o["song"].public_id},
@@ -93,7 +93,6 @@ OBJECT_URLS = {
     "worship:lineup_confirm": lambda o: {"public_id": o["service"].public_id},
     "worship:lineup_save_playlist": lambda o: {"public_id": o["service"].public_id},
     "worship:lineup_reopen": lambda o: {"public_id": o["service"].public_id},
-    "worship:lineup_send_back": lambda o: {"public_id": o["service"].public_id},
     "worship:lineup_song": lambda o: {
         "public_id": o["service"].public_id,
         "pk": o["item"].pk,
@@ -137,9 +136,7 @@ OBJECT_URLS = {
         "public_id": o["swap"].public_id,
         "action": "withdraw",
     },
-    "teams:person_parts": lambda o: {"pk": o["admin"].pk},
-    "teams:parts_update": lambda o: {"pk": o["part"].pk},
-    "teams:parts_switch": lambda o: {"pk": o["part"].pk},
+    "teams:person_tags": lambda o: {"pk": o["admin"].pk},
 }
 NOT_CHECKED_WITH_OWN = {
     "teams:assignment_remove",  # needs a real assignment
@@ -203,16 +200,14 @@ def build(church, marker):
     OccasionType.objects.for_church(church).update(
         name=Concat(Value(f"{marker} "), F("name")), is_active=True
     )
-    TeamPart.objects.for_church(church).update(
-        name=Concat(Value(f"{marker} "), F("name"))
-    )
+    Tag.objects.for_church(church).update(name=Concat(Value(f"{marker} "), F("name")))
     for role in Role.objects.filter(church=church):
         role.title = f"{marker} {role.title}"
         role.save()
 
     admin = make_user(
         church=church,
-        roles=["administrator"],
+        role="administrator",
         username=f"{marker.lower()}.admin",
         first_name=marker,
     )
@@ -224,7 +219,7 @@ def build(church, marker):
     lineup = make_lineup(service, [song], confirmed=False)
     occasion_type = OccasionType.objects.for_church(church).first()
     soon = timezone.now() + datetime.timedelta(days=30)
-    part = TeamPart.objects.for_church(church).first()
+    part = Tag.objects.for_church(church).filter(is_team_slot=True).first()
     assignment = make_assignment(service, admin, part)
     return {
         "part": part,
@@ -244,7 +239,7 @@ def build(church, marker):
         ),
         "church": church,
         "admin": admin,
-        "role": Role.objects.create(church=church, title=f"{marker} Ushers"),
+        "person_tag": Tag.objects.for_church(church).filter(is_team_slot=False).first(),
         "notification": Notification.objects.create(
             recipient=admin, church=church, text=f"{marker} note"
         ),

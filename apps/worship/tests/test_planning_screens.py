@@ -27,7 +27,7 @@ class PlanningScreenTests(TestCase):
             [make_song(title="First song"), make_song(title="Second song")],
             confirmed=False,
         )
-        self.leader = make_user(roles=["worship_leader"])
+        self.leader = make_user(role="editor")
         self.client.force_login(self.leader)
 
     def test_the_planning_stylesheet_is_loaded(self):

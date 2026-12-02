@@ -9,10 +9,11 @@ DATE_INPUT = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
 class PartsForm(forms.Form):
-    """A person's Team Profile: the parts they can take."""
+    """A person's Praise Team tags: the voices and instruments they can
+    take (decision 0016)."""
 
     parts = forms.ModelMultipleChoiceField(
-        label="Team parts",
+        label="Praise Team tags",
         queryset=None,
         required=False,
         widget=forms.CheckboxSelectMultiple,

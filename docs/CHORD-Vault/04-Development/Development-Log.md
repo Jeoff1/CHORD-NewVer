@@ -2,6 +2,63 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: System Roles and Tags (branch `system-roles-and-tags`)
+
+- **Why:** the owner's summary "System Roles and Tags": separate how much a
+  person can do from who they are in the church. Questions answered the
+  same day: the pastor (Editor) creates and confirms, the Scheduler assigns
+  the roster, so Worship Leaders become Schedulers; Office Staff become
+  Schedule Viewers; Viewers see only assigned services; occasions belong to
+  the Editor; the mark is "Edited by name (tag)"; people choose their own
+  instrument tags, Schedulers set them too, only Administrators give
+  labels; Admins and Editors keep the Tags list; Editors get no Users list
+  yet. Recorded in [[0016-system-roles-and-tags]] (replacing
+  [[0003-editable-roles]]), [[0008-final-say-permission]] updated,
+  [[Design-Decisions]] ("System Roles and Tags"), [[workflow-spec]],
+  [[Glossary]], `AGENTS.md`.
+- **What changed:**
+  - `accounts`: `roles.py` rewritten (`LEVELS`, `MEMBER_PERMISSIONS`,
+    `LEVEL_PERMISSIONS`, `level_permission_names`, `sync_levels`);
+    `Role.rank`, `Role` declares only `view`; `Membership.role` (one or
+    none) and `Membership.tags`; new `Tag` (`is_team_slot`,
+    `set_team_tags`) and `tags.py` (defaults, `label_tags`); the backend
+    gives church members their permissions through the Membership;
+    `role_changes` takes one role. Forms: a System Role radio with "No
+    role: a church member", Tags on the user page; batch accounts and Add
+    an existing account take one role or none. Pages: the System Roles
+    ladder, a read-only matrix with a Church member column, Members > Tags
+    (a `SettingList` with `heading_level=1`), role and tag columns and a
+    tag filter on Users, "Role and tag history". Role add, edit and delete
+    are gone. The church-list base models moved to
+    `apps/core/choice_items.py` (re-exported by `setting_lists.py`) so
+    `accounts.models` can use them.
+  - `teams`: Team Parts and Team Profiles replaced by Praise Team tags on
+    the Membership; Assignments and Swap Requests point at `accounts.Tag`;
+    My Praise Team tags (`teams:my_tags`), the roster's Edit tags
+    (`teams:person_tags`, `accounts.set_team_tags`), the roster needs
+    `teams.add_assignment`; the Team parts settings page is gone.
+  - `worship`: `view_all_lineups`; `lineups.visible_to` / `sees_service` /
+    `serves_at` (Viewers: assigned services only, all with Teams off); the
+    Pastor's Lock, its flag and Send back removed (view, URL, form,
+    template); `lineups.mark_text` and `Lineup.mark`; confirming needs the
+    final say; notifications say "edited by <name> (<tags>)".
+  - Migrations: `accounts 0014`–`0016` (schema, the move, cleanup), `teams
+    0008`–`0010` (parts → tags, profiles → memberships, FKs),
+    `worship 0018_retire_pastors_lock`. Tried on a copy of the development
+    database (`chord_newver_rolescheck`): every membership moved as the
+    table says, 31 parts became Praise Team tags; the development database
+    itself is untouched.
+- **Checks:** `scripts/check.ps1 -Quick` passed (1664 tests). New or
+  rewritten tests: `accounts/tests/test_roles.py`,
+  `test_role_management.py`, user, history and church-member tests;
+  `worship/tests/test_lineup_rules.py` and `test_lineup_views.py`
+  (FinalSay, visibility); `teams/tests/test_rostering.py` (TeamTags);
+  `songs/tests/test_chordsheets.py` (Scheduler and Viewer);
+  `church/tests/test_platform_migration.py` (the move, from before Phase
+  9B). Tests that relied on a role's old powers now use the level that has
+  them, or a test-only role (`make_user(perms=...)`) where no level is
+  like the old one.
+
 ## 2026-12-01: Longer templates checked; a song counts once a day (branch `services-same-day`)
 
 - **Why:** the owner approved both recommendations for churches with

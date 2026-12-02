@@ -3,43 +3,36 @@
 {% block title %}Permission matrix{% endblock %}
 
 {% block content %}
-  {# UI/UX Phase 8: a matrix with a sticky header and permission column, section rows, and roomy checkboxes. #}
-  {% url 'accounts:role_list' as roles_url %}{% include "includes/back_link.html" with url=roles_url label="Back to roles" %}
+  {# Read-only since System Roles (decision 0016): what a church member and each fixed level may do. #}
+  {% url 'accounts:role_list' as roles_url %}{% include "includes/back_link.html" with url=roles_url label="Back to System Roles" %}
   {% load ui %}
-  {% page_header "Permission matrix" subtitle="Tick what each role may do. The Administrator role always has every permission. Permissions of modules that are switched off still apply when the module is switched back on." %}{% endpage_header %}
+  {% page_header "Permission matrix" subtitle="What each System Role and a church member may do. The levels are fixed: each one has everything the levels to its right have, and the Administrator has every permission. Permissions of modules that are switched off apply again when the module is switched back on." %}{% endpage_header %}
 
-  <form method="post">
-    {% csrf_token %}
-    <div class="card shadow-sm mb-3">
-      <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0 chord-matrix">
-          <thead>
-            <tr>
-              <th scope="col">Permission</th>
-              {% for role in roles %}<th scope="col" class="text-center small">{{ role.title }}</th>{% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for section_name, rows in sections %}
-              <tr class="chord-matrix__section"><th scope="rowgroup" colspan="{{ roles|length|add:1 }}">{{ section_name }}</th></tr>
-              {% for perm, cells in rows %}
-                <tr>
-                  <th scope="row" class="fw-normal">{{ perm.name }}</th>
-                  {% for role, checked in cells %}
-                    <td class="text-center">
-                      <input type="checkbox" class="form-check-input" name="role-{{ role.pk }}" value="{{ perm.pk }}"
-                             aria-label="{{ role.title }}: {{ perm.name }}"
-                             {% if checked %}checked{% endif %}
-                             {% if role.is_administrator or not can_edit %}disabled{% endif %}>
-                    </td>
-                  {% endfor %}
-                </tr>
-              {% endfor %}
+  <div class="card shadow-sm mb-3">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 chord-matrix">
+        <thead>
+          <tr>
+            <th scope="col">Permission</th>
+            {% for role in roles %}<th scope="col" class="text-center small">{{ role.title }}</th>{% endfor %}
+            <th scope="col" class="text-center small">Church member</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for section_name, rows in sections %}
+            <tr class="chord-matrix__section"><th scope="rowgroup" colspan="{{ roles|length|add:2 }}">{{ section_name }}</th></tr>
+            {% for perm, member, cells in rows %}
+              <tr>
+                <th scope="row" class="fw-normal">{{ perm.name }}</th>
+                {% for held in cells %}
+                  <td class="text-center">{% if held %}<span aria-hidden="true">✓</span><span class="visually-hidden">Yes</span>{% else %}<span class="visually-hidden">No</span>{% endif %}</td>
+                {% endfor %}
+                <td class="text-center">{% if member %}<span aria-hidden="true">✓</span><span class="visually-hidden">Yes</span>{% else %}<span class="visually-hidden">No</span>{% endif %}</td>
+              </tr>
             {% endfor %}
-          </tbody>
-        </table>
-      </div>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    {% if can_edit %}<div class="chord-matrix-save"><button type="submit" class="btn btn-primary">Save permissions</button></div>{% endif %}
-  </form>
+  </div>
 {% endblock %}

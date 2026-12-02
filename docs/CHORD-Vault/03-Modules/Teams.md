@@ -13,17 +13,25 @@ Modules page it shows as the Praise Team under Worship, with its own
 switch. Decisions: [[Design-Decisions]], Phase 8 (2026-11-23).
 
 **Every church has its own team (28 Nov 2026,
-[[0014-church-platform]]):** Team Parts (a `ChurchChoiceItem`), Team
-Profiles (one per person per church) and Blackout Dates hold their church;
-Assignments and Swap Requests reach it through their service
-(`church_path = "service__church"`). Every rule in `rostering.py` takes the
-service's church or a `church` argument (`team_people(church)`,
-`may_serve(user, church)`, `parts_of`, `set_parts`, `add_blackout`,
-`upcoming_assignments`, `swaps_open_to`, `usable_parts`); a part of
-another church can't go in a profile or an assignment. A new church gets
-the neutral parts from `defaults.seed`. Migrations `0005`-`0006` gave the
-existing rows to the church that used Teams and the starting parts to
-every other church; `0007` switched Teams on where it had been locked.
+[[0014-church-platform]]):** Blackout Dates hold their church; people's
+Praise Team tags are on their Membership in that church; Assignments and
+Swap Requests reach it through their service (`church_path =
+"service__church"`). Every rule in `rostering.py` takes the service's
+church or a `church` argument (`team_people(church)`, `may_serve(user,
+church)`, `parts_of`, `set_parts`, `add_blackout`, `upcoming_assignments`,
+`swaps_open_to`, `usable_parts`); another church's tag can't be chosen or
+assigned. Migrations `0005`-`0006` gave the existing rows to the church
+that used Teams; `0007` switched Teams on where it had been locked.
+
+**Praise Team tags replaced Team Parts (2 Dec 2026,
+[[0016-system-roles-and-tags]]):** the voices and instruments are Tags
+(`accounts.Tag`, kept in [[Accounts]] so the Users list can use them while
+Teams is off) marked `is_team_slot`, and a person's are on their
+Membership (`Membership.tags`); Team Parts and Team Profiles are gone.
+Migrations `0008`-`0010` made each Team Part a Praise Team tag of its
+church, put each Team Profile's parts on the person's Membership, and
+pointed every Assignment and Swap Request at the tag (still the field
+`part`). A new church's starting tags come from `accounts/tags.py`.
 Tests: `apps/teams/tests/test_church_teams.py` and the Teams pages in
 `apps/church/tests/test_isolation.py`.
 
@@ -32,25 +40,24 @@ Tests: `apps/teams/tests/test_church_teams.py` and the Teams pages in
 Phase 8, parts A and B, built 2026-11-23:
 
 - **The team is a permission** (`rostering.TEAM_PERMISSION`,
-  `teams.view_assignment`; `may_serve`, `team_people`). Only its holders
-  have a Team Profile or Blackout Dates, are offered in Assign, can be
-  assigned or take a swap. My team parts, the Blackout pages and the swap
-  pages need it (`TeamMemberMixin`); people without it who open My schedule
-  are sent to their Notifications, and the user menu leaves it out.
-- **Team Parts** (`TeamPart`, a [[Code-Conventions#Church-edited lists|church-edited list]]):
-  voices and instruments, at `/teams/settings/parts/`. Seeded with neutral
-  defaults: Vocals, Acoustic guitar, Electric guitar, Bass, Keys, Drums
-  (migration `0002_default_team_parts`; `defaults.py` for a new church).
-  Switched off, never deleted. Each church has its own.
-- **Team Profile** (`TeamProfile`): one per user account on a church's
-  team, holding only the person's parts there (no vocal range). Not linked to a Member
-  record; the [[Members]] module is unchanged. Each person edits their own
-  ("My team parts"); holders of `teams.change_teamprofile` edit anyone's on
-  the team from the **Roster** (`/teams/roster/`, `teams.view_teamprofile`).
+  `teams.view_assignment`, the Viewer level and up; `may_serve`,
+  `team_people`). Only its holders choose Praise Team tags, have Blackout
+  Dates, are offered in Assign, can be assigned or take a swap. My Praise
+  Team tags, the Blackout pages and the swap pages need it
+  (`TeamMemberMixin`); people without it who open My schedule are sent to
+  their Notifications, and the user menu leaves it out.
+- **Praise Team tags** (see above): the Tags list is at Members > Tags
+  ([[Accounts]]); `usable_parts` and `assignable_parts` are the church's
+  active ones. Each person on the team chooses their own (**My Praise Team
+  tags**, `/teams/my-tags/`); holders of `accounts.set_team_tags`
+  (Scheduler and up) set anyone's on the team from the **Roster**
+  (`/teams/roster/`, `teams.add_assignment`; `/teams/roster/<id>/`).
+  `set_parts` changes only Praise Team tags, keeping the person's labels,
+  and audits "Praise Team tags" on the user.
 - **Assignment** (`Assignment`, public UUID): one person, one part, one
   service, with a **reply**: Pending, Accepted or Declined, and who
   assigned it. Rules in `apps/teams/rostering.py`:
-  - only team people whose Team Profile has the part, never on one of
+  - only team people with the part's Praise Team tag, never on one of
     their Blackout Dates, once per part (a person may take two parts);
   - a cancelled or past service (`roster_closed`) is frozen: no new
     assignments, replies, removals or swaps;
@@ -96,8 +103,8 @@ Phase 8, parts A and B, built 2026-11-23:
   `apps.notifications.services.notify`), in the app only:
   - to a service's **Pending and Accepted** assigned people, never the
     person who caused it, when its **lineup is confirmed** or a
-    **confirmed lineup is edited** ("edited by <pastor Label> (<name>)"
-    or "changed by <name>"), linking to the lineup page. Worship sends
+    **confirmed lineup is edited** ("edited by <name> (<their label
+    tags>)"), linking to the lineup page. Worship sends
     `apps.worship.signals.lineup_changed`; Teams listens
     (`TeamsConfig.ready`), so Worship never imports Teams;
   - to a person **when they are assigned** (not when they assign
@@ -116,29 +123,25 @@ Phase 8, parts A and B, built 2026-11-23:
   ends them (removed as by the leader, open swap requests withdrawn) or
   keeps them. Past ones are never touched. Registered with
   `apps/accounts/role_changes.py` in `TeamsConfig.ready()`; nothing is
-  listed while Teams is off. Taking the permission from a whole role in the
-  matrix, or deleting a role, doesn't list them.
+  listed while Teams is off.
 - **Audit trail:** assignments (created, reply, removed, ended by a swap),
-  Team Profiles, Blackout Dates and Swap Requests, by name, part and
-  service.
+  Praise Team tags (on the user), Blackout Dates and Swap Requests, by
+  name, part and service.
 
-Permissions (default roles, `apps/accounts/roles.py`):
+Permissions (System Roles, fixed in `apps/accounts/roles.py`; each level
+holds those of the levels below):
 
-| Permission                  | Worship Leader | Pastoral Staff | Team Member |
-| --------------------------- | -------------- | -------------- | ----------- |
-| `teams.view_teampart`       | Yes            | Yes            |             |
-| `teams.add/change_teampart` | Yes            |                |             |
-| `teams.view_teamprofile`    | Yes            | Yes            |             |
-| `teams.change_teamprofile`  | Yes            |                |             |
-| `teams.view_assignment` (the team) | Yes     | Yes            | Yes         |
-| `teams.add_assignment`      | Yes            | Yes (Phase 9C) |             |
-| `teams.delete_assignment`   | Yes            | Yes (Phase 9C) |             |
+| Permission                  | Lowest level holding it |
+| --------------------------- | ----------------------- |
+| `teams.view_assignment` (the team) | Viewer           |
+| `teams.add_assignment` (also the Roster) | Scheduler  |
+| `teams.delete_assignment`   | Scheduler               |
+| `accounts.set_team_tags`    | Scheduler               |
+| `accounts.add_tag` / `change_tag` (the Tags list) | Editor |
 
-Replies, swaps, a person's own Team Profile and Blackout Dates need only
-`teams.view_assignment`. The Administrator holds
-every permission. Since Phase 9C (owner, 2026-11-26) Pastoral Staff
-assigns the team by default too, as the second Planning Step; a church may
-take it away in its roles.
+Replies, swaps, a person's own Praise Team tags and Blackout Dates need
+only `teams.view_assignment`. The Administrator holds every permission.
+The Editor assigns the team too, as the second Planning Step.
 
 Since Phase 9C the assign page (`teams/assign.html`) shows the team so far
 and stays open after each assignment; "Done" returns to the service. Since
@@ -157,29 +160,30 @@ connections), `test_notifications.py` and `test_leaving_team.py`.
 
 Phase 9A, A7 part 3: the service page's **Team** card shows "N of M
 accepted" and a status pill per person; the dashboard's **My schedule**
-card shows the person's next assignment (`dashboard.py`); Team parts is in
-the Settings hub's "Teams and occasions" category.
+card shows the person's next assignment (`dashboard.py`). The Tags list
+(the former Team parts) is under Members in the sidebar.
 
 ### Screens (UI/UX Phase 7, 28 Nov 2026)
 
 From [[UI-UX-Master-Plan]] §13:
 
 - **Team roster** (`teams/roster.html`): people as rows with initials
-  (`.chord-person`; no pictures), their parts as chips, "No parts yet"
-  marked, Edit parts; an empty state.
+  (`.chord-person`; no pictures), their Praise Team tags as chips, "No
+  Praise Team tags yet" marked, Edit tags; an empty state.
 - **My schedule** (`teams/my_schedule.html`): a page header, Where I serve
   in date order with date tiles, the part as a chip, replies as status
   pills (`teams/includes/reply_badge.html`), Swap requested, the existing
-  reply and swap actions; Swaps I can take; My team parts as chips;
+  reply and swap actions; Swaps I can take; My Praise Team tags as chips;
   Blackout dates, where Remove asks first.
 - The calendar is in [[Worship]] (`worship/calendar.html`).
 - Tests: `apps/teams/tests/test_schedule_screens_ui.py`.
 
 ## Church settings this module depends on
 
-- The **Team Parts** list (names, order, switched on or off).
-- Which roles or users hold `teams.view_assignment` (the team) and
-  `teams.add_assignment` (who assigns).
+- The church's **Tags**, those marked Praise Team tags (names, order,
+  switched on or off).
+- Who holds which System Role: Viewer and up are the team, Scheduler and up
+  assign.
 - The church's **time zone** (Church Profile), which sets the days a
   Blackout Date covers.
 - The **worship service**, **lineup** and **pastor** Labels in messages.

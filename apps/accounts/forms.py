@@ -2,6 +2,7 @@ import re
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.db import models
 
 from .memberships import (
     AccountNotFound,
@@ -9,30 +10,71 @@ from .memberships import (
     is_last_administrator,
     may_manage_account,
 )
-from .models import Membership, Role, User
+from .models import Membership, Role, Tag, User
+
+NO_ROLE = "No role: a church member"
 
 
-def role_field():
-    return forms.ModelMultipleChoiceField(
+def role_field(help_text=None):
+    """One System Role, or none (decision 0016)."""
+    return forms.ModelChoiceField(
         queryset=Role.objects.none(),
         required=False,
+        widget=forms.RadioSelect,
+        # Radio buttons drop the empty choice unless blank (Django).
+        blank=True,
+        empty_label=NO_ROLE,
+        label="System Role",
+        help_text=help_text
+        or "How much the person can do in CHORD. Each level can do everything "
+        "the levels below it can. Without a role, they are a church member: "
+        "they see the schedule and announcements, and can request occasions.",
+    )
+
+
+def tags_field():
+    return forms.ModelMultipleChoiceField(
+        queryset=Tag.objects.none(),
+        required=False,
         widget=forms.CheckboxSelectMultiple,
-        label="Roles",
-        help_text="A user gets every permission of every role they hold.",
+        label="Tags",
+        help_text="Who the person is in the church, such as Pastor or Guitar. "
+        "Tags give no access.",
+    )
+
+
+def church_roles(church):
+    """``church``'s System Roles, highest first."""
+    return Role.objects.filter(church=church).exclude(key=None).order_by("rank")
+
+
+def usable_tags(church, current=()):
+    """``church``'s active Tags, plus ``current`` ones so editing keeps them."""
+    ids = [tag.pk for tag in current]
+    return Tag.objects.for_church(church).filter(
+        models.Q(is_active=True) | models.Q(pk__in=ids)
     )
 
 
 class RolesMixin:
-    """The ``roles`` field lists the church's roles, and saving puts the
-    chosen ones on the user's Membership in that church (decision 0014)."""
+    """The ``role`` field lists the church's System Roles and the ``tags``
+    field its Tags; saving puts them on the user's Membership in that
+    church (decisions 0014 and 0016)."""
 
-    def setup_roles(self, church):
+    def setup_roles(self, church, membership=None):
         self.church = church
-        self.fields["roles"].queryset = Role.objects.filter(church=church)
+        self.fields["role"].queryset = church_roles(church)
+        current = list(membership.tags.all()) if membership else []
+        self.fields["tags"].queryset = usable_tags(church, current)
+        if membership is not None:
+            self.fields["role"].initial = membership.role_id
+            self.fields["tags"].initial = [tag.pk for tag in current]
 
     def save_roles(self, user):
         membership, _ = Membership.objects.get_or_create(user=user, church=self.church)
-        membership.roles.set(self.cleaned_data["roles"])
+        membership.role = self.cleaned_data["role"]
+        membership.save(update_fields=["role"])
+        membership.tags.set(self.cleaned_data["tags"])
 
 
 def username_from_email(email):
@@ -111,7 +153,8 @@ class AppearanceForm(forms.ModelForm):
 
 
 class UserCreateForm(RolesMixin, UserCreationForm):
-    roles = role_field()
+    role = role_field()
+    tags = tags_field()
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -128,7 +171,8 @@ class UserCreateForm(RolesMixin, UserCreationForm):
 
 
 class UserEditForm(RolesMixin, forms.ModelForm):
-    roles = role_field()
+    role = role_field()
+    tags = tags_field()
 
     class Meta:
         model = User
@@ -144,10 +188,13 @@ class UserEditForm(RolesMixin, forms.ModelForm):
     def __init__(self, *args, editor, church, **kwargs):
         super().__init__(*args, **kwargs)
         self.editor = editor
-        self.setup_roles(church)
-        self.fields["roles"].initial = list(self.instance.roles_in(church))
+        self.setup_roles(
+            church,
+            Membership.objects.filter(user=self.instance, church=church).first(),
+        )
         # Phase 9B: an account that also belongs to another church (or a
-        # superuser's) is its owner's; this church manages only its roles.
+        # superuser's) is its owner's; this church manages only its role and
+        # tags here.
         self.manages_account = may_manage_account(self.instance, church)
         if not self.manages_account:
             for name in self.ACCOUNT_FIELDS:
@@ -161,11 +208,11 @@ class UserEditForm(RolesMixin, forms.ModelForm):
         cleaned = super().clean()
         user = self.instance
         is_active = cleaned.get("is_active", user.is_active)
-        roles = cleaned.get("roles") or []
+        role = cleaned.get("role")
         if user.pk == self.editor.pk and not is_active:
             raise forms.ValidationError("You can't deactivate your own account.")
         stays_administrator = is_active and (
-            user.is_superuser or any(role.is_administrator for role in roles)
+            user.is_superuser or (role is not None and role.is_administrator)
         )
         if is_last_administrator(user, self.church) and not stays_administrator:
             raise forms.ValidationError(
@@ -178,28 +225,6 @@ class UserEditForm(RolesMixin, forms.ModelForm):
         user = super().save(commit=True)
         self.save_roles(user)
         return user
-
-
-class RoleForm(forms.ModelForm):
-    class Meta:
-        model = Role
-        fields = ["title", "description"]
-
-    def __init__(self, *args, church, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance.church_id is None:
-            self.instance.church = church
-
-    def clean_title(self):
-        # The church isn't a form field, so Django's own check of the
-        # per-church unique name doesn't run; check it here.
-        title = self.cleaned_data["title"]
-        taken = Role.objects.filter(
-            church=self.instance.church, title__iexact=title
-        ).exclude(pk=self.instance.pk)
-        if taken.exists():
-            raise forms.ValidationError("A role with this name already exists.")
-        return title
 
 
 class SignUpForm(UserCreationForm):
@@ -247,19 +272,19 @@ class SignUpForm(UserCreationForm):
 
 class AddExistingAccountForm(forms.Form):
     """Add someone who already has an account to this church (Phase 9B),
-    found by their exact username or email."""
+    found by their exact username or email, with their System Role here."""
 
     account = forms.CharField(
         label="Username or email",
         max_length=254,
         help_text="Exactly as the person gives it to you. Nothing is searched.",
     )
-    roles = role_field()
+    role = role_field()
 
     def __init__(self, *args, church, **kwargs):
         super().__init__(*args, **kwargs)
         self.church = church
-        self.fields["roles"].queryset = Role.objects.filter(church=church)
+        self.fields["role"].queryset = church_roles(church)
 
     def clean_account(self):
         try:
@@ -271,15 +296,15 @@ class AddExistingAccountForm(forms.Form):
         return user
 
     def save(self):
-        membership = Membership.objects.create(
-            user=self.cleaned_data["account"], church=self.church
+        return Membership.objects.create(
+            user=self.cleaned_data["account"],
+            church=self.church,
+            role=self.cleaned_data["role"],
         )
-        membership.roles.set(self.cleaned_data["roles"])
-        return membership
 
 
 class BatchAccountsForm(forms.Form):
-    """Accounts for a list of people, with one role (29 Nov 2026;
+    """Accounts for a list of people, with one System Role or none (29 Nov 2026;
     ``batch.py``), pasted in the box or uploaded as a CSV file, never both.
     A list with any line that can't be used is refused whole, naming each
     such line. ``cleaned_data["people"]`` is the list of people."""
@@ -304,20 +329,14 @@ class BatchAccountsForm(forms.Form):
         help_text="The same columns: email, first name, last name. A first row "
         "with the column names is fine. Up to 1 MB.",
     )
-    role = forms.ModelChoiceField(
-        queryset=Role.objects.none(),
-        empty_label=None,
-        help_text="Everyone in this list gets this role here. You can change it "
-        "later on each user's page.",
+    role = role_field(
+        help_text="Everyone in this list gets this System Role here, or none: "
+        "a church member. You can change it later on each user's page."
     )
 
     def __init__(self, *args, church, **kwargs):
         super().__init__(*args, **kwargs)
-        roles = Role.objects.filter(church=church).order_by("title")
-        self.fields["role"].queryset = roles
-        default = roles.filter(key="church_member").first()
-        if default:
-            self.fields["role"].initial = default.pk
+        self.fields["role"].queryset = church_roles(church)
 
     def clean(self):
         from .batch import ListProblems, parse, read_csv_file

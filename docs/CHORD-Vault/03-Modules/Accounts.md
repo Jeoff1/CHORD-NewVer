@@ -4,8 +4,9 @@ status: built
 
 # Accounts
 
-Users who sign in to CHORD, their Roles and what each Role may do. Part of
-the core; it can't be switched off. App: `apps/accounts`.
+Users who sign in to CHORD, their System Role and Tags in each church, and
+what each level may do. Part of the core; it can't be switched off. App:
+`apps/accounts`.
 
 ## What exists
 
@@ -20,7 +21,8 @@ the core; it can't be switched off. App: `apps/accounts`.
   not fields. There is no profile picture or bio (the lead developer's
   decision, 28 Nov 2026).
 - **Membership** (`accounts.Membership`; Phase 9B): a user's place in one
-  church, with their roles there and whether it is active. At most one per
+  church, with their System Role there (`role`, one or none; decision
+  0016), their Tags (`tags`) and whether it is active. At most one per
   church. Users, Add user and Edit user work on the Current Church's
   memberships; a user from another church gives 404.
 - **Signing up while requesting a service** (28 Nov 2026): a visitor
@@ -31,8 +33,8 @@ the core; it can't be switched off. App: `apps/accounts`.
   password waiting in `pending`; a code lasts 10 minutes, 5 wrong tries
   end it, a new one may be sent after 60 s and at most 5 an hour, and a
   new code ends the earlier ones. On the right code `visitors.create_account`
-  makes the account and a Membership in that church with the Church Member
-  role (`roles.CHURCH_MEMBER`), audited as "Made when requesting a service".
+  makes the account and a Membership in that church with no System Role
+  (a church member), audited as "Made when requesting a service".
   An email that is an account's already signs in instead
   (`PasswordOnlyForm`); that account isn't added to the church. Emails go
   through Django's email settings (`DJANGO_EMAIL_*` in `.env`; the console
@@ -56,18 +58,18 @@ the core; it can't be switched off. App: `apps/accounts`.
   `accounts.add_user`): finds one account by its exact username, or its
   exact email ignoring case (`memberships.find_account`); never a partial
   match, and an email two accounts share is refused. It gives the account
-  a Membership here with the chosen roles.
+  a Membership here with the chosen System Role, or none.
 - **Remove from this church** (on Edit user, `accounts.change_user`):
   deletes the Membership; the account and its history stay. Refused for
   yourself, for the church's last active administrator, and while they
-  still hold coming places on a team (take their roles away first).
+  still hold coming places on a team (take their role away first).
 - **Accounts of other churches** (`memberships.may_manage_account`): a
   church's administrator changes the account itself (username, names,
   email, Active, password) only when it belongs to that church alone and
   isn't a superuser's. Otherwise those fields are read-only and Set
-  password is refused (403); the church still manages the roles.
+  password is refused (403); the church still manages the role and tags.
 - **Last administrator**: per church (`memberships.is_last_administrator`),
-  whether by roles, Active or removal.
+  whether by role, Active or removal.
 - **Sign-in history of shared accounts** (owner, 2026-11-26, option a):
   sign-ins belong to the account, not to a church. A church sees an
   account's sign-ins only when the account belongs to that church alone and
@@ -77,48 +79,57 @@ the core; it can't be switched off. App: `apps/accounts`.
   made in that church, from its own Audit Trail, but its Sign-ins section
   reads "Shared account: sign-ins not shown", and no sign-in rows are read.
 - **Permissions per church** (`backends.ChurchRoleBackend`, replacing
-  Django's `ModelBackend`): a user holds the permissions of the roles in
-  their active Membership in the Current Church, and nothing else
-  (`user.groups` and permissions given straight to a user count for
-  nothing). Code without a request asks `roles.users_with_perm(church,
+  Django's `ModelBackend`): a user with an active Membership in the Current
+  Church holds `roles.MEMBER_PERMISSIONS` (a church member's: the schedule
+  and requesting occasions) plus their System Role's permissions, and
+  nothing else (`user.groups` and permissions given straight to a user
+  count for nothing; `backends.membership_permissions`). Code without a request asks `roles.users_with_perm(church,
   perm)`; `roles.administrators(church)` lists a church's administrators.
   A user object with no `current_church` (loaded outside a request)
   holds no permissions.
-- **Role** (`accounts.Role`, built on Django's Group;
-  [[0003-editable-roles]]): belongs to one church
-  ([[0014-church-platform]]), with a `title` (the name people see, unique
-  in the church), description and permissions. Django's `Group.name`
-  holds a hidden internal name, `"<church id>:<title>"`. Each church has
-  its own six default roles: the first church's came from migrations,
-  and a new church gets them from `seed_roles` (`roles.DEFAULT_ROLES`):
-  - Administrator
-  - Office Staff
-  - Pastoral Staff (the [[Concept-Brief]]'s pastor; holds the final say on
-    lineups, `worship.finalize_lineup`, by default: [[0008-final-say-permission]])
-  - Worship Leader
-  - Team Member
-  - Church Member (Phase 9A, A1; migration `0005_church_member_role`, not
-    made if the church already has a role of that name): only
-    `worship.view_worshipservice`, so the schedule, the calendar and each
-    service's theme title. Announcements to everyone and their own member
-    record need no permission. The service page shows lineups, the team,
-    suggestions and theme notes only to holders of their own permissions,
-    so a Church Member sees none of them. Tests:
-    `apps/accounts/tests/test_church_member.py`.
-
-  Finance, Records Keeper and Ministry Leader were default roles until the
-  scope changed ([[0005-worship-planning-scope]]). The migration removed
-  each one that no user held; a church that put one to use keeps it.
-- **Default permissions** (`roles.py`):
-  - After every migrate, the Administrator role receives every managed
-    permission.
-  - The other default roles receive what `DEFAULT_ROLE_PERMISSIONS` lists,
-    once each. Each phase adds its Module's permissions there.
+- **System Roles** (`accounts.Role`, built on Django's Group;
+  [[0016-system-roles-and-tags]], which replaced [[0003-editable-roles]]):
+  five fixed levels, each church having its own row for each
+  ([[0014-church-platform]]): Administrator, Editor, Scheduler, Schedule
+  Viewer, Viewer (`roles.LEVELS`, with `rank` 0 to 4). Each holds every
+  permission of the levels below it plus its own
+  (`roles.LEVEL_PERMISSIONS`, `level_permission_names`); the
+  Administrator holds every managed permission. After every migrate, and
+  for a new church, `roles.sync_levels` sets each row's title,
+  description and permissions to exactly that, so a level can't drift.
+  Django's `Group.name` holds a hidden internal name. Nobody adds, edits
+  or deletes a role (`Role` declares only the `view` permission; the
+  admin site shows them read-only).
+- **Church member:** everyone with an active Membership, with or without a
+  role (no role row). `roles.MEMBER_PERMISSIONS`:
+  `worship.view_worshipservice` (the schedule, the calendar, each
+  service's theme title) and `occasions.request_occasion`. Announcements
+  to everyone and their own account need no permission; the service page
+  shows lineups, the team, suggestions and theme notes only to holders of
+  their own permissions. Tests: `apps/accounts/tests/test_church_member.py`.
+- **Tag** (`accounts.Tag`, a Church-edited List): a label for people, such
+  as Pastor or Guitar, many per person on their Membership, giving no
+  access. `is_team_slot` marks a **Praise Team tag** (a voice or
+  instrument people are assigned to, in Teams). A new church gets Vocals,
+  Acoustic guitar, Electric guitar, Bass, Keys and Drums (Praise Team
+  tags) and Pastor and Worship Leader (labels) from `tags.seed`. The list
+  is at **Members > Tags** (`/accounts/tags/`, a `SettingList`; needs
+  `accounts.view_tag`, adding and editing `add_tag` / `change_tag`:
+  Administrators and Editors). An Administrator gives any tag on the
+  user's page; `accounts.set_team_tags` (Scheduler and up) sets someone's
+  Praise Team tags on the Team roster, and people on the team choose their
+  own. `tags.label_tags(user, church)` names the labels for the lineup
+  mark.
+- **Moving to System Roles** (migrations `0014`–`0016`, 2 Dec 2026): each
+  Membership's old roles became one level (the highest: Pastoral Staff →
+  Editor, Worship Leader → Scheduler, Office Staff → Schedule Viewer, Team
+  Member → Viewer, a role the church made → Viewer, Church Member → none)
+  and the Pastor and Worship Leader tags; each move is audited on the
+  person ("Roles", "System Role", "Tags", and "Check" for a role the church
+  made, also printed by `migrate`). One-way.
 - **Administrator rules:**
   - Administrators are active superusers and holders of the Administrator
-    role.
-  - The Administrator role can't be deleted, and its matrix column can't
-    be edited.
+    level.
   - The last active administrator can't be deactivated or lose the role.
   - Nobody can deactivate their own account.
 - **Own account:**
@@ -152,12 +163,16 @@ the core; it can't be switched off. App: `apps/accounts`.
     development, and an SMTP server can be configured through `.env`.
 - **User management** (`/accounts/users/`):
   - a list filtered by Active, Inactive or All, with search;
-  - add a user with an initial password and roles;
-  - edit details, active status and roles;
+  - add a user with an initial password, a System Role (radio buttons:
+    the five levels or "No role: a church member") and Tags;
+  - edit details, active status, role and tags;
+  - the list shows each person's role ("Church member" without one) and
+    tags, and filters by tag;
   - set a new password for a user;
-  - **Role history** on the edit page (Phase 9A, A2): every change to the
-    user's Roles or Active status from the audit trail, newest first, with
-    who made it. Changing roles never deletes what the person did before.
+  - **Role and tag history** on the edit page (Phase 9A, A2): every
+    change to the user's System Role, Tags or Active status from the audit
+    trail (and "Roles" from entries before 2 Dec 2026), newest first, with
+    who made it. Changing a role never deletes what the person did before.
   - **History** (`/accounts/users/<id>/history/`, Phase 9A, A3; needs
     `audit.view_auditevent`, linked from the edit page): the person's latest
     50 sign-ins, sign-outs and failed sign-ins (`audit.SignInEvent`,
@@ -168,7 +183,7 @@ the core; it can't be switched off. App: `apps/accounts`.
     `batch.py`; needs `accounts.add_user`): one person per line (email,
     optional first and last name, at most 100), pasted or uploaded as a
     CSV file (`read_csv_file`: up to 1 MB, a header row skipped), and one
-    role. A new email
+    System Role or none (the default). A new email
     gets an account with a random Temporary Password emailed to it
     (`send_welcome`); an email with an account joins this church with the
     role; the result shows the passwords once (CSV), marking emails that
@@ -188,17 +203,22 @@ the core; it can't be switched off. App: `apps/accounts`.
     what the user would lose (Teams: their coming assignments, when they
     leave the team). If anything, it lists it and the editor chooses to end
     or keep it; the choice is recorded on the user in the audit trail.
-- **Role management** (`/accounts/roles/`):
-  - list roles with their user counts;
-  - add, edit and delete roles;
+- **System Roles page** (`/accounts/roles/`, `accounts.view_role`:
+  Administrators): the levels as a ranked ladder of cards, highest first,
+  each with its description and how many active people hold it, then a
+  Church member card ("Everyone in this church is a church member") with
+  the count of people without a role. Nothing is editable.
   - the **permission matrix** (`/accounts/roles/permissions/`): every
-    managed permission against every role, grouped by app. Viewing it
-    needs view-role permission; saving needs change-role permission.
-- Every change to users, roles and permissions is in the audit trail.
-  Passwords are recorded only as "(new password set)".
+    managed permission against each level, highest first, and a Church
+    member column, grouped by app; read-only (ticks, no form; a POST is
+    refused with 405).
+- Every change to users, roles and tags is in the audit trail. Passwords
+  are recorded only as "(new password set)".
 - Tests: `apps/accounts/tests/` (sign in and its page, the old sign-up address and the account step, own account, password reset,
-  users, roles, matrix, default-role syncing, the Church Member role, role
-  history, accounts in a batch and the first sign-in); leaving the team in `apps/teams/tests/test_leaving_team.py`.
+  users, the System Roles and their syncing, the ladder and the read-only
+  matrix, Tags, church members, role history, accounts in a batch and the
+  first sign-in); leaving the team in `apps/teams/tests/test_leaving_team.py`;
+  the move to System Roles in `apps/church/tests/test_platform_migration.py`.
 
 ### Notifications (core, `apps/notifications`)
 
@@ -229,15 +249,18 @@ From [[UI-UX-Master-Plan]] §14 (the sidebar's Members category):
 - **Users** (`accounts/user_list.html`): a page header with Add an existing
   account and Add user; Active, Inactive and All as a segmented filter;
   the search toolbar; a table with initials (`User.initials`; no pictures),
-  full name, username, email, role chips, an Active or Inactive pill, Edit;
-  rows open the user for people who may edit; an empty state.
-- **Roles and permissions** (`accounts/role_list.html`): a page header with
-  the explanation, Permission matrix and Add role; roles with a Full access
-  pill and a user count chip; an empty state.
+  full name, username, email, a System Role chip ("Church member" without
+  one), tag chips, an Active or Inactive pill, Edit; a tag filter (segmented,
+  "Any tag" first) under the status filter; rows open the user for people
+  who may edit; an empty state.
+- **System Roles** (`accounts/role_list.html`): a page header with the
+  explanation, Permission matrix and Tags; the ladder of level cards (rank,
+  title, Full access pill on the Administrator, description, user count
+  chip), then the Church member card.
 - **Permission matrix** (`accounts/permission_matrix.html`): back link and
   page header; the header row and the permission column stay in view while
   scrolling (`.chord-matrix`), section rows in Raleway with a gold rule,
-  larger checkboxes, row hover, Save sticks to the bottom.
+  a tick for each permission held, row hover; read-only.
 - **Audit log** (`audit/auditevent_list.html`): page header, the types as a
   segmented filter, the actor's initials, the action as a pill (created
   green, deleted red), each change as a struck old value → the new value
@@ -246,11 +269,11 @@ From [[UI-UX-Master-Plan]] §14 (the sidebar's Members category):
 
 ### Settings hub (Phase 9A, A7 part 3)
 
-Users, Roles and Permissions and the Audit Log are not settings: since
+Users, System Roles, Tags and the Audit Log are not settings: since
 28 Nov 2026 they are links in the sidebar's Members category
 (`apps/church/navigation.py`), shown to people with `accounts.view_user`,
-`accounts.view_role` and `audit.view_auditevent`, and kept when the
-Members Module is off. The Settings hub holds Account (first) and
+`accounts.view_role`, `accounts.view_tag` and `audit.view_auditevent`, and
+kept when the Members Module is off. The Settings hub holds Account (first) and
 Appearance for this Module, both under Personal and open to everyone
 signed in, so the gear of a person without church settings opens Account.
 
@@ -270,12 +293,17 @@ saves it too: in the background (JSON), or without JavaScript returning to
 | `accounts.view_user`                  | Seeing the user list                    |
 | `accounts.add_user`                   | Adding users                            |
 | `accounts.change_user`                | Editing users, setting their passwords  |
-| `accounts.view_role`                  | Seeing roles and the permission matrix  |
-| `accounts.add_role` / `change_role` / `delete_role` | Managing roles and saving the matrix |
+| `accounts.view_role`                  | Seeing the System Roles and the matrix  |
+| `accounts.view_tag` / `add_tag` / `change_tag` | Seeing and keeping the Tags list |
+| `accounts.set_team_tags`              | Setting someone's Praise Team tags      |
+
+Who holds what is fixed in code (`roles.py`); see
+[[0016-system-roles-and-tags]].
 
 ## Church settings this module depends on
 
-The church's own Roles and their permissions.
+The church's own Tags. The System Roles are the same in every church and
+not a setting.
 
 ## Open questions
 

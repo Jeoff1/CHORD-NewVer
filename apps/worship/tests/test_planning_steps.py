@@ -12,7 +12,7 @@ from apps.core.testing import (
     make_lineup,
     make_service,
     make_song,
-    make_team_part,
+    make_team_tag,
     make_theme,
     make_user,
 )
@@ -40,9 +40,9 @@ def current_step(page):
 class PlanningTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.leader = make_user(roles=["worship_leader"])
-        self.member = make_user(roles=["team_member"])
+        self.pastor = make_user(role="editor")
+        self.leader = make_user(role="editor")
+        self.member = make_user(role="viewer")
         self.service = make_service(name="Sunday test")
 
     def page(self, user, name="service"):
@@ -128,7 +128,7 @@ class NextStepTests(PlanningTestCase):
 
     def test_once_someone_is_assigned_choose_the_songs(self):
         make_theme(self.service)
-        make_assignment(self.service, make_user(first_name="Jo"), make_team_part())
+        make_assignment(self.service, make_user(first_name="Jo"), make_team_tag())
         page = self.page(self.pastor)
         self.assertContains(page, "1 assigned, 0 accepted")
         self.assertIn("Song Lineup", current_step(page))
@@ -136,7 +136,7 @@ class NextStepTests(PlanningTestCase):
 
     def test_a_declined_place_doesnt_count_as_assigned(self):
         make_theme(self.service)
-        make_assignment(self.service, make_user(), make_team_part(), reply="declined")
+        make_assignment(self.service, make_user(), make_team_tag(), reply="declined")
         page = self.page(self.pastor)
         self.assertContains(page, "Nobody yet")
         self.assertIn("Praise Team", current_step(page))
@@ -171,7 +171,7 @@ class NextStepTests(PlanningTestCase):
 
     def test_once_confirmed_the_panel_says_so(self):
         make_theme(self.service)
-        make_assignment(self.service, make_user(), make_team_part())
+        make_assignment(self.service, make_user(), make_team_tag())
         make_lineup(self.service, [make_song()], confirmed=True)
         page = self.page(self.pastor)
         self.assertNotContains(page, 'aria-current="step"')
@@ -334,7 +334,7 @@ class RundownTests(PlanningTestCase):
         )
 
     def test_the_rundown_lists_what_will_be_confirmed(self):
-        part = make_team_part(name="Bass guitar")
+        part = make_team_tag(name="Bass guitar")
         make_assignment(
             self.service, make_user(first_name="Kim", last_name="Cruz"), part
         )

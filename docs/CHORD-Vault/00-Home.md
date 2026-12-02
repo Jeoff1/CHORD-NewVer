@@ -8,6 +8,18 @@ development task.
 
 ## Current status
 
+**System Roles and Tags (2 Dec 2026), branch `system-roles-and-tags`, not
+merged:** how much a person can do is one of five fixed System Roles
+(Administrator, Editor, Scheduler, Schedule Viewer, Viewer) or none, and
+who they are in the church is Tags the church edits (Pastor, Vocals,
+Guitar); everyone in a church is a church member. Tags replaced Team Parts,
+Viewers see only the services they are assigned to, the Editor alone
+builds and confirms lineups (the Pastor's Lock and Send back are retired;
+the mark reads "Edited by <name> (<tags>)"), and existing churches move
+over by migration ([[0016-system-roles-and-tags]], which replaces
+[[0003-editable-roles]]; [[Accounts]], [[Teams]], [[Worship]],
+[[Design-Decisions]], "System Roles and Tags").
+
 **Several services a day (1 Dec 2026), branch `services-same-day`:** a
 church may hold several worship services a day, but no two services, and
 no service and booking, may overlap; Schedule weeks ahead skips taken

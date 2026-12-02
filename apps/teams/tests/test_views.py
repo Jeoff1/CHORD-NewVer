@@ -6,22 +6,22 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.accounts.roles import DEFAULT_ROLE_PERMISSIONS
+from apps.accounts.roles import level_permission_names
 from apps.core.testing import (
     complete_setup,
     first_church,
+    give_team_tags,
     make_assignment,
     make_service,
-    make_team_part,
-    make_team_profile,
+    make_team_tag,
     make_user,
 )
 from apps.teams import rostering
-from apps.teams.models import Assignment, BlackoutDate, TeamProfile
+from apps.teams.models import Assignment, BlackoutDate
 
 MY_SCHEDULE = reverse("teams:my_schedule")
 ROSTER = reverse("teams:roster")
-PARTS = reverse("teams:parts_list")
+TAGS = reverse("accounts:tags_list")
 
 
 def service_page(service):
@@ -49,14 +49,18 @@ def remove_url(assignment):
 class TeamsViewTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.member = make_user(
-            roles=["team_member"], first_name="Kim", last_name="Cruz"
-        )
-        self.office = make_user(roles=["office_staff"])
-        self.bass = make_team_part("Bass guitar")
-        make_team_profile(self.member, [self.bass])
+        # The worship leader is a Scheduler, the pastor an Editor; Office
+        # Staff are Schedule Viewers (decision 0016).
+        self.leader = make_user(role="scheduler")
+        self.pastor = make_user(role="editor")
+        self.member = make_user(role="viewer", first_name="Kim", last_name="Cruz")
+        # Office Staff were Schedule Viewers; since that level is above
+        # Viewer they are on the team. "Not on the team" is now a church
+        # member, with no role (decision 0016).
+        self.office = make_user()
+        self.churchgoer = make_user()
+        self.bass = make_team_tag("Bass guitar")
+        give_team_tags(self.member, [self.bass])
         self.service = make_service()
 
 
@@ -64,10 +68,9 @@ class ModuleSwitchTests(TeamsViewTestCase):
     def pages(self, assignment):
         return [
             MY_SCHEDULE,
-            reverse("teams:my_parts"),
+            reverse("teams:my_tags"),
             reverse("teams:blackout_create"),
             ROSTER,
-            PARTS,
             assign_page(self.service),
             reply_url(assignment),
         ]
@@ -121,26 +124,26 @@ class MySchedulePageTests(TeamsViewTestCase):
         self.assertContains(page, "Away")
 
     def test_a_team_member_edits_their_own_parts(self):
-        drums = make_team_part("Percussion")
+        drums = make_team_tag("Percussion")
         self.client.force_login(self.member)
-        response = self.client.post(reverse("teams:my_parts"), {"parts": [drums.pk]})
+        response = self.client.post(reverse("teams:my_tags"), {"parts": [drums.pk]})
         self.assertRedirects(response, MY_SCHEDULE)
         self.assertEqual(rostering.parts_of(self.member, first_church()), [drums])
 
     def test_people_not_on_the_team_are_refused_my_parts_and_blackouts(self):
-        """Only holders of teams.view_assignment have a Team Profile or
-        Blackout Dates; Office Staff don't."""
+        """Only holders of teams.view_assignment (Viewer and up) choose
+        Praise Team tags or have Blackout Dates; a church member doesn't."""
         day = (
             rostering.church_today(first_church()) + datetime.timedelta(days=60)
         ).isoformat()
         own = BlackoutDate.objects.create(
             church=first_church(),
-            person=self.office,
+            person=self.churchgoer,
             starts_on=rostering.church_today(first_church()),
             ends_on=rostering.church_today(first_church()),
         )
-        self.client.force_login(self.office)
-        for url in (reverse("teams:my_parts"), reverse("teams:blackout_create")):
+        self.client.force_login(self.churchgoer)
+        for url in (reverse("teams:my_tags"), reverse("teams:blackout_create")):
             self.assertEqual(self.client.get(url).status_code, 403, url)
         self.assertEqual(
             self.client.post(
@@ -153,11 +156,11 @@ class MySchedulePageTests(TeamsViewTestCase):
         self.assertEqual(self.client.post(remove).status_code, 403)
         self.assertEqual(
             self.client.post(
-                reverse("teams:my_parts"), {"parts": [self.bass.pk]}
+                reverse("teams:my_tags"), {"parts": [self.bass.pk]}
             ).status_code,
             403,
         )
-        self.assertFalse(TeamProfile.objects.filter(user=self.office).exists())
+        self.assertEqual(rostering.parts_of(self.churchgoer, first_church()), [])
         page = self.client.get(reverse("home"))
         self.assertNotContains(page, ">My schedule</a>")
         self.assertRedirects(
@@ -272,7 +275,7 @@ class AssignViewTests(TeamsViewTestCase):
 
     def test_someone_with_parts_but_not_on_the_team_isnt_offered(self):
         """A profile left from before, without teams.view_assignment."""
-        make_team_profile(self.office, [self.bass])
+        give_team_tags(self.office, [self.bass])
         self.office.first_name, self.office.last_name = "Ola", "Office"
         self.office.save()
         self.client.force_login(self.leader)
@@ -386,37 +389,49 @@ class RosterAndPartsTests(TeamsViewTestCase):
         for user in (self.leader, self.pastor):
             self.client.force_login(user)
             self.assertContains(self.client.get(ROSTER), "Kim Cruz")
-        for user in (self.member, self.office):
+        for user in (self.member, self.office, self.churchgoer):
             self.client.force_login(user)
             self.assertEqual(self.client.get(ROSTER).status_code, 403)
 
-    def test_only_the_leader_edits_someone_elses_parts(self):
-        drums = make_team_part("Percussion")
-        url = reverse("teams:person_parts", kwargs={"pk": self.member.pk})
-        for user in (self.pastor, self.office):
+    def test_schedulers_and_up_set_someone_elses_praise_team_tags(self):
+        drums = make_team_tag("Percussion")
+        url = reverse("teams:person_tags", kwargs={"pk": self.member.pk})
+        for user in (self.member, self.office, self.churchgoer):
             self.client.force_login(user)
             self.assertEqual(
                 self.client.post(url, {"parts": [drums.pk]}).status_code, 403
             )
+        self.client.force_login(self.pastor)
+        self.assertEqual(self.client.get(url).status_code, 200)
         self.client.force_login(self.leader)
-        self.assertContains(self.client.get(url), "Team parts: Kim Cruz")
+        self.assertContains(self.client.get(url), "Praise Team tags: Kim Cruz")
         self.assertRedirects(self.client.post(url, {"parts": [drums.pk]}), ROSTER)
         self.assertEqual(rostering.parts_of(self.member, first_church()), [drums])
 
-    def test_the_leader_keeps_the_team_parts_list(self):
-        self.client.force_login(self.leader)
-        self.assertContains(self.client.get(PARTS), "Acoustic guitar")
+    def test_editors_keep_the_tags_list_schedulers_dont(self):
+        self.client.force_login(self.pastor)
+        self.assertContains(self.client.get(TAGS), "Acoustic guitar")
         response = self.client.post(
-            reverse("teams:parts_create"),
-            {"name": "Strings", "description": "", "sort_order": 70, "is_active": "on"},
+            reverse("accounts:tags_create"),
+            {
+                "name": "Strings",
+                "description": "",
+                "is_team_slot": "on",
+                "sort_order": 70,
+                "is_active": "on",
+            },
         )
-        self.assertRedirects(response, PARTS)
-        self.client.force_login(self.member)
-        self.assertEqual(self.client.get(PARTS).status_code, 403)
+        self.assertRedirects(response, TAGS)
+        self.assertIn(
+            "Strings", [t.name for t in rostering.usable_parts(first_church())]
+        )
+        for user in (self.leader, self.member):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(TAGS).status_code, 403)
 
-    def test_the_sidebar_offers_the_roster_by_permission(self):
+    def test_the_sidebar_offers_the_roster_and_tags_by_permission(self):
         # The Teams tab bar is gone (UI/UX owner, 28 Nov 2026): the sidebar
-        # links the roster, and Team parts stay in Settings.
+        # links the roster, and Tags sit under Members (decision 0016).
         self.client.force_login(self.member)
         page = self.client.get(MY_SCHEDULE)
         self.assertNotContains(page, f'href="{ROSTER}"')
@@ -424,31 +439,24 @@ class RosterAndPartsTests(TeamsViewTestCase):
         self.client.force_login(self.leader)
         page = self.client.get(MY_SCHEDULE)
         self.assertContains(page, f'href="{ROSTER}"')
-        # Team parts are a settings page: in the Settings modal, not the sidebar.
-        content = page.content.decode()
-        sidebar = content[
-            content.index('id="chord-sidebar"') : content.index("</aside>")
-        ]
-        self.assertNotIn(f'href="{PARTS}"', sidebar)
+        self.assertNotContains(page, f'href="{TAGS}"')
+        self.client.force_login(self.pastor)
+        self.assertContains(self.client.get(MY_SCHEDULE), f'href="{TAGS}"')
 
 
 class DefaultRoleTests(TestCase):
-    def test_default_roles_get_the_teams_permissions(self):
-        leader = DEFAULT_ROLE_PERMISSIONS["worship_leader"]
-        self.assertIn("teams.add_assignment", leader)
-        self.assertIn("teams.change_teamprofile", leader)
-        # Phase 9C (owner, 2026-11-26): the pastor assigns the team too.
-        pastor = DEFAULT_ROLE_PERMISSIONS["pastoral_staff"]
-        self.assertIn("teams.add_assignment", pastor)
-        self.assertIn("teams.delete_assignment", pastor)
-        self.assertNotIn("teams.change_teamprofile", pastor)
-        self.assertEqual(
-            [
-                p
-                for p in DEFAULT_ROLE_PERMISSIONS["team_member"]
-                if p.startswith("teams.")
-            ],
-            ["teams.view_assignment"],
-        )
-        member = make_user(roles=["team_member"])
+    def test_the_levels_get_the_teams_permissions(self):
+        # The Scheduler assigns the team and sets Praise Team tags; the
+        # Editor (the pastor) can too, as each level has the ones below it.
+        for level in ("scheduler", "editor"):
+            names = level_permission_names(level)
+            self.assertIn("teams.add_assignment", names)
+            self.assertIn("teams.delete_assignment", names)
+            self.assertIn("accounts.set_team_tags", names)
+        for level in ("viewer", "schedule_viewer"):
+            self.assertEqual(
+                [p for p in level_permission_names(level) if p.startswith("teams.")],
+                ["teams.view_assignment"],
+            )
+        member = make_user(role="viewer")
         self.assertTrue(member.has_perm("teams.view_assignment"))

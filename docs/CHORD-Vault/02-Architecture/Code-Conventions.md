@@ -201,9 +201,12 @@ Personal files (member photos, uploaded documents) use
 ## A new Module's permissions
 
 Model permissions appear in the permission matrix automatically, once the
-Module's app is listed in the Module registry. To give default roles a new
-permission, add it to `DEFAULT_ROLE_PERMISSIONS` in
-`apps/accounts/roles.py` ([[0003-editable-roles]]).
+Module's app is listed in the Module registry. To give a System Role a new
+permission, add it to the lowest level that should hold it in
+`LEVEL_PERMISSIONS` in `apps/accounts/roles.py` (the levels above inherit
+it; one every church member holds goes in `MEMBER_PERMISSIONS`);
+`sync_levels` applies it after the next migrate
+([[0016-system-roles-and-tags]]).
 
 ## Tests
 
@@ -211,10 +214,14 @@ permission, add it to `DEFAULT_ROLE_PERMISSIONS` in
   on a temporary PostgreSQL test database.
 - `apps/core/testing.py` has the shared test-data builders. Add new
   builders there instead of repeating setup code in each test.
-  - `make_user(roles=[...], perms=[...], church=None)`: a user with a
-    Membership in `church` (the first church by default; `church=False`
-    for none). `perms` go on a role of the user's own, because
-    permissions come only from roles ([[0014-church-platform]]).
+  - `make_user(role=None, perms=[...], tags=(), church=None)`: a user
+    with a Membership in `church` (the first church by default;
+    `church=False` for none). `role` is a System Role's key ("editor");
+    none makes a church member. `perms` go, with the role's permissions,
+    on a test-only role of the user's own, for tests of one permission
+    (no real level is like it). `tags` go on the Membership.
+  - `role_key(user, church=None)`: the key of the user's System Role, or
+    None
   - `make_church(name="Other Church")`: a church with its defaults, as
     registering one gives (`seed_church`)
   - `first_church()`: the church the builders use unless given another.
@@ -238,12 +245,16 @@ permission, add it to `DEFAULT_ROLE_PERMISSIONS` in
   - `make_occasion_type(**fields)`: an active Occasion Type, 120 minutes
   - `make_occasion(occasion_type=None, **fields)`: an Occasion two weeks
     from now, stored directly (no clash check)
-  - `make_team_part(name=None)`: a Team Part with a unique name (the
-    seeded defaults exist too)
-  - `make_team_profile(user, parts=())`
+  - `make_tag(name=None, **fields)`: a Tag (a label unless
+    `is_team_slot=True`) with a unique name (the seeded ones exist too)
+  - `make_team_tag(name=None)`: a Praise Team tag
+  - `give_team_tags(user, parts=())`: makes them the user's Praise Team
+    tags, keeping their labels
   - `make_assignment(service, person, part=None, reply="pending")`: an
     Assignment stored directly (the rules refuse past services); the
-    person gets the part in their Team Profile
+    person gets the part as a Praise Team tag. A Viewer sees a lineup only
+    of a service they are assigned to, so tests of what the team sees
+    assign them
   - `TEST_PASSWORD`
   - `SPOTIFY_TEST_SETTINGS`: use with `override_settings(**...)` for
     Spotify set up with made-up credentials and token key.

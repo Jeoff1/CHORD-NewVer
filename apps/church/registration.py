@@ -36,7 +36,7 @@ def register_church(name, *, user=None, account_form=None, details=None):
     church = ChurchProfile.objects.create(name=name.strip(), **(details or {}))
     seed_church(church)
     administrator = Role.objects.get(church=church, key=ADMINISTRATOR)
-    Membership.objects.create(user=user, church=church).roles.add(administrator)
+    Membership.objects.create(user=user, church=church, role=administrator)
     church.setup_completed = setup_requirements_met(church)
     if church.setup_completed:
         church.save(update_fields=["setup_completed", "updated_at"])

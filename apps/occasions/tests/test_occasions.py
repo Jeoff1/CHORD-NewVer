@@ -43,13 +43,9 @@ class OccasionTestCase(TestCase):
     def setUp(self):
         complete_setup()
         self.wedding = make_occasion_type(name="Garden wedding", length_minutes=120)
-        self.member = make_user(
-            roles=["church_member"], first_name="Rosa", last_name="Lim"
-        )
-        self.pastor = make_user(
-            roles=["pastoral_staff"], first_name="Pat", last_name="Pastor"
-        )
-        self.team = make_user(roles=["team_member"])
+        self.member = make_user(first_name="Rosa", last_name="Lim")
+        self.pastor = make_user(role="editor", first_name="Pat", last_name="Pastor")
+        self.team = make_user(role="viewer")
 
     def ask(self, starts_at=None, person=None, occasion_type=None, who="Ana and Ben"):
         return rules.request_occasion(
@@ -68,30 +64,29 @@ class SetupTests(TestCase):
         self.assertFalse(rules.requestable_types(first_church()).exists())
 
     def test_default_permissions(self):
-        defaults = roles.DEFAULT_ROLE_PERMISSIONS
-        pastoral = defaults["pastoral_staff"]
+        # The Editor handles occasions; every church member may request one
+        # (decision 0016).
+        editor = roles.level_permission_names("editor")
         for codename in ("add_occasion", "change_occasion", "approve_occasion"):
-            self.assertIn(f"occasions.{codename}", pastoral)
-        for key in ("church_member", "pastoral_staff", "worship_leader"):
-            self.assertIn(rules.REQUEST, defaults[key], key)
-        for key in ("office_staff", "pastoral_staff", "worship_leader"):
-            self.assertIn(rules.VIEW, defaults[key], key)
-        for key in ("church_member", "team_member"):
-            self.assertNotIn(rules.VIEW, defaults[key], key)
-        for key in ("office_staff", "worship_leader", "church_member", "team_member"):
-            self.assertNotIn(rules.APPROVE, defaults[key], key)
-            self.assertNotIn("occasions.add_occasion", defaults[key], key)
+            self.assertIn(f"occasions.{codename}", editor)
+        self.assertIn(rules.VIEW, editor)
+        self.assertIn(rules.REQUEST, roles.MEMBER_PERMISSIONS)
+        for key in ("scheduler", "schedule_viewer", "viewer"):
+            granted = roles.level_permission_names(key)
+            self.assertNotIn(rules.VIEW, granted, key)
+            self.assertNotIn(rules.APPROVE, granted, key)
+            self.assertNotIn("occasions.add_occasion", granted, key)
 
     def test_the_module_opens_for_viewers_and_requesters(self):
         complete_setup()
         module = MODULES_BY_CODE["occasions"]
-        self.assertTrue(module.can_open(make_user(roles=["church_member"])))
-        self.assertTrue(module.can_open(make_user(roles=["office_staff"])))
-        self.assertFalse(module.can_open(make_user(roles=["team_member"])))
+        # Every church member may request one, so it opens for all.
+        for role in (None, "viewer", "schedule_viewer", "editor"):
+            self.assertTrue(module.can_open(make_user(role=role)), role)
 
     def test_switched_off_examples_cant_be_requested(self):
         complete_setup()
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         response = self.client.get(reverse("occasions:request"))
         self.assertRedirects(response, reverse("occasions:my_requests"))
 
@@ -324,16 +319,20 @@ class OccasionPageTests(OccasionTestCase):
             reverse("occasions:my_requests"),
         )
         self.client.force_login(self.team)
-        self.assertEqual(self.client.get(reverse("occasions:home")).status_code, 403)
+        self.assertRedirects(
+            self.client.get(reverse("occasions:home")),
+            reverse("occasions:my_requests"),
+        )
 
     def test_people_without_the_permissions_are_refused(self):
         occasion = make_occasion(self.wedding)
         detail = reverse("occasions:detail", kwargs={"public_id": occasion.public_id})
-        office = make_user(roles=["office_staff"])
-        self.client.force_login(office)
+        self.client.force_login(self.pastor)
         self.assertEqual(self.client.get(detail).status_code, 200)
+        scheduler = make_user(role="scheduler")
+        self.client.force_login(scheduler)
         self.assertEqual(self.client.get(reverse("occasions:create")).status_code, 403)
-        for person in (self.member, self.team):
+        for person in (self.member, self.team, scheduler):
             self.client.force_login(person)
             with self.subTest(person=person.username):
                 self.assertEqual(self.client.get(detail).status_code, 403)
@@ -405,7 +404,7 @@ class RequestPageTests(OccasionTestCase):
     def test_withdrawing_only_your_own(self):
         record = self.ask()
         url = reverse("occasions:withdraw", kwargs={"public_id": record.public_id})
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         self.assertEqual(self.client.post(url).status_code, 404)
         self.client.force_login(self.member)
         self.assertRedirects(self.client.post(url), reverse("occasions:my_requests"))
@@ -461,7 +460,7 @@ class RequestPageTests(OccasionTestCase):
 
     def test_only_approvers_decide(self):
         record = self.ask()
-        leader = make_user(roles=["worship_leader"])
+        leader = make_user(role="scheduler")
         for person in (self.member, leader, self.team):
             self.client.force_login(person)
             with self.subTest(person=person.username):

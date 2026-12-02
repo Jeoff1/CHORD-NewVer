@@ -54,7 +54,7 @@ class VisitorSignUpTestCase(TestCase):
             first_church(), name="Riverside Church", show_in_directory=True
         )
         self.wedding = offer_wedding(self.church)
-        self.approver = make_user(church=self.church, roles=["pastoral_staff"])
+        self.approver = make_user(church=self.church, role="editor")
         self.url = reverse(
             "public_requests:request",
             kwargs={"slug": self.church.slug, "type_pk": self.wedding.pk},
@@ -125,9 +125,8 @@ class SignUpFlowTests(VisitorSignUpTestCase):
         self.assertEqual(self.client.session[SESSION_KEY], self.church.pk)
         membership = Membership.objects.get(user=user)
         self.assertEqual(membership.church, self.church)
-        self.assertEqual(
-            [role.key for role in membership.roles.all()], ["church_member"]
-        )
+        # No role: a church member there (decision 0016).
+        self.assertIsNone(membership.role)
         event = AuditEvent.objects.get(
             church=self.church, changes__Account__1="Made when requesting a service"
         )
@@ -239,7 +238,7 @@ class MailServerTests(VisitorSignUpTestCase):
 class ExistingAccountTests(VisitorSignUpTestCase):
     def test_an_email_with_an_account_signs_in_and_sends(self):
         other = complete_setup(make_church("Hilltop Chapel"))
-        ben = make_user(church=other, email="ben@example.com", roles=["administrator"])
+        ben = make_user(church=other, email="ben@example.com", role="administrator")
         self.ask()
         page = self.account(email="BEN@example.com")
         self.assertContains(page, "Sign in to send your request")

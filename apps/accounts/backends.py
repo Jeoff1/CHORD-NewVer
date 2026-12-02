@@ -1,8 +1,9 @@
-"""Permissions per church (decision 0014).
+"""Permissions per church (decisions 0014 and 0016).
 
-A user's permissions are those of the roles in their active Membership in
-the **Current Church**, and nothing else: not ``user.groups``, and not
-permissions given straight to a user. Every ``has_perm``,
+A user's permissions come from their active Membership in the **Current
+Church**, and nothing else: not ``user.groups``, and not permissions given
+straight to a user. Every church member holds ``MEMBER_PERMISSIONS``; their
+System Role, if any, adds its own. Every ``has_perm``,
 ``PermissionRequiredMixin`` and template ``perms`` check stays Django's
 own, and now answers for the Current Church. Active superusers hold every
 permission (Django checks that before asking any backend).
@@ -23,8 +24,8 @@ def church_of(user):
 
 class ChurchRoleBackend(ModelBackend):
     """Signs people in like ModelBackend, by username or by email (owner,
-    27 Nov 2026); permissions come from the roles of their Membership in
-    the Current Church."""
+    27 Nov 2026); permissions come from their Membership in the Current
+    Church: a church member's, plus their System Role's."""
 
     def authenticate(self, request, username=None, password=None, **kwargs):
         # An email that is no account's username finds the one account with
@@ -55,10 +56,29 @@ class ChurchRoleBackend(ModelBackend):
             return set()
         cache = user_obj.__dict__.setdefault("_church_perm_cache", {})
         if church.pk not in cache:
-            held = Permission.objects.filter(
-                group__role__memberships__user=user_obj,
-                group__role__memberships__church=church,
-                group__role__memberships__is_active=True,
-            ).values_list("content_type__app_label", "codename")
-            cache[church.pk] = {f"{app}.{codename}" for app, codename in held}
+            cache[church.pk] = membership_permissions(user_obj, church)
         return cache[church.pk]
+
+
+def membership_permissions(user, church):
+    """The "app_label.codename" permissions ``user`` holds through their
+    active Membership in ``church``: none without one."""
+    from .models import Membership
+    from .roles import MEMBER_PERMISSIONS
+
+    membership = (
+        Membership.objects.filter(user=user, church=church, is_active=True)
+        .only("role_id")
+        .first()
+    )
+    if membership is None:
+        return set()
+    held = set(MEMBER_PERMISSIONS)
+    if membership.role_id is not None:
+        held |= {
+            f"{app}.{codename}"
+            for app, codename in Permission.objects.filter(
+                group=membership.role_id
+            ).values_list("content_type__app_label", "codename")
+        }
+    return held

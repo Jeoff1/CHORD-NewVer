@@ -6,7 +6,7 @@
 {% block content %}
   {# The result of accounts in a batch (29 Nov 2026). The Temporary Passwords exist only on this page, which is never cached. #}
   {% url 'accounts:user_list' as users_url %}{% include "includes/back_link.html" with url=users_url label="Users" %}
-  {% page_header "Users added" subtitle="New accounts get the role "|add:role.title|add:" in this church." %}{% endpage_header %}
+  {% if role %}{% page_header "Users added" subtitle="New accounts get the System Role "|add:role.title|add:" in this church." %}{% endpage_header %}{% else %}{% page_header "Users added" subtitle="New accounts are church members here, with no System Role." %}{% endpage_header %}{% endif %}
 
   {% if created %}
     {% if not_emailed %}

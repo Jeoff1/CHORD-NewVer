@@ -9,8 +9,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import models, transaction
 from django.db.models import Count, Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,9 +20,7 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 from django.views.generic import (
     CreateView,
-    DeleteView,
     FormView,
-    ListView,
     RedirectView,
     TemplateView,
     UpdateView,
@@ -41,20 +38,24 @@ from .forms import (
     EmailCodeForm,
     PersonalInfoForm,
     ProfileForm,
-    RoleForm,
     UserCreateForm,
     UserEditForm,
 )
 from .memberships import is_last_administrator, may_manage_account
-from .models import Membership, Role, User
-from .roles import managed_permissions
+from .models import Membership, Role, Tag, User
+from .roles import LEVEL_KEYS, MEMBER_PERMISSIONS, managed_permissions
 
 logger = logging.getLogger(__name__)
 
 
+def _role_title(user, church):
+    role = user.role_in(church)
+    return role.title if role else ""
+
+
 def user_audit_fields(church):
-    """What the audit trail records about a user; their roles are those in
-    ``church`` (decision 0014)."""
+    """What the audit trail records about a user; their System Role and Tags
+    are those in ``church`` (decisions 0014 and 0016)."""
     return {
         "Username": "username",
         "First name": "first_name",
@@ -63,15 +64,11 @@ def user_audit_fields(church):
         "Suffix": "suffix",
         "Email": "email",
         "Active": "is_active",
-        "Roles": lambda user: [role.title for role in user.roles_in(church)],
+        "System Role": lambda user: _role_title(user, church),
+        "Tags": lambda user: [tag.name for tag in user.tags_in(church)],
     }
 
 
-ROLE_AUDIT_FIELDS = {
-    "Name": "title",
-    "Description": "description",
-    "Permissions": lambda role: [p.name for p in role.permissions.all()],
-}
 PASSWORD_CHANGE = {"Password": ["", "(new password set)"]}
 
 
@@ -295,6 +292,13 @@ class UserListView(StaffMixin, FilteredListView):
         status = self.request.GET.get("status", "active")
         return status if status in (*self.STATUSES, "all") else "active"
 
+    def get_tag(self):
+        """The Tag chosen to filter by (``?tag=``), or None."""
+        value = self.request.GET.get("tag", "")
+        if not value.isdigit():
+            return None
+        return Tag.objects.for_church(self.request.church).filter(pk=value).first()
+
     def get_queryset(self):
         queryset = (
             super()
@@ -303,9 +307,9 @@ class UserListView(StaffMixin, FilteredListView):
             .prefetch_related(
                 Prefetch(
                     "memberships",
-                    queryset=Membership.objects.filter(
-                        church=self.request.church
-                    ).prefetch_related("roles"),
+                    queryset=Membership.objects.filter(church=self.request.church)
+                    .select_related("role")
+                    .prefetch_related("tags"),
                     to_attr="church_memberships",
                 )
             )
@@ -314,11 +318,20 @@ class UserListView(StaffMixin, FilteredListView):
         status = self.get_status()
         if status != "all":
             queryset = queryset.filter(is_active=self.STATUSES[status])
-        return queryset
+        tag = self.get_tag()
+        if tag is not None:
+            queryset = queryset.filter(
+                memberships__in=Membership.objects.filter(
+                    church=self.request.church, tags=tag
+                )
+            )
+        return queryset.distinct()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["status"] = self.get_status()
+        context["tag"] = self.get_tag()
+        context["tags"] = Tag.objects.for_church(self.request.church).active()
         return context
 
 
@@ -356,11 +369,12 @@ class UserCreateView(StaffMixin, FormPageMixin, CreateView):
         return response
 
 
-HISTORY_FIELDS = ("Roles", "Active")
+# "Roles" is how entries before System Roles (2 Dec 2026) recorded them.
+HISTORY_FIELDS = ("System Role", "Roles", "Tags", "Active")
 
 
 def role_history(user, church):
-    """The user's role and active-status changes in ``church`` from the
+    """The user's role, tag and active-status changes in ``church`` from the
     Audit Trail, newest first: (event, [(label, before, after), ...])."""
     events = (
         AuditEvent.objects.for_church(church)
@@ -383,7 +397,7 @@ def role_history(user, church):
 
 
 class UserUpdateView(StaffMixin, FormPageMixin, UpdateView):
-    """Edit a user. A change of roles or active status never deletes what
+    """Edit a user. A change of role or active status never deletes what
     they did before. When it takes away something a Module ties to a
     permission (such as their places on coming services' teams), the form
     lists it first, and the editor chooses to end or keep it (Phase 9A, A2).
@@ -432,7 +446,7 @@ class UserUpdateView(StaffMixin, FormPageMixin, UpdateView):
         found = role_changes.consequences(
             form.instance,
             church=self.request.church,
-            roles=list(form.cleaned_data["roles"]),
+            role=form.cleaned_data["role"],
             is_active=form.cleaned_data["is_active"],
         )
         choice = self.request.POST.get("after_change")
@@ -557,178 +571,71 @@ class UserSetPasswordView(StaffMixin, FormPageMixin, FormView):
         return super().form_valid(form)
 
 
-# --- Roles -------------------------------------------------------------------
+# --- System Roles (decision 0016) ---------------------------------------------
 
 
-class RoleListView(StaffMixin, ListView):
+class RoleListView(StaffMixin, TemplateView):
+    """The System Roles as a ranked ladder, highest first, with how many
+    people hold each, and a note that everyone in the church is a church
+    member. Nothing here is editable."""
+
     permission_required = "accounts.view_role"
     template_name = "accounts/role_list.html"
 
-    def get_queryset(self):
-        return Role.objects.filter(church=self.request.church).annotate(
-            user_count=Count("memberships", distinct=True)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        church = self.request.church
+        levels = (
+            Role.objects.filter(church=church, key__in=LEVEL_KEYS)
+            .annotate(
+                user_count=Count(
+                    "memberships",
+                    filter=models.Q(memberships__is_active=True),
+                    distinct=True,
+                )
+            )
+            .order_by("rank")
         )
-
-
-class RoleCreateView(StaffMixin, FormPageMixin, CreateView):
-    permission_required = "accounts.add_role"
-    form_class = RoleForm
-    page_title = "Add role"
-    intro = "After adding the role, choose its permissions in the permission matrix."
-    submit_label = "Add role"
-    success_url = reverse_lazy("accounts:role_list")
-    cancel_url = reverse_lazy("accounts:role_list")
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["church"] = self.request.church
-        return kwargs
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        record_change(
-            self.request.user,
-            self.object,
-            AuditEvent.Action.CREATED,
-            diff({}, snapshot(self.object, ROLE_AUDIT_FIELDS)),
+        context.update(
+            levels=levels,
+            member_count=Membership.objects.filter(
+                church=church, is_active=True, role=None
+            ).count(),
         )
-        messages.success(self.request, f"Role {self.object.title} was added.")
-        return response
-
-
-class RoleUpdateView(StaffMixin, FormPageMixin, UpdateView):
-    permission_required = "accounts.change_role"
-    model = Role
-    form_class = RoleForm
-    success_url = reverse_lazy("accounts:role_list")
-    cancel_url = reverse_lazy("accounts:role_list")
-
-    def get_page_title(self):
-        return f"Edit role: {self.object.title}"
-
-    def get_queryset(self):
-        return Role.objects.filter(church=self.request.church)
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs["church"] = self.request.church
-        self.before = snapshot(self.object, ROLE_AUDIT_FIELDS)
-        return kwargs
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        record_change(
-            self.request.user,
-            self.object,
-            AuditEvent.Action.CHANGED,
-            diff(self.before, snapshot(self.object, ROLE_AUDIT_FIELDS)),
-        )
-        messages.success(self.request, f"Role {self.object.title} was saved.")
-        return response
-
-
-class RoleDeleteView(StaffMixin, DeleteView):
-    permission_required = "accounts.delete_role"
-    model = Role
-    template_name = "accounts/role_confirm_delete.html"
-    success_url = reverse_lazy("accounts:role_list")
-
-    def get_queryset(self):
-        return Role.objects.filter(church=self.request.church)
-
-    def get_object(self, queryset=None):
-        role = super().get_object(queryset)
-        if role.is_administrator:
-            raise PermissionDenied("The Administrator role can't be deleted.")
-        return role
-
-    def form_valid(self, form):
-        role = self.object
-        record_change(
-            self.request.user,
-            role,
-            AuditEvent.Action.DELETED,
-            diff(snapshot(role, ROLE_AUDIT_FIELDS), {}),
-        )
-        messages.success(self.request, f"Role {role.title} was deleted.")
-        return super().form_valid(form)
+        return context
 
 
 class PermissionMatrixView(StaffMixin, TemplateView):
-    """Every managed permission against every role, as checkboxes.
-
-    Anyone who can view roles sees it; saving needs ``change_role``. The
-    Administrator column is fixed: it always has every permission.
-    """
+    """Every managed permission against the church member and each System
+    Role, highest first. Read-only: the levels are fixed (decision 0016)."""
 
     permission_required = "accounts.view_role"
     template_name = "accounts/permission_matrix.html"
 
-    def get_roles(self):
-        return list(
-            Role.objects.filter(church=self.request.church).prefetch_related(
-                "permissions"
-            )
-        )
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        roles = self.get_roles()
+        roles = list(
+            Role.objects.filter(church=self.request.church, key__in=LEVEL_KEYS)
+            .order_by("rank")
+            .prefetch_related("permissions")
+        )
         held = {role.pk: {p.pk for p in role.permissions.all()} for role in roles}
         sections = []
         for app_label, perms in groupby(
             managed_permissions(), key=lambda p: p.content_type.app_label
         ):
-            rows = [
-                (
-                    perm,
-                    [
-                        (role, role.is_administrator or perm.pk in held[role.pk])
-                        for role in roles
-                    ],
-                )
-                for perm in perms
-            ]
+            rows = []
+            for perm in perms:
+                name = f"{perm.content_type.app_label}.{perm.codename}"
+                member = name in MEMBER_PERMISSIONS
+                cells = [
+                    member or role.is_administrator or perm.pk in held[role.pk]
+                    for role in roles
+                ]
+                rows.append((perm, member, cells))
             sections.append((django_apps.get_app_config(app_label).verbose_name, rows))
-        context.update(
-            roles=roles,
-            sections=sections,
-            can_edit=self.request.user.has_perm("accounts.change_role"),
-        )
+        context.update(roles=roles, sections=sections)
         return context
-
-    def post(self, request, *args, **kwargs):
-        if not request.user.has_perm("accounts.change_role"):
-            raise PermissionDenied
-        managed = {p.pk: p for p in managed_permissions()}
-        changed = []
-        for role in self.get_roles():
-            if role.is_administrator:
-                continue
-            before = snapshot(role, ROLE_AUDIT_FIELDS)
-            selected = {
-                int(pk)
-                for pk in request.POST.getlist(f"role-{role.pk}")
-                if pk.isdigit() and int(pk) in managed
-            }
-            current = {p.pk for p in role.permissions.all() if p.pk in managed}
-            if selected == current:
-                continue
-            role.permissions.add(*[managed[pk] for pk in selected - current])
-            role.permissions.remove(*[managed[pk] for pk in current - selected])
-            role = Role.objects.prefetch_related("permissions").get(pk=role.pk)
-            record_change(
-                request.user,
-                role,
-                AuditEvent.Action.CHANGED,
-                diff(before, snapshot(role, ROLE_AUDIT_FIELDS)),
-            )
-            changed.append(role.title)
-        if changed:
-            messages.success(request, f"Permissions saved for: {', '.join(changed)}.")
-        else:
-            messages.info(request, "No permissions changed.")
-        return redirect("accounts:permission_matrix")
 
 
 # --- Accounts and churches (Phase 9B, decision 0014) ---------------------------
@@ -747,7 +654,7 @@ class SignUpRedirectView(RedirectView):
 
 class AddExistingAccountView(StaffMixin, FormPageMixin, FormView):
     """Add someone who already has an account to this church, by their
-    exact username or email, with the roles they get here."""
+    exact username or email, with the System Role they get here."""
 
     permission_required = "accounts.add_user"
     form_class = AddExistingAccountForm
@@ -755,7 +662,7 @@ class AddExistingAccountView(StaffMixin, FormPageMixin, FormView):
     intro = (
         "For someone who already has a CHORD account, for example one they "
         "made themselves or use in another church. They keep their own "
-        "password; this church gives them roles."
+        "password; this church gives them their System Role here."
     )
     submit_label = "Add to this church"
     success_url = reverse_lazy("accounts:user_list")
@@ -775,7 +682,7 @@ class AddExistingAccountView(StaffMixin, FormPageMixin, FormView):
             AuditEvent.Action.CHANGED,
             {
                 "Membership": ["", "Added to this church"],
-                "Roles": ["", [role.title for role in membership.roles.all()]],
+                "System Role": ["", membership.role.title if membership.role else ""],
             },
             church=self.request.church,
         )
@@ -785,7 +692,7 @@ class AddExistingAccountView(StaffMixin, FormPageMixin, FormView):
 
 class RemoveMembershipView(StaffMixin, View):
     """Take someone out of this church (POST). Their account and history
-    stay; only their place and roles here go. Never the last
+    stay; only their place, role and tags here go. Never the last
     administrator, and never yourself."""
 
     permission_required = "accounts.change_user"
@@ -804,20 +711,22 @@ class RemoveMembershipView(StaffMixin, View):
                 "administrator first.",
             )
             return back
-        if role_changes.consequences(person, church=church, roles=[], is_active=False):
+        if role_changes.consequences(
+            person, church=church, role=None, is_active=True, member=False
+        ):
             messages.error(
                 request,
                 "They still hold places on coming services. Take away their "
-                "roles first; that page lets you end or keep those places.",
+                "role first; that page lets you end or keep those places.",
             )
             return back
-        roles = [role.title for role in person.roles_in(church)]
+        role = _role_title(person, church)
         person.memberships.filter(church=church).delete()
         record_change(
             request.user,
             person,
             AuditEvent.Action.CHANGED,
-            {"Membership": ["In this church", "Removed"], "Roles": [roles, []]},
+            {"Membership": ["In this church", "Removed"], "System Role": [role, ""]},
             church=church,
         )
         messages.success(request, f"{person.username} was removed from this church.")
@@ -929,7 +838,8 @@ def sign_in_url(request):
 
 @method_decorator(never_cache, name="dispatch")
 class BatchAccountsView(StaffMixin, FormPageMixin, FormView):
-    """Accounts for a pasted list of people, with one role (``batch.py``).
+    """Accounts for a pasted list of people, with one System Role or none
+    (``batch.py``).
     The result shows the Temporary Passwords once, with a CSV built into the
     page: never stored, logged or audited, and the page is never cached."""
 
@@ -941,7 +851,7 @@ class BatchAccountsView(StaffMixin, FormPageMixin, FormView):
         "Each new person gets an email with a temporary password. At first "
         "sign-in they confirm their email with a code, then choose their own "
         "password. Someone who already has a CHORD account joins this church "
-        "with the role and keeps their password."
+        "with that role and keeps their password."
     )
     submit_label = "Add users"
     cancel_url = reverse_lazy("accounts:user_list")

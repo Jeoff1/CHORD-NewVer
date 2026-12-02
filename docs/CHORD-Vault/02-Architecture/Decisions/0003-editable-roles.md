@@ -1,6 +1,10 @@
 ---
-status: accepted
+status: superseded
 ---
+
+> **Superseded on 2026-12-02 by [[0016-system-roles-and-tags]]:** churches no
+> longer edit roles; access is five fixed System Roles and identity is
+> church-edited Tags. Kept as the record of the earlier choice.
 
 # Editable roles on Django groups, with a fixed Administrator
 

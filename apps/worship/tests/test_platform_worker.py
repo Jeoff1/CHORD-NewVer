@@ -89,7 +89,7 @@ class TwoChurchesOneWorkerTests(TestCase):
 
         self.runs = []
         for church in (self.a, self.b):
-            leader = make_user(church=church, roles=["worship_leader"])
+            leader = make_user(church=church, role="editor")
             service = make_service(church=church)
             make_theme(
                 service,

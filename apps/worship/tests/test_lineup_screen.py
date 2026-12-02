@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from apps.core.testing import (
     complete_setup,
+    make_assignment,
     make_lineup,
     make_service,
     make_song,
@@ -28,9 +29,11 @@ class LineupScreenTests(TestCase):
             confirmed=False,
         )
         self.items = list(self.lineup.items.order_by("position"))
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.member = make_user(roles=["team_member"])
+        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="editor")
+        self.member = make_user(role="viewer")
+        # A Viewer sees the lineups of services they are assigned to (0016).
+        make_assignment(self.service, self.member)
 
     def test_the_leader_gets_confirm_more_and_song_rows(self):
         self.client.force_login(self.leader)
@@ -55,10 +58,12 @@ class LineupScreenTests(TestCase):
         self.assertContains(page, 'id="playlist-title"')
         self.assertNotContains(page, "Saved when the lineup is confirmed.")
 
-    def test_the_pastor_also_gets_send_back(self):
-        self.client.force_login(self.pastor)
-        page = self.client.get(url(self.service, "lineup"))
-        self.assertContains(page, ">Send back to the worship leader</a>")
+    def test_nobody_gets_send_back(self):
+        # Retired with the Pastor's Lock (decision 0016).
+        for user in (self.pastor, self.leader):
+            self.client.force_login(user)
+            page = self.client.get(url(self.service, "lineup"))
+            self.assertNotContains(page, "Send back")
 
     def test_a_locked_song_has_no_swap_or_remove(self):
         item = self.items[0]
@@ -106,14 +111,9 @@ class LineupScreenTests(TestCase):
             with self.subTest(address):
                 self.assertEqual(self.client.post(address).status_code, 403)
         for address in (
-            url(self.service, "lineup_send_back"),
             url(self.service, "lineup_swap", pk=item.pk),
             url(self.service, "lineup_item", pk=item.pk),
             url(self.service, "lineup_add"),
         ):
             with self.subTest(address):
                 self.assertEqual(self.client.get(address).status_code, 403)
-        self.client.force_login(self.leader)
-        self.assertEqual(
-            self.client.get(url(self.service, "lineup_send_back")).status_code, 403
-        )

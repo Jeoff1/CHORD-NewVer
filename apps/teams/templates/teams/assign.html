@@ -27,7 +27,7 @@
       {% if closed %}
         <div class="alert alert-secondary">{{ closed }}</div>
       {% elif not parts %}
-        <p class="text-body-secondary">There are no team parts yet.{% if perms.teams.add_teampart %} <a href="{% url 'teams:parts_list' %}">Add team parts</a>.{% endif %}</p>
+        <p class="text-body-secondary">There are no Praise Team tags yet.{% if perms.accounts.add_tag %} <a href="{% url 'accounts:tags_list' %}">Add Praise Team tags</a>.{% endif %}</p>
       {% else %}
         <section class="card shadow-sm" aria-labelledby="parts-title">
           <div class="card-body">
@@ -49,7 +49,7 @@
                 </form>
               {% else %}
                 {% label "worship_service" as service_word %}
-                <p class="text-body-secondary mb-0">Nobody else can take {{ part }} at this {{ service_word|lower }}. Only people whose Team Profile has it can be assigned.</p>
+                <p class="text-body-secondary mb-0">Nobody else can take {{ part }} at this {{ service_word|lower }}. Only people with the {{ part }} tag can be assigned.</p>
               {% endif %}
               {% if unavailable %}
                 <h4 class="h6 mt-3">Can't be assigned</h4>

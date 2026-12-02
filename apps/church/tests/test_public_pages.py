@@ -25,7 +25,7 @@ from apps.core.testing import (
     make_member,
     make_service,
     make_song,
-    make_team_part,
+    make_team_tag,
     make_theme,
     make_user,
 )
@@ -79,10 +79,10 @@ class PublicPagesTestCase(TestCase):
         cls.funeral.offered_publicly = True  # offered, but switched off
         cls.funeral.save()
 
-        cls.member = make_user(church=cls.church, roles=["church_member"])
-        cls.approver = make_user(church=cls.church, roles=["pastoral_staff"])
+        cls.member = make_user(church=cls.church)
+        cls.approver = make_user(church=cls.church, role="editor")
         cls.other_church = complete_setup(make_church("Hilltop Chapel"))
-        cls.outsider = make_user(church=cls.other_church, roles=["administrator"])
+        cls.outsider = make_user(church=cls.other_church, role="administrator")
         cls.hidden = complete_setup(make_church("Hidden Hall"), show_in_directory=False)
         cls.hidden_type = OccasionType.objects.for_church(cls.hidden).get(
             name="Wedding"
@@ -105,7 +105,7 @@ class PublicPagesTestCase(TestCase):
         make_chord_sheet(song, chordpro=f"{{title: {PRIVATE}}}\n[G]{PRIVATE} chords")
         make_lineup(cls.service, [song])
         make_member(first_name=PRIVATE, last_name="Person")
-        make_assignment(cls.service, cls.member, make_team_part(name=f"{PRIVATE} part"))
+        make_assignment(cls.service, cls.member, make_team_tag(name=f"{PRIVATE} part"))
 
         Announcement.objects.create(
             church=cls.church,
@@ -336,9 +336,9 @@ class HomepageTests(PublicPagesTestCase):
         # Its own members too; only the people who manage it (its Current
         # Church and church.change_churchprofile) open it, to edit it (Church
         # CMS, 28 Nov 2026), and they are told it isn't public.
-        self.visit_as(make_user(church=self.hidden, roles=["team_member"]))
+        self.visit_as(make_user(church=self.hidden, role="viewer"))
         self.assertEqual(self.client.get(home_url(self.hidden)).status_code, 404)
-        self.visit_as(make_user(church=self.hidden, roles=["administrator"]))
+        self.visit_as(make_user(church=self.hidden, role="administrator"))
         page = self.client.get(home_url(self.hidden))
         self.assertContains(page, "it isn't public yet")
 
@@ -557,7 +557,7 @@ class RequestThisServiceTests(PublicPagesTestCase):
 
     def test_what_isnt_offered_publicly_is_404(self):
         church_b_type = OccasionType.objects.for_church(self.other_church).first()
-        hidden_member = make_user(church=self.hidden, roles=["administrator"])
+        hidden_member = make_user(church=self.hidden, role="administrator")
         for who, user in (*self.visitors(), ("hidden church's own", hidden_member)):
             self.visit_as(user)
             with self.subTest(who=who):

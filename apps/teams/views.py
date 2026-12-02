@@ -1,8 +1,9 @@
-"""Teams pages: My schedule, Team Profiles, Blackout Dates, Swap Requests
-and the service team (Design-Decisions, Phase 8)."""
+"""Teams pages: My schedule, Praise Team tags, Blackout Dates, Swap
+Requests and the service team (Design-Decisions, Phase 8; decision 0016)."""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db.models import Prefetch
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
@@ -10,6 +11,7 @@ from django.utils.functional import cached_property
 from django.views import View
 from django.views.generic import FormView, ListView, TemplateView
 
+from apps.accounts.models import Membership, Tag
 from apps.church.modules import ModuleRequiredMixin, is_enabled
 from apps.church.scoping import get_in_church
 from apps.core.people import display_name
@@ -20,9 +22,11 @@ from apps.worship.views.base import service_url
 
 from . import rostering
 from .forms import AssignForm, BlackoutForm, PartsForm, SwapRequestForm
-from .models import Assignment, BlackoutDate, SwapRequest, TeamPart, TeamProfile
+from .models import Assignment, BlackoutDate, SwapRequest
 
 MY_SCHEDULE = reverse_lazy("teams:my_schedule")
+# People who assign the team see the roster (Scheduler and up).
+ROSTER_PERMISSION = "teams.add_assignment"
 NOTIFICATIONS = reverse_lazy("notifications:list")
 
 
@@ -31,7 +35,7 @@ class TeamsMixin(ModuleRequiredMixin, LoginRequiredMixin):
 
 
 class TeamMemberMixin(TeamsMixin, PermissionRequiredMixin):
-    """Pages only people on the team use: their Team Profile, Blackout
+    """Pages only people on the team use: their Praise Team tags, Blackout
     Dates and swaps. Being on the team is a permission, never a role."""
 
     permission_required = rostering.TEAM_PERMISSION
@@ -43,10 +47,8 @@ def teams_nav(request):
     links = []
     if user.has_perm(rostering.TEAM_PERMISSION):
         links.append(("My schedule", reverse("teams:my_schedule")))
-    if user.has_perm("teams.view_teamprofile"):
+    if user.has_perm(ROSTER_PERMISSION):
         links.append(("Roster", reverse("teams:roster")))
-    if user.has_perm("teams.view_teampart"):
-        links.append(("Team parts", reverse("teams:parts_list")))
     return links
 
 
@@ -91,8 +93,10 @@ class MyScheduleView(TeamsPageMixin, TemplateView):
 
 
 class MyPartsView(TeamMemberMixin, FormPageMixin, FormView):
+    """People on the team choose their own Praise Team tags (decision 0016)."""
+
     form_class = PartsForm
-    page_title = "My team parts"
+    page_title = "My Praise Team tags"
     intro = (
         "The voices and instruments you can take. Only these can be assigned to you."
     )
@@ -112,7 +116,7 @@ class MyPartsView(TeamMemberMixin, FormPageMixin, FormView):
             self.request.user,
             self.request.church,
         )
-        messages.success(self.request, "Your team parts were saved.")
+        messages.success(self.request, "Your Praise Team tags were saved.")
         return super().form_valid(form)
 
 
@@ -296,9 +300,9 @@ class AssignView(ServiceTeamMixin, TemplateView):
         if not pk:
             return None
         try:
-            return TeamPart.objects.for_church(self.request.church).active().get(pk=pk)
-        except (TeamPart.DoesNotExist, ValueError) as error:
-            raise Http404("No such team part.") from error
+            return rostering.assignable_parts(self.request.church).get(pk=pk)
+        except (Tag.DoesNotExist, ValueError) as error:
+            raise Http404("No such Praise Team tag.") from error
 
     def candidates(self):
         return rostering.candidates(self.service, self.part) if self.part else []
@@ -313,7 +317,7 @@ class AssignView(ServiceTeamMixin, TemplateView):
         context.update(
             service=self.service,
             closed=rostering.roster_closed(self.service),
-            parts=TeamPart.objects.for_church(self.request.church).active(),
+            parts=rostering.assignable_parts(self.request.church),
             part=self.part,
             form=kwargs.get("form") or self.get_form(),
             unavailable=[(person, reason) for person, reason in people if reason],
@@ -328,7 +332,7 @@ class AssignView(ServiceTeamMixin, TemplateView):
 
     def post(self, request, public_id):
         if self.part is None:
-            raise Http404("Choose a team part.")
+            raise Http404("Choose a part.")
         form = self.get_form(request.POST)
         if form.is_valid():
             person = form.cleaned_data["person"]
@@ -393,10 +397,10 @@ def service_team_context(service, user):
 
 
 class RosterView(TeamsPageMixin, PermissionRequiredMixin, ListView):
-    """Everyone active on the church's team, with the parts in their Team
-    Profile there."""
+    """Everyone active on the church's team, with their Praise Team tags
+    there."""
 
-    permission_required = "teams.view_teamprofile"
+    permission_required = ROSTER_PERMISSION
     template_name = "teams/roster.html"
 
     def get_queryset(self):
@@ -407,12 +411,13 @@ class RosterView(TeamsPageMixin, PermissionRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        profiles = (
-            TeamProfile.objects.for_church(self.request.church)
-            .filter(user__in=[person.pk for person in context["object_list"]])
-            .prefetch_related("parts")
+        memberships = Membership.objects.filter(
+            church=self.request.church,
+            user__in=[person.pk for person in context["object_list"]],
+        ).prefetch_related(
+            Prefetch("tags", queryset=Tag.objects.filter(is_team_slot=True))
         )
-        parts = {profile.user_id: list(profile.parts.all()) for profile in profiles}
+        parts = {each.user_id: list(each.tags.all()) for each in memberships}
         context["rows"] = [
             (person, parts.get(person.pk, [])) for person in context["object_list"]
         ]
@@ -420,7 +425,9 @@ class RosterView(TeamsPageMixin, PermissionRequiredMixin, ListView):
 
 
 class PersonPartsView(TeamsMixin, PermissionRequiredMixin, FormPageMixin, FormView):
-    permission_required = "teams.change_teamprofile"
+    """A Scheduler (or higher) sets someone's Praise Team tags."""
+
+    permission_required = rostering.SET_TAGS_PERMISSION
     form_class = PartsForm
     success_url = reverse_lazy("teams:roster")
     cancel_url = reverse_lazy("teams:roster")
@@ -432,7 +439,7 @@ class PersonPartsView(TeamsMixin, PermissionRequiredMixin, FormPageMixin, FormVi
         )
 
     def get_page_title(self):
-        return f"Team parts: {display_name(self.person)}"
+        return f"Praise Team tags: {display_name(self.person)}"
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -448,6 +455,7 @@ class PersonPartsView(TeamsMixin, PermissionRequiredMixin, FormPageMixin, FormVi
             self.request.church,
         )
         messages.success(
-            self.request, f"{display_name(self.person)}'s team parts were saved."
+            self.request,
+            f"{display_name(self.person)}'s Praise Team tags were saved.",
         )
         return super().form_valid(form)

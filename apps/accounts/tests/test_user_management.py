@@ -2,7 +2,7 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.accounts.models import Role, User
+from apps.accounts.models import Membership, Role, Tag, User
 from apps.audit.models import AuditEvent
 from apps.core.testing import TEST_PASSWORD, first_church, make_administrator, make_user
 
@@ -14,7 +14,8 @@ def edit_data(user, **overrides):
         "last_name": user.last_name,
         "email": user.email,
         "is_active": "on" if user.is_active else "",
-        "roles": [role.pk for role in user.roles_in(first_church())],
+        "role": getattr(user.role_in(first_church()), "pk", ""),
+        "tags": [tag.pk for tag in user.tags_in(first_church())],
     }
     data.update(overrides)
     return {key: value for key, value in data.items() if value != ""}
@@ -61,10 +62,11 @@ class UserListTests(TestCase):
 
 
 class UserCreateTests(TestCase):
-    def test_creates_user_with_roles_and_audits(self):
+    def test_creates_user_with_a_role_and_tags_and_audits(self):
         admin = make_administrator()
         self.client.force_login(admin)
-        team = Role.objects.get(key="team_member")
+        team = Role.objects.get(church=first_church(), key="viewer")
+        vocals = Tag.objects.get(church=first_church(), name="Vocals")
         response = self.client.post(
             reverse("accounts:user_create"),
             {
@@ -74,15 +76,18 @@ class UserCreateTests(TestCase):
                 "email": "tess@example.com",
                 "password1": TEST_PASSWORD,
                 "password2": TEST_PASSWORD,
-                "roles": [team.pk],
+                "role": team.pk,
+                "tags": [vocals.pk],
             },
         )
         self.assertRedirects(response, reverse("accounts:user_list"))
         user = User.objects.get(username="treasurer")
-        self.assertEqual(list(user.roles_in(first_church())), [team])
+        self.assertEqual(user.role_in(first_church()), team)
+        self.assertEqual(list(user.tags_in(first_church())), [vocals])
         self.assertTrue(user.check_password(TEST_PASSWORD))
         event = AuditEvent.objects.get(action=AuditEvent.Action.CREATED)
-        self.assertEqual(event.changes["Roles"], ["", "Team Member"])
+        self.assertEqual(event.changes["System Role"], ["", "Viewer"])
+        self.assertEqual(event.changes["Tags"], ["", "Vocals"])
         self.assertNotIn("Password", event.changes)
 
 
@@ -94,17 +99,42 @@ class UserUpdateTests(TestCase):
     def url(self, user):
         return reverse("accounts:user_update", kwargs={"pk": user.pk})
 
-    def test_changes_roles_and_keeps_plain_groups(self):
+    def test_changes_the_role_and_keeps_plain_groups(self):
         other_group = Group.objects.create(name="Legacy group")
-        user = make_user(roles=["team_member"])
+        user = make_user(role="viewer")
         user.groups.add(other_group)
-        office = Role.objects.get(key="office_staff")
-        response = self.client.post(self.url(user), edit_data(user, roles=[office.pk]))
+        office = Role.objects.get(church=first_church(), key="schedule_viewer")
+        response = self.client.post(self.url(user), edit_data(user, role=office.pk))
         self.assertRedirects(response, reverse("accounts:user_list"))
-        self.assertEqual(list(user.roles_in(first_church())), [office])
+        self.assertEqual(user.role_in(first_church()), office)
         self.assertIn(other_group, user.groups.all())
         event = AuditEvent.objects.get()
-        self.assertEqual(event.changes["Roles"], ["Team Member", "Office Staff"])
+        self.assertEqual(event.changes["System Role"], ["Viewer", "Schedule Viewer"])
+
+    def test_no_role_makes_a_church_member(self):
+        user = make_user(role="viewer")
+        self.client.post(self.url(user), edit_data(user, role=""))
+        self.assertIsNone(user.role_in(first_church()))
+        self.assertTrue(Membership.objects.filter(user=user, is_active=True).exists())
+
+    def test_the_administrator_gives_label_tags(self):
+        user = make_user(role="editor")
+        pastor = Tag.objects.get(church=first_church(), name="Pastor")
+        page = self.client.get(self.url(user))
+        self.assertContains(page, "Pastor")
+        self.client.post(self.url(user), edit_data(user, tags=[pastor.pk]))
+        self.assertEqual(list(user.tags_in(first_church())), [pastor])
+        event = AuditEvent.objects.get()
+        self.assertEqual(event.changes["Tags"], ["", "Pastor"])
+
+    def test_the_role_field_offers_the_levels_and_no_role(self):
+        page = self.client.get(self.url(make_user()))
+        field = page.context["form"].fields["role"]
+        self.assertEqual(
+            [role.key for role in field.queryset],
+            ["administrator", "editor", "scheduler", "schedule_viewer", "viewer"],
+        )
+        self.assertContains(page, "No role: a church member")
 
     def test_deactivates_another_user(self):
         user = make_user()
@@ -123,23 +153,21 @@ class UserUpdateTests(TestCase):
 
     def test_last_administrator_keeps_the_role(self):
         response = self.client.post(
-            self.url(self.admin), edit_data(self.admin, roles=[])
+            self.url(self.admin), edit_data(self.admin, role="")
         )
         self.assertContains(response, "only active administrator")
-        self.assertEqual(
-            list(self.admin.roles_in(first_church()))[0].key, "administrator"
-        )
+        self.assertEqual(self.admin.role_in(first_church()).key, "administrator")
 
     def test_administrator_role_can_move_when_another_exists(self):
         make_administrator()
         response = self.client.post(
-            self.url(self.admin), edit_data(self.admin, roles=[])
+            self.url(self.admin), edit_data(self.admin, role="")
         )
         # The editor just gave up their own access, so don't follow the redirect.
         self.assertRedirects(
             response, reverse("accounts:user_list"), fetch_redirect_response=False
         )
-        self.assertEqual(list(self.admin.roles_in(first_church())), [])
+        self.assertIsNone(self.admin.role_in(first_church()))
 
 
 class UserSetPasswordTests(TestCase):

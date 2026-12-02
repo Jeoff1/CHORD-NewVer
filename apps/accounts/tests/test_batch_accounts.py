@@ -97,9 +97,9 @@ class BatchPageTests(TestCase):
     def setUp(self):
         complete_setup()
         self.church = first_church()
-        self.admin = make_user(roles=["administrator"])
+        self.admin = make_user(role="administrator")
         self.client.force_login(self.admin)
-        self.team = Role.objects.get(church=self.church, key="team_member")
+        self.team = Role.objects.get(church=self.church, key="viewer")
 
     def post(self, people, role=None):
         return self.client.post(
@@ -111,7 +111,7 @@ class BatchPageTests(TestCase):
             self.client.get(reverse("accounts:user_list")), f'href="{BATCH}"'
         )
         self.assertEqual(self.client.get(BATCH).status_code, 200)
-        self.client.force_login(make_user(roles=["team_member"]))
+        self.client.force_login(make_user(role="viewer"))
         self.assertEqual(self.client.get(BATCH).status_code, 403)
 
     def test_each_new_person_gets_an_account_and_an_email(self):
@@ -120,7 +120,7 @@ class BatchPageTests(TestCase):
         ben = User.objects.get(email="ben@example.com")
         self.assertEqual((rosa.first_name, rosa.last_name), ("Rosa", "Lim"))
         self.assertEqual(rosa.username, "rosa@example.com")
-        self.assertEqual(list(rosa.roles_in(self.church)), [self.team])
+        self.assertEqual(rosa.role_in(self.church), self.team)
         self.assertTrue(rosa.must_change_password)
         self.assertTrue(rosa.must_verify_email)
         self.assertEqual(len(mail.outbox), 2)
@@ -149,7 +149,7 @@ class BatchPageTests(TestCase):
         ana = make_user(church=other, email="ana@example.com")
         already = make_user(email="here@example.com")
         page = self.post("ANA@example.com\nhere@example.com")
-        self.assertEqual(list(ana.roles_in(self.church)), [self.team])
+        self.assertEqual(ana.role_in(self.church), self.team)
         ana.refresh_from_db()
         self.assertTrue(ana.check_password(TEST_PASSWORD))
         self.assertFalse(ana.must_change_password)
@@ -179,8 +179,8 @@ class BatchPageTests(TestCase):
 class CsvUploadTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.client.force_login(make_user(roles=["administrator"]))
-        self.role = Role.objects.get(church=first_church(), key="team_member")
+        self.client.force_login(make_user(role="administrator"))
+        self.role = Role.objects.get(church=first_church(), key="viewer")
 
     def upload(self, content, name="people.csv", people=""):
         data = content if isinstance(content, bytes) else content.encode("utf-8")
@@ -202,7 +202,7 @@ class CsvUploadTests(TestCase):
         self.assertContains(page, "New accounts (2)")
         rosa = User.objects.get(email="rosa@example.com")
         self.assertEqual((rosa.first_name, rosa.last_name), ("Rosa", "Lim"))
-        self.assertEqual(list(rosa.roles_in(first_church())), [self.role])
+        self.assertEqual(rosa.role_in(first_church()), self.role)
         self.assertTrue(User.objects.filter(email="ben@example.com").exists())
         self.assertEqual(len(mail.outbox), 2)
 
@@ -233,7 +233,7 @@ class CsvUploadTests(TestCase):
         self.assertContains(page, "Paste a list, or upload a CSV file.")
         self.assertFalse(
             User.objects.filter(email__endswith="@example.com")
-            .exclude(memberships__roles__key="administrator")
+            .exclude(memberships__role__key="administrator")
             .exists()
         )
 
@@ -241,9 +241,9 @@ class CsvUploadTests(TestCase):
 class FirstSignInTests(TestCase):
     def setUp(self):
         complete_setup()
-        admin = make_user(roles=["administrator"])
+        admin = make_user(role="administrator")
         self.client.force_login(admin)
-        team = Role.objects.get(church=first_church(), key="team_member")
+        team = Role.objects.get(church=first_church(), key="viewer")
         self.client.post(BATCH, {"people": "rosa@example.com, Rosa", "role": team.pk})
         self.password = password_in(mail.outbox[0])
         self.client.post(reverse("accounts:logout"))
@@ -349,11 +349,11 @@ class FirstSignInTests(TestCase):
 class AdministratorPasswordTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.admin = make_user(roles=["administrator"])
+        self.admin = make_user(role="administrator")
         self.client.force_login(self.admin)
 
     def test_a_password_set_in_add_user_is_temporary(self):
-        role = Role.objects.get(church=first_church(), key="team_member")
+        role = Role.objects.get(church=first_church(), key="viewer")
         for username, email, verify in (
             ("cara", "cara@example.com", True),
             ("dan", "", False),
@@ -366,7 +366,7 @@ class AdministratorPasswordTests(TestCase):
                         "email": email,
                         "password1": NEW_PASSWORD,
                         "password2": NEW_PASSWORD,
-                        "roles": [role.pk],
+                        "role": role.pk,
                     },
                 )
                 person = User.objects.get(username=username)

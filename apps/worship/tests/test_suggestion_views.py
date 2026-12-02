@@ -66,9 +66,26 @@ class SuggestionViewTestCase(TestCase):
         complete_setup()
         self.service = make_service()
         make_theme(self.service)
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.team_member = make_user(roles=["team_member"])
+        self.leader = make_user(role="editor")
+        # Someone who plans and suggests but keeps neither the song pool nor
+        # the suggestion settings: a test-only role, since every Editor now
+        # holds both (decision 0016).
+        self.pastor = make_user(
+            perms=[
+                "worship.view_worshipservice",
+                "worship.change_theme",
+                "worship.suggest_songs",
+                "worship.view_searchrun",
+                "worship.view_season",
+                "worship.view_lineup",
+                "worship.add_lineup",
+                "worship.change_lineup",
+                "worship.finalize_lineup",
+                "songs.view_song",
+                "songs.add_song",
+            ]
+        )
+        self.team_member = make_user(role="viewer")
 
 
 class PanelTests(SuggestionViewTestCase):
@@ -307,7 +324,7 @@ class SuggestionSettingsTests(SuggestionViewTestCase):
         self.assertEqual(SuggestionSettings.load(first_church()).market, "")
 
     def test_others_may_not_change_them(self):
-        for user in (self.pastor, self.team_member):
+        for user in (make_user(role="scheduler"), self.team_member):
             self.client.force_login(user)
             self.assertEqual(self.client.get(SETTINGS).status_code, 403)
 
@@ -371,37 +388,39 @@ class SeasonTests(SuggestionViewTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Season.objects.exists())
 
-    def test_the_pastor_sees_seasons_and_the_team_does_not(self):
-        self.client.force_login(self.pastor)
+    def test_editors_keep_seasons_and_the_team_does_not_see_them(self):
+        self.client.force_login(self.leader)
         self.assertEqual(self.client.get(SEASONS).status_code, 200)
-        self.assertEqual(self.client.get(NEW_SEASON).status_code, 403)
+        self.assertEqual(self.client.get(NEW_SEASON).status_code, 200)
+        self.client.force_login(make_user(role="scheduler"))
+        self.assertEqual(self.client.get(SEASONS).status_code, 403)
         self.client.force_login(self.team_member)
         self.assertEqual(self.client.get(SEASONS).status_code, 403)
 
 
 class DefaultRoleTests(TestCase):
     def permissions(self, key):
-        role = Role.objects.get(key=key)
+        role = Role.objects.get(church=first_church(), key=key)
         return {
             f"{p.content_type.app_label}.{p.codename}" for p in role.permissions.all()
         }
 
     def test_only_the_planning_roles_may_suggest_songs(self):
-        for key in ("worship_leader", "pastoral_staff", "administrator"):
+        for key in ("editor", "administrator"):
             granted = self.permissions(key)
             self.assertIn("worship.suggest_songs", granted, key)
             self.assertIn("worship.view_searchrun", granted, key)
-        for key in ("team_member", "office_staff"):
+        for key in ("scheduler", "schedule_viewer", "viewer"):
             granted = self.permissions(key)
             self.assertNotIn("worship.suggest_songs", granted, key)
             self.assertNotIn("worship.view_searchrun", granted, key)
 
-    def test_the_worship_leader_owns_the_suggestion_settings_and_seasons(self):
-        granted = self.permissions("worship_leader")
+    def test_the_editor_owns_the_suggestion_settings_and_seasons(self):
+        granted = self.permissions("editor")
         self.assertIn("worship.change_suggestionsettings", granted)
         self.assertIn("worship.add_season", granted)
         self.assertNotIn(
-            "worship.change_suggestionsettings", self.permissions("pastoral_staff")
+            "worship.change_suggestionsettings", self.permissions("scheduler")
         )
 
 

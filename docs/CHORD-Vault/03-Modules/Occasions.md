@@ -173,16 +173,17 @@ Built from [[UI-UX-Master-Plan]] §10 with the shared record patterns
 
 ## Permissions
 
-| Permission                          | Allows                                          | Default roles |
+| Permission                          | Allows                                          | Held by (System Roles) |
 | ----------------------------------- | ----------------------------------------------- | ------------- |
-| `occasions.view_occasion`           | Seeing occasions in full (list, page, calendar) | Pastoral Staff, Worship Leader, Office Staff |
-| `occasions.add_occasion` / `change_occasion` | Adding, editing and cancelling occasions | Pastoral Staff |
-| `occasions.*_occasiontype`          | The Occasion types settings                     | Pastoral Staff |
-| `occasions.request_occasion`        | Requesting; My requests                         | Church Member, Pastoral Staff, Worship Leader |
-| `occasions.approve_occasion`        | Approving and declining requests                | Pastoral Staff |
+| `occasions.view_occasion`           | Seeing occasions in full (list, page, calendar) | Editor |
+| `occasions.add_occasion` / `change_occasion` | Adding, editing and cancelling occasions | Editor |
+| `occasions.*_occasiontype`          | The Occasion types settings                     | Editor |
+| `occasions.request_occasion`        | Requesting; My requests                         | Every church member |
+| `occasions.approve_occasion`        | Approving and declining requests                | Editor |
 
-The Administrator holds every permission. Team Members and Church Members
-see others' occasions only as "Booked".
+The Administrator holds every permission. Everyone below the Editor sees
+others' occasions only as "Booked" ([[0016-system-roles-and-tags]]: the
+owner gave occasions to the Editor).
 
 ## Church settings this module depends on
 

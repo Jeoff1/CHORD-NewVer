@@ -6,18 +6,20 @@ import zoneinfo
 from django.test import TestCase
 from django.utils import timezone
 
+from apps.accounts.models import Membership, Tag
 from apps.audit.models import AuditEvent
 from apps.core.testing import (
     complete_setup,
     first_church,
+    give_team_tags,
     make_assignment,
     make_service,
-    make_team_part,
-    make_team_profile,
+    make_tag,
+    make_team_tag,
     make_user,
 )
 from apps.teams import rostering
-from apps.teams.models import Assignment, BlackoutDate, TeamPart, TeamProfile
+from apps.teams.models import Assignment, BlackoutDate
 
 MANILA = zoneinfo.ZoneInfo("Asia/Manila")
 Reply = Assignment.Reply
@@ -30,13 +32,11 @@ def days_ahead(days):
 class RosterTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.leader = make_user(roles=["worship_leader"])
-        self.bass = make_team_part("Bass guitar")
-        self.drums = make_team_part("Percussion")
-        self.player = make_user(
-            roles=["team_member"], first_name="Sam", last_name="Reyes"
-        )
-        make_team_profile(self.player, [self.bass])
+        self.leader = make_user(role="editor")
+        self.bass = make_team_tag("Bass guitar")
+        self.drums = make_team_tag("Percussion")
+        self.player = make_user(role="viewer", first_name="Sam", last_name="Reyes")
+        give_team_tags(self.player, [self.bass])
         self.service = make_service()
 
     def refused(self, call, *args):
@@ -48,7 +48,7 @@ class RosterTestCase(TestCase):
 class SeededPartsTests(TestCase):
     def test_neutral_parts_are_seeded(self):
         self.assertEqual(
-            list(TeamPart.objects.values_list("name", flat=True)),
+            list(Tag.objects.filter(is_team_slot=True).values_list("name", flat=True)),
             ["Vocals", "Acoustic guitar", "Electric guitar", "Bass", "Keys", "Drums"],
         )
 
@@ -63,7 +63,7 @@ class AssigningTests(RosterTestCase):
         message = self.refused(
             rostering.assign, self.service, self.drums, self.player, self.leader
         )
-        self.assertIn("Team Profile doesn't have Percussion", message)
+        self.assertIn("doesn't have the Percussion tag", message)
         no_profile = make_user()
         self.refused(rostering.assign, self.service, self.bass, no_profile, self.leader)
         self.assertFalse(Assignment.objects.exists())
@@ -125,7 +125,7 @@ class AssigningTests(RosterTestCase):
         )
 
     def test_once_per_part_but_a_person_may_take_two_parts(self):
-        make_team_profile(self.player, [self.bass, self.drums])
+        give_team_tags(self.player, [self.bass, self.drums])
         rostering.assign(self.service, self.bass, self.player, self.leader)
         self.assertIn(
             "Already assigned",
@@ -151,8 +151,8 @@ class AssigningTests(RosterTestCase):
         )
 
     def test_candidates_give_each_person_a_reason_or_none(self):
-        blocked = make_user(roles=["team_member"], first_name="Ana")
-        make_team_profile(blocked, [self.bass])
+        blocked = make_user(role="viewer", first_name="Ana")
+        give_team_tags(blocked, [self.bass])
         day = rostering.service_day(self.service)
         BlackoutDate.objects.create(
             church=first_church(), person=blocked, starts_on=day, ends_on=day
@@ -163,8 +163,8 @@ class AssigningTests(RosterTestCase):
         self.assertNotIn(self.leader, reasons)
 
     def test_only_people_on_the_team_are_candidates_or_can_be_assigned(self):
-        office = make_user(roles=["office_staff"])
-        make_team_profile(office, [self.bass])
+        office = make_user()  # a church member: not on the team
+        give_team_tags(office, [self.bass])
         self.assertNotIn(office, dict(rostering.candidates(self.service, self.bass)))
         self.assertIn(
             "isn't on the team",
@@ -181,7 +181,7 @@ class AssigningTests(RosterTestCase):
 
     def test_the_permission_may_be_given_to_one_user(self):
         helper = make_user(perms=["teams.view_assignment"])
-        make_team_profile(helper, [self.bass])
+        give_team_tags(helper, [self.bass])
         self.assertIn(helper, dict(rostering.candidates(self.service, self.bass)))
 
     def test_assigning_and_removing_are_in_the_audit_trail(self):
@@ -327,7 +327,10 @@ class BlackoutTests(RosterTestCase):
         self.assertEqual(years.date_range(), "Dec 30, 2031 to Jan 2, 2032")
 
 
-class TeamProfileTests(RosterTestCase):
+class TeamTagsTests(RosterTestCase):
+    """People's voices and instruments are Praise Team tags on their
+    Membership (decision 0016)."""
+
     def test_setting_parts_records_the_change(self):
         rostering.set_parts(
             self.player, [self.bass, self.drums], self.player, first_church()
@@ -336,15 +339,30 @@ class TeamProfileTests(RosterTestCase):
             set(rostering.parts_of(self.player, first_church())),
             {self.bass, self.drums},
         )
-        event = AuditEvent.objects.get(content_type__model="teamprofile")
+        event = AuditEvent.objects.get(
+            content_type__model="user", changes__has_key="Praise Team tags"
+        )
         self.assertEqual(
-            event.changes["Team parts"], ["Bass guitar", "Bass guitar, Percussion"]
+            event.changes["Praise Team tags"],
+            [["Bass guitar"], ["Bass guitar", "Percussion"]],
         )
 
-    def test_a_new_profile_is_created_and_holds_only_parts(self):
-        newcomer = make_user(roles=["team_member"])
-        rostering.set_parts(newcomer, [self.drums], self.leader, first_church())
-        profile = TeamProfile.objects.get(user=newcomer)
-        self.assertEqual(list(profile.parts.all()), [self.drums])
-        fields = {field.name for field in TeamProfile._meta.get_fields()}
-        self.assertFalse({name for name in fields if "range" in name})
+    def test_setting_parts_keeps_label_tags(self):
+        pastor = make_tag("Elder")
+        membership = Membership.objects.get(user=self.player)
+        membership.tags.add(pastor)
+        rostering.set_parts(self.player, [self.drums], self.player, first_church())
+        self.assertEqual(set(membership.tags.all()), {pastor, self.drums})
+
+    def test_only_praise_team_tags_can_be_chosen(self):
+        label = make_tag("Elder")
+        message = self.refused(
+            rostering.set_parts, self.player, [label], self.player, first_church()
+        )
+        self.assertIn("Praise Team tags", message)
+
+    def test_a_label_tag_never_makes_someone_a_candidate(self):
+        label = make_tag("Elder")
+        give_team_tags(self.player, [])
+        Membership.objects.get(user=self.player).tags.add(label)
+        self.assertEqual(rostering.candidates(self.service, label), [])

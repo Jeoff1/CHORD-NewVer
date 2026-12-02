@@ -34,41 +34,51 @@ BOOKED TIME (owner, 2026-12-01)
 - Schedule weeks ahead skips the weeks whose time is taken and names them.
 - Services are named with their date and time, so two on one day differ.
 
-ROLES
-- Pastor: schedules services, posts the theme (title, scripture, sermon notes),
-  can review, edit, confirm, reopen and send back a lineup. The pastor's
-  decision is final. That is the permission worship.finalize_lineup, held by
-  the pastoral role by default (and by the Administrator, like every
-  permission), never a check on a role name
-  ([[0008-final-say-permission]]). Below, "the pastor" means anyone who
-  holds it. The church's "pastor" Label (default "Pastor") names the role in
-  the app.
-- Worship leader: generates the suggested lineup and saves it as the lineup,
-  swaps/locks/reorders/re-keys songs, confirms the lineup, adds chord sheets,
-  approves chord sheets pasted by team members.
-- Team member: sees a lineup only after it is confirmed; plays songs, reads
-  chord sheets; may paste a missing chord sheet for a song in a confirmed
-  lineup, which waits for approval by the worship leader or the pastor.
-- Admin: users, roles and settings. The Administrator role can't be deleted
-  and always holds every permission. Spotify has one connection per user:
+SYSTEM ROLES AND TAGS ([[0016-system-roles-and-tags]], 2026-12-02)
+How much a person can do is one fixed System Role, or none; who they are in
+the church is their Tags. Each level can do everything the levels below it
+can. Churches can't add, rename or delete levels or change their
+permissions; code checks permissions, never a level.
+- Church member (everyone with an active Membership; no role, nobody assigns
+  it): sees the dashboard, announcements to everyone, their own account and
+  the service schedule with theme titles; requests occasions and follows
+  their requests. Never sees lineups, song pages, chord sheets, lyrics or
+  other people. Visitors who join by requesting an occasion, and accounts
+  made in a batch by default, have no role.
+- Viewer: sees the confirmed lineups, song pages and chord sheets of the
+  services they are assigned to (Pending or Accepted), and plays the songs.
+  On the team: replies, swaps, blackout dates and their own Praise Team
+  tags. With Teams switched off, they see every confirmed lineup.
+- Schedule Viewer (Office Staff): records each service's attendance.
+- Scheduler (the worship leader): sees every confirmed lineup; assigns the
+  team and sets people's Praise Team tags; posts announcements; adds chord
+  sheets, approved at once.
+- Editor (the pastor): creates services and templates, posts the theme
+  (title, scripture, sermon notes), builds the lineup and confirms it with
+  the final say, reopens it; keeps songs and their settings, occasions and
+  the Tags list. The final say is the permission worship.finalize_lineup,
+  held by the Editor level (and the Administrator), never a check on a role
+  name ([[0008-final-say-permission]]). Below, "the pastor" means anyone who
+  holds it.
+- Admin: users, settings, Modules and the church. The Administrator level
+  always holds every permission. Spotify has one connection per user:
   each user connects their own Spotify account (for playback, and for
   saving playlists when the church has no Church Spotify Account). The
   church may also connect one Church Spotify Account in church settings,
   used only for playlists. The app's own Spotify credentials
   are set in .env when CHORD is installed.
-- Office staff (optional): keeps the member directory up to date. Doesn't
-  see lineups.
-- Church member (Phase 9A): sees the dashboard, their own member record,
-  announcements to everyone and the service schedule with theme titles;
-  requests occasions and follows their requests. Never sees lineups, song
-  pages, chord sheets, lyrics or other members. Accounts made in a batch
-  from the Members list get this role by default.
-- Changing someone's role (for example, a worship leader who becomes a
-  church member) never removes what they did before; when they leave the
-  team, the admin ends or keeps their assignments on future services.
+- Tags: the church's own list (Members > Tags; Administrators and
+  Editors), such as Pastor, Worship Leader, Vocals, Guitar. A person can
+  have many; they give no access. Praise Team tags are the voices and
+  instruments people are assigned to; people on the team choose their own,
+  Schedulers set anyone's, and only an Administrator gives labels such as
+  Pastor. The Users list shows and filters by tags.
+- Changing someone's role (for example, a Scheduler who becomes a church
+  member) never removes what they did before; when they leave the team,
+  the admin ends or keeps their assignments on future services.
 
-People who can change lineups (the leader and the pastor) also see a theme's
-sermon notes; team members don't.
+People who can change lineups (Editors) also see a theme's sermon notes;
+the team doesn't.
 
 PLANNING A SERVICE (Phase 9C, 2026-11-26)
 The service page guides the people who plan through four steps, with a
@@ -148,28 +158,18 @@ SONG SELECTION (core module)
     - A cancelled or past service gets no suggestions and no new lineup. A
       cancelled service's lineup can't be confirmed; a past service's lineup
       can still be edited and confirmed.
-    - The pastor's edits to a draft don't lock the leader out.
-    - The pastor's lock starts when the pastor confirms a lineup, or edits one
-      that is already confirmed. While it holds, the leader can't change the
-      lineup. It lasts until the pastor reopens the lineup.
-    - If the leader confirms and the pastor edits afterwards, the lineup stays
-      confirmed and is marked "Edited by <pastor Label> (<person's name>)"
-      with the time, shown to everyone who can see the lineup. The service's
-      assigned team is also notified in the app (see TEAMS).
-    - If the leader edits a confirmed lineup that isn't under the pastor's
-      lock, it stays confirmed and is marked "Changed by <person's name>" with
-      the time, shown to everyone who can see it. There is no lock.
-    - Only the latest mark shows: a later pastor's edit replaces "Changed by"
-      with "Edited by <pastor Label> (<name>)". Locking or unlocking a song
-      isn't an edit.
+    - Only Editors change and confirm lineups, and all of them have the
+      final say, so there is no pastor's lock and no sending back
+      ([[0016-system-roles-and-tags]]).
+    - An edit to a confirmed lineup keeps it confirmed and marks it "Edited
+      by <name> (<their label tags>)" with the time, such as "Edited by Ana
+      Cruz (Pastor)", shown to everyone who can see the lineup. The
+      service's assigned team is also notified in the app (see TEAMS).
+    - Only the latest mark shows. Locking or unlocking a song isn't an edit.
     - A reopened lineup counts as unconfirmed: it is a draft again, and the
-      pastor's lock and the mark are cleared. Team members can't see it; they
-      see a note that the lineup is being revised, until it is confirmed
-      again. A draft that was never confirmed doesn't exist for them (not
-      found).
-    - Only the pastor can send a lineup back. It returns to draft with a note
-      for the leader. It is not a separate state: sending back a confirmed
-      lineup reopens it. Confirming again clears the note.
+      mark is cleared. The team can't see it; they see a note that the
+      lineup is being revised, until it is confirmed again. A draft that was
+      never confirmed doesn't exist for them (not found).
 11. Every keep/swap/remove is logged as feedback for future learning-to-rank,
     when the lineup is confirmed. Each suggestion placed in the lineup is
     labelled kept (a top pick that stayed), swapped in (an alternative the
@@ -257,17 +257,16 @@ CHORDS AND PLAYBACK
   Spotify".
 
 TEAMS (Teams module; needs Worship)
-- The team is a permission: holders of teams.view_assignment (Team Member,
-  Worship Leader and Pastoral Staff by default; never a role-name check).
-  Only they can have a Team Profile or Blackout Dates, be assigned or take
-  a swap. Office Staff don't see these pages.
-- Team Parts are a list the church edits (voices and instruments), with
-  neutral defaults. A person's Team Profile is just the parts they can take;
-  it belongs to their user account, not to a Member record.
-- The worship leader assigns people to parts at a service (Pastoral Staff
-  see teams but don't assign by default). Only people on the team whose
-  Team Profile has that part can be assigned, and nobody on a day they
-  blacked out. A cancelled or past service's team is frozen: no new
+- The team is a permission: holders of teams.view_assignment (Viewer and
+  up; never a role-name check). Only they can choose Praise Team tags, have
+  Blackout Dates, be assigned or take a swap. Church members don't see
+  these pages.
+- The parts people take are Praise Team tags (voices and instruments): Tags
+  the church edits, marked as Praise Team tags, with neutral defaults. A
+  person's Praise Team tags are on their Membership in that church.
+- The Scheduler (and the Editor) assigns people to parts at a service. Only
+  people on the team with that Praise Team tag can be assigned, and nobody
+  on a day they blacked out. A cancelled or past service's team is frozen: no new
   assignments, replies, removals or swaps.
 - Each assignment has a reply: Pending, Accepted or Declined, given once
   while Pending. A declined assignment stays on the service page for the
@@ -326,8 +325,8 @@ OCCASIONS (Occasions module; Phase 9A, built 2026-11-24; [[0013-occasions-module
   a note). Signing in is enough; no member record is needed. The request
   is Pending, then Approved or Declined (with a reason); the requester may
   withdraw it while Pending.
-- Approving is the permission occasions.approve_occasion (Pastoral Staff by
-  default, never a role-name check) and books the occasion.
+- Approving is the permission occasions.approve_occasion (the Editor
+  level, never a role-name check) and books the occasion.
 - Occasions share the worship calendar. Every worship service books its
   template's usual length. Adding, moving, requesting or approving an
   occasion that overlaps another booking is refused. People who may see
@@ -337,8 +336,9 @@ OCCASIONS (Occasions module; Phase 9A, built 2026-11-24; [[0013-occasions-module
 ACCOUNTS, HISTORY AND REPORTS (Phase 9A, planned)
 - Batch accounts (29 Nov 2026, from Members > Users, since the Members
   list is retired): the administrator pastes emails (names optional) or
-  uploads them as a CSV file, and picks one role; each new person is emailed a random temporary password,
-  and an email that already has an account joins the church with the role.
+  uploads them as a CSV file, and picks one System Role or none; each new
+  person is emailed a random temporary password, and an email that already
+  has an account joins the church with that role.
   At first sign-in the person types a code emailed to them, then chooses
   their own password. Temporary passwords are never stored in plain text
   or logged.
@@ -385,7 +385,7 @@ HARD RULES (must not be violated)
 
 EXPECTED DATABASE TABLES
 User, Spotify connection (one per user), Church Spotify account (at most
-one), Service, Theme, Team part, Team profile, Assignment, Blackout date,
+one), Service, Theme, Tag (with Praise Team tags), Assignment, Blackout date,
 Swap request, Notification, Occasion request and Age group (Phase 9A),
 Search run, Song, Song tag, Song embedding, Lineup, Lineup item,
 Suggestion feedback, Chord sheet, Song usage, Announcement, Attendance.

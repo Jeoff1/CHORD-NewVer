@@ -11,7 +11,6 @@ the list's Active column, and any other yes-or-no column named in
 from dataclasses import dataclass, field
 
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.db import models
 from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,80 +20,11 @@ from django.views.generic import CreateView, ListView, UpdateView, View
 from apps.audit.models import AuditEvent
 from apps.audit.services import diff, record_change, snapshot
 from apps.church.modules import is_enabled
-from apps.church.scoping import ChurchFormMixin, church_scoped_manager
+from apps.church.scoping import ChurchFormMixin
 
-from .models import TimeStampedModel
+# The base models live apart from the pages; importers still find them here.
+from .choice_items import ChoiceItem, ChoiceItemQuerySet, ChurchChoiceItem  # noqa: F401
 from .views import FormPageMixin
-
-
-class ChoiceItemQuerySet(models.QuerySet):
-    def active(self):
-        return self.filter(is_active=True)
-
-    def usable(self, current=None):
-        """Active items, plus ``current`` so editing a record keeps its value."""
-        condition = models.Q(is_active=True)
-        if current is not None:
-            condition |= models.Q(pk=getattr(current, "pk", current))
-        return self.filter(condition)
-
-
-class ChoiceItem(TimeStampedModel):
-    """One entry of a church-edited list."""
-
-    name = models.CharField(max_length=100, unique=True)
-    description = models.CharField(max_length=250, blank=True)
-    sort_order = models.PositiveSmallIntegerField(
-        default=0, help_text="Lower numbers come first."
-    )
-    is_active = models.BooleanField(
-        "Active",
-        default=True,
-        help_text="Inactive items stay on existing records but can't be "
-        "chosen for new ones.",
-    )
-
-    objects = ChoiceItemQuerySet.as_manager()
-
-    class Meta:
-        abstract = True
-        ordering = ["sort_order", "name"]
-        default_permissions = ("add", "change", "view")
-
-    def __str__(self):
-        return self.name
-
-
-class ChurchChoiceItem(ChoiceItem):
-    """One entry of a list each church keeps for itself (decision 0014): its
-    names are unique within the church, not across the platform."""
-
-    church = models.ForeignKey(
-        "church.ChurchProfile",
-        on_delete=models.CASCADE,
-        related_name="+",
-    )
-    name = models.CharField(max_length=100)
-
-    objects = church_scoped_manager(ChoiceItemQuerySet)
-    church_path = "church"
-
-    class Meta(ChoiceItem.Meta):
-        abstract = True
-        constraints = [
-            models.UniqueConstraint(
-                fields=["church", "name"],
-                name="%(app_label)s_%(class)s_name_per_church",
-                violation_error_message="An item with this name already exists.",
-            )
-        ]
-
-    def validate_constraints(self, exclude=None):
-        # The church is never a form field, so Django would skip the
-        # per-church unique name; the instance always has its church.
-        if exclude and self.church_id is not None:
-            exclude = set(exclude) - {"church"}
-        super().validate_constraints(exclude)
 
 
 @dataclass
@@ -128,6 +58,9 @@ class SettingList:
     # Yes-or-no fields whose column is a switch for people who may change
     # items; ticking it saves at once.
     switches: tuple = ("is_active",)
+    # 2 inside the Settings hub; 1 for a list that is a page of its own,
+    # such as Tags under Members in the sidebar.
+    heading_level: int = 2
 
     def permission(self, action):
         opts = self.model._meta

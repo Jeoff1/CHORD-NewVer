@@ -5,7 +5,7 @@
 
 {% block content %}
   {# UI/UX Phase 8: a people table with initials (no pictures), role chips and status pills; Active, Inactive and All as a segmented filter. #}
-  {% page_header "Users" subtitle="Everyone with an account in this church, and the roles they hold here." %}
+  {% page_header "Users" subtitle="Everyone with an account in this church, with their System Role and Tags here. Everyone is a church member; a role adds access." %}
     {% if perms.accounts.add_user %}<a href="{% url 'accounts:user_add_existing' %}" class="btn btn-outline-secondary">Add an existing account</a> <a href="{% url 'accounts:user_batch' %}" class="btn btn-outline-secondary">Add users in a batch</a> <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">{% include "includes/icons/person-plus.html" with size=18 %}Add user</a>{% endif %}
   {% endpage_header %}
 
@@ -17,6 +17,15 @@
     </ul>
   </nav>
 
+  {% if tags %}
+    <nav aria-label="Filter by tag" class="mt-2">
+      <ul class="chord-seg">
+        <li><a href="{% querystring tag=None page=None %}"{% if not tag %} aria-current="page"{% endif %}>Any tag</a></li>
+        {% for each in tags %}<li><a href="{% querystring tag=each.pk page=None %}"{% if tag.pk == each.pk %} aria-current="page"{% endif %}>{{ each.name }}</a></li>{% endfor %}
+      </ul>
+    </nav>
+  {% endif %}
+
   {% include "includes/list_toolbar.html" with placeholder="Search by name, username or email" %}
 
   <div class="card shadow-sm">
@@ -27,7 +36,8 @@
             <th scope="col">Name</th>
             <th scope="col">Username</th>
             <th scope="col">Email</th>
-            <th scope="col">Roles</th>
+            <th scope="col">System Role</th>
+            <th scope="col">Tags</th>
             <th scope="col">Status</th>
             <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
@@ -38,7 +48,8 @@
               <td><span class="chord-song-cell"><span class="chord-person chord-person--sm" aria-hidden="true">{{ person.initials }}</span><span class="fw-semibold">{{ person.get_full_name|default:"—" }}</span></span></td>
               <td>{{ person.username }}</td>
               <td>{{ person.email|default:"—" }}</td>
-              <td>{% for membership in person.church_memberships %}{% for role in membership.roles.all %}<span class="chord-chip">{{ role.title }}</span>{% empty %}<span class="text-body-secondary">None</span>{% endfor %}{% endfor %}</td>
+              <td>{% for membership in person.church_memberships %}{% if membership.role %}<span class="chord-chip">{{ membership.role.title }}</span>{% else %}<span class="text-body-secondary">Church member</span>{% endif %}{% endfor %}</td>
+              <td>{% for membership in person.church_memberships %}{% for each in membership.tags.all %}<span class="chord-chip">{{ each.name }}</span> {% empty %}<span class="text-body-secondary">—</span>{% endfor %}{% endfor %}</td>
               <td>{% if person.is_active %}<span class="chord-pill chord-pill--success">Active</span>{% else %}<span class="chord-pill chord-pill--neutral">Inactive</span>{% endif %}</td>
               <td class="text-end text-nowrap">
                 {% if perms.accounts.change_user %}
@@ -47,7 +58,7 @@
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6">{% include "includes/empty_state.html" with icon="people" title="No users found." text="Try another search, or another status." %}</td></tr>
+            <tr><td colspan="7">{% include "includes/empty_state.html" with icon="people" title="No users found." text="Try another search, or another status." %}</td></tr>
           {% endfor %}
         </tbody>
       </table>

@@ -249,7 +249,7 @@ class WizardRegistrationTests(TestCase):
         self.assertRegex(church.logo.name, r"^church/[0-9a-f]{32}\.png$")
         user = church.memberships.get().user
         self.assertEqual(user.username, "ruth@example.com")  # made from the email
-        self.assertEqual([r.key for r in user.roles_in(church)], ["administrator"])
+        self.assertEqual(user.role_in(church).key, "administrator")
         self.assertEqual(self.client.session[SESSION_KEY], church.pk)
 
     def test_a_missing_name_opens_the_church_step(self):

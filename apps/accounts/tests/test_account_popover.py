@@ -31,7 +31,7 @@ class PopoverTests(TestCase):
     def test_the_popover_shows_initials_name_role_and_church(self):
         self.client.force_login(
             make_user(
-                roles=["administrator"],
+                role="administrator",
                 first_name="Maria",
                 middle_name="Luz",
                 last_name="Santos",
@@ -57,7 +57,7 @@ class PopoverTests(TestCase):
         self.assertContains(page, f'action="{EDIT}"')
 
     def test_no_picture_bio_or_banner_anywhere(self):
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         page = self.client.get(reverse("home")).content.decode()
         modal = page[page.index("data-profile-modal") : page.index("</dialog>")]
         self.assertNotIn('type="file"', modal)
@@ -68,7 +68,7 @@ class PopoverTests(TestCase):
             self.assertNotIn(name, fields)
 
     def test_the_public_pages_use_the_same_popover(self):
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         page = self.client.get(reverse("landing"))
         self.assertContains(page, "acct--public")
         self.assertContains(page, "data-profile-open>")
@@ -79,9 +79,7 @@ class PopoverTests(TestCase):
 class EditProfileTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.user = make_user(
-            roles=["church_member"], first_name="Ana", last_name="Cruz"
-        )
+        self.user = make_user(first_name="Ana", last_name="Cruz")
         self.client.force_login(self.user)
 
     def test_saving_in_the_background_returns_the_new_name(self):
@@ -144,7 +142,7 @@ class EditProfileTests(TestCase):
 class AccountSettingsTests(TestCase):
     def test_account_settings_is_in_the_settings_hub(self):
         complete_setup()
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         page = self.client.get(reverse("accounts:profile"))
         self.assertContains(page, "Account settings")
         self.assertContains(page, '<p class="chord-eyebrow">Personal</p>', html=True)
@@ -156,9 +154,7 @@ class RevisionTests(TestCase):
 
     def setUp(self):
         complete_setup(show_in_directory=True)
-        self.user = make_user(
-            roles=["church_member"], first_name="Ana", last_name="Cruz"
-        )
+        self.user = make_user(first_name="Ana", last_name="Cruz")
         self.client.force_login(self.user)
 
     def test_edit_profile_is_text_only(self):
@@ -216,7 +212,7 @@ class HomepageLogoTests(TestCase):
         self.assertContains(page, "Go to Homepage")
 
     def test_signed_in_every_logo_goes_to_welcome(self):
-        self.client.force_login(make_user(roles=["administrator"]))
+        self.client.force_login(make_user(role="administrator"))
         welcome = reverse("landing")
         for url in (
             reverse("home"),
@@ -240,7 +236,7 @@ class HomepageLogoTests(TestCase):
                 self.logo_link(self.client.get(url), home)
 
     def test_church_logos_keep_their_own_link(self):
-        self.client.force_login(make_user(roles=["administrator"]))
+        self.client.force_login(make_user(role="administrator"))
         page = self.client.get(reverse("home"))
         self.assertContains(
             page,

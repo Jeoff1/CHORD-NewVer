@@ -1,9 +1,11 @@
 """Teams: who serves at each worship service, and when people can't.
 
-Design-Decisions, Phase 8. A Team Profile belongs to a user account, not to
-a Member record. Since 28 Nov 2026 every record belongs to one church
-(decision 0014): Team Parts, Team Profiles and Blackout Dates hold their
-church; Assignments and Swap Requests reach it through their service.
+Design-Decisions, Phase 8. Since 28 Nov 2026 every record belongs to one
+church (decision 0014): Blackout Dates hold their church; Assignments and
+Swap Requests reach it through their service. Since 2 Dec 2026 the voices
+and instruments people take are **Praise Team tags** (``accounts.Tag``
+with ``is_team_slot``) on their Membership, which replaced Team Parts and
+Team Profiles (decision 0016).
 """
 
 from django.conf import settings
@@ -12,46 +14,12 @@ from django.db import models
 from apps.church.scoping import church_scoped_manager
 from apps.core.models import PublicIdModel, TimeStampedModel
 from apps.core.people import display_name
-from apps.core.setting_lists import ChurchChoiceItem
 from apps.worship.models import WorshipService
 
 
-class TeamPart(ChurchChoiceItem):
-    """A voice or instrument someone can take at a worship service."""
-
-    class Meta(ChurchChoiceItem.Meta):
-        pass
-
-
-class TeamProfile(TimeStampedModel):
-    """The Team Parts a person can take in one church. Nothing else: no
-    vocal range."""
-
-    church = models.ForeignKey(
-        "church.ChurchProfile", on_delete=models.CASCADE, related_name="+"
-    )
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="team_profiles"
-    )
-    parts = models.ManyToManyField(TeamPart, blank=True, related_name="profiles")
-
-    objects = church_scoped_manager()
-    church_path = "church"
-
-    class Meta:
-        default_permissions = ("change", "view")
-        constraints = [
-            models.UniqueConstraint(
-                fields=["church", "user"], name="one_team_profile_per_church"
-            )
-        ]
-
-    def __str__(self):
-        return f"Team profile: {display_name(self.user)}"
-
-
 class Assignment(PublicIdModel, TimeStampedModel):
-    """One person taking one Team Part at one worship service."""
+    """One person taking one part, a Praise Team tag such as Vocals, at one
+    worship service."""
 
     class Reply(models.TextChoices):
         PENDING = "pending", "Pending"
@@ -62,7 +30,7 @@ class Assignment(PublicIdModel, TimeStampedModel):
         WorshipService, on_delete=models.CASCADE, related_name="assignments"
     )
     part = models.ForeignKey(
-        TeamPart, on_delete=models.PROTECT, related_name="assignments"
+        "accounts.Tag", on_delete=models.PROTECT, related_name="assignments"
     )
 
     objects = church_scoped_manager()
@@ -171,7 +139,7 @@ class SwapRequest(PublicIdModel, TimeStampedModel):
     service = models.ForeignKey(
         WorshipService, on_delete=models.CASCADE, related_name="swap_requests"
     )
-    part = models.ForeignKey(TeamPart, on_delete=models.PROTECT, related_name="+")
+    part = models.ForeignKey("accounts.Tag", on_delete=models.PROTECT, related_name="+")
     requested_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="swap_requests"
     )

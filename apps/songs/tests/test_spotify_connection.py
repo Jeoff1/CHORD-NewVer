@@ -45,7 +45,7 @@ def grant(call):
 class SpotifyTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.user = make_user(roles=["team_member"])
+        self.user = make_user(role="viewer")
         self.client.force_login(self.user)
 
     def start_connecting(self, **data):

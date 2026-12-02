@@ -212,8 +212,8 @@ class ThemePassageTests(TestCase):
 class ScriptureViewTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.member = make_user(roles=["team_member"])
+        self.pastor = make_user(role="editor")
+        self.member = make_user(role="viewer")
         self.service = make_service()
         self.suggest = reverse("worship:scripture_suggest")
         self.passage = reverse("worship:scripture_passage")
@@ -323,7 +323,7 @@ class BibleSettingsTests(TestCase):
         self.url = reverse("worship:bible_settings")
 
     def test_the_pastor_includes_the_deuterocanonical_books(self):
-        pastor = make_user(roles=["pastoral_staff"])
+        pastor = make_user(role="editor")
         self.client.force_login(pastor)
         page = self.client.get(self.url)
         self.assertContains(page, "Include the deuterocanonical books")
@@ -339,6 +339,6 @@ class BibleSettingsTests(TestCase):
 
     def test_off_by_default_and_only_with_the_permission(self):
         self.assertFalse(BibleSettings.load(first_church()).include_deuterocanon)
-        for role in ("worship_leader", "team_member"):
-            self.client.force_login(make_user(roles=[role]))
+        for role in ("scheduler", "viewer"):
+            self.client.force_login(make_user(role=role))
             self.assertEqual(self.client.get(self.url).status_code, 403)

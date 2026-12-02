@@ -113,14 +113,15 @@ class FakeHttp:
 # --- Builders ----------------------------------------------------------------
 
 
-def make_user(*, roles=(), perms=(), church=None, **fields):
+def make_user(*, role=None, perms=(), tags=(), church=None, **fields):
     """Create a user with unique defaults and a Membership in ``church`` (the
     first church by default); any field can be overridden.
 
-    ``roles`` takes default-role keys (e.g. "administrator") of that church's
-    roles; ``perms`` takes "app_label.codename" strings, put on a role of the
-    user's own in that church (permissions come only from roles, decision
-    0014). ``church=False`` makes a user with no membership.
+    ``role`` takes a System Role's key (e.g. "editor"; decision 0016); none
+    makes a church member. ``perms`` takes "app_label.codename" strings, put
+    with the role's permissions on a test-only role of the user's own in
+    that church, for tests of one permission. ``tags`` are Tags for the
+    Membership. ``church=False`` makes a user with no membership.
 
     The user comes back as a request in that church would see them: with
     ``current_church`` set, so tests may call the rules with it directly. A
@@ -139,11 +140,11 @@ def make_user(*, roles=(), perms=(), church=None, **fields):
         return user
     church = church or first_church()
     user.current_church = church
-    membership = Membership.objects.create(user=user, church=church)
-    if roles:
-        membership.roles.add(*Role.objects.filter(church=church, key__in=roles))
+    level = Role.objects.get(church=church, key=role) if role else None
     if perms:
-        own_role = Role.objects.create(church=church, title=f"Test role {n}")
+        own_role = Role.objects.create(church=church, title=f"Test role {n}", rank=99)
+        if level is not None:
+            own_role.permissions.set(level.permissions.all())
         for name in perms:
             app_label, codename = name.split(".")
             own_role.permissions.add(
@@ -151,8 +152,18 @@ def make_user(*, roles=(), perms=(), church=None, **fields):
                     content_type__app_label=app_label, codename=codename
                 )
             )
-        membership.roles.add(own_role)
+        level = own_role
+    membership = Membership.objects.create(user=user, church=church, role=level)
+    if tags:
+        membership.tags.set(tags)
     return user
+
+
+def role_key(user, church=None):
+    """The key of ``user``'s System Role in ``church`` (the first church by
+    default), or None for a church member with no role."""
+    role = user.role_in(church or first_church())
+    return role.key if role else None
 
 
 def first_church():
@@ -177,7 +188,7 @@ def make_church(name="Other Church", **fields):
 
 
 def make_administrator(**fields):
-    return make_user(roles=["administrator"], **fields)
+    return make_user(role="administrator", **fields)
 
 
 def complete_setup(church=None, **profile_fields):
@@ -349,38 +360,47 @@ def make_chord_sheet(song, *, chordpro=HYMN_SHEET, key="G", approved=True, **fie
     )
 
 
-def make_team_part(name=None, *, church=None, **fields):
-    """A Team Part of ``church`` (the first church by default) with a
-    unique name (the seeded ones also exist)."""
-    from apps.teams.models import TeamPart
+def make_tag(name=None, *, church=None, **fields):
+    """A Tag of ``church`` (the first church by default) with a unique name
+    (the seeded ones also exist): a label, unless ``is_team_slot=True``."""
+    from apps.accounts.models import Tag
 
-    return TeamPart.objects.create(
+    return Tag.objects.create(
         church=church or first_church(),
-        name=name or f"Part {next(_sequence)}",
+        name=name or f"Tag {next(_sequence)}",
         **fields,
     )
 
 
-def make_team_profile(user, parts=(), *, church=None):
-    """Give ``user`` a Team Profile in ``church`` (the parts' church, else
-    the first church) with ``parts``."""
-    from apps.teams.models import TeamProfile
+def make_team_tag(name=None, *, church=None, **fields):
+    """A Praise Team tag (a voice or instrument) of ``church``."""
+    fields.setdefault("is_team_slot", True)
+    return make_tag(name or f"Part {next(_sequence)}", church=church, **fields)
+
+
+def give_team_tags(user, parts=(), *, church=None):
+    """Make ``parts`` ``user``'s Praise Team tags in ``church`` (the parts'
+    church, else the first church), keeping their other Tags. Makes a
+    Membership there if they have none."""
+    from apps.accounts.models import Membership
 
     parts = list(parts)
     church = church or (parts[0].church if parts else first_church())
-    profile, _ = TeamProfile.objects.get_or_create(user=user, church=church)
-    profile.parts.set(parts)
-    return profile
+    membership, _ = Membership.objects.get_or_create(user=user, church=church)
+    others = list(membership.tags.filter(is_team_slot=False))
+    membership.tags.set([*others, *parts])
+    return membership
 
 
 def make_assignment(service, person, part=None, *, reply="pending"):
     """An Assignment stored directly (the rules refuse past services); the
-    person gets the part in their Team Profile in the service's church."""
-    from apps.teams.models import Assignment, TeamProfile
+    person gets the part as a Praise Team tag in the service's church."""
+    from apps.accounts.models import Membership
+    from apps.teams.models import Assignment
 
-    part = part or make_team_part(church=service.church)
-    profile, _ = TeamProfile.objects.get_or_create(user=person, church=service.church)
-    profile.parts.add(part)
+    part = part or make_team_tag(church=service.church)
+    membership, _ = Membership.objects.get_or_create(user=person, church=service.church)
+    membership.tags.add(part)
     return Assignment.objects.create(
         service=service, part=part, person=person, reply=reply
     )

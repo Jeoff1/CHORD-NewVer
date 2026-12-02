@@ -11,7 +11,7 @@ from apps.notifications.services import notify
 class NotificationScreenTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.person = make_user(roles=["team_member"])
+        self.person = make_user(role="viewer")
         self.client.force_login(self.person)
 
     def test_the_header_bell_has_a_popover_that_falls_back_to_the_link(self):

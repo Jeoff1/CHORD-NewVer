@@ -4,8 +4,8 @@ A Lineup is its own stored copy, made from a Search Run's suggestions:
 later corrections to the run (a song's feel, "Not a worship song", a new
 Worship Check) never rearrange it or remove its songs (workflow review F4).
 
-The rules for changing, confirming, reopening and sending back a lineup are
-in ``apps/worship/lineups.py`` (Design-Decisions, Phase 6).
+The rules for changing, confirming and reopening a lineup are in
+``apps/worship/lineups.py`` (Design-Decisions, Phase 6; decision 0016).
 """
 
 from django.conf import settings
@@ -24,9 +24,8 @@ class Lineup(TimeStampedModel):
     """The songs for one worship service: a draft, or confirmed.
 
     The final say is the permission ``finalize_lineup`` (decision 0008),
-    never a role name. Its holders' confirmation, or their edit to a
-    confirmed lineup, puts on the **pastor's lock**: the worship leader
-    can't change the lineup until a holder reopens it.
+    never a role name; since System Roles the Editor level holds it with
+    ``change_lineup`` (decision 0016).
     """
 
     class Status(models.TextChoices):
@@ -57,27 +56,11 @@ class Lineup(TimeStampedModel):
         blank=True,
         related_name="+",
     )
-    pastor_locked = models.BooleanField(
-        "Pastor's lock",
-        default=False,
-        help_text="Only people with the final say may change the lineup.",
-    )
     # The mark: the latest edit to the lineup while it was confirmed. Only
-    # the latest shows: "Edited by <pastor Label> (<name>)" when the editor
-    # had the final say, otherwise "Changed by <name>".
+    # the latest shows: "Edited by <name> (<their label tags>)"
+    # (``lineups.mark_text``).
     edited_at = models.DateTimeField(null=True, blank=True)
     edited_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
-    edited_with_final_say = models.BooleanField(default=False)
-    # Sending back returns the lineup to draft with a note for the leader.
-    sent_back_note = models.TextField(blank=True)
-    sent_back_at = models.DateTimeField(null=True, blank=True)
-    sent_back_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
@@ -114,6 +97,7 @@ class Lineup(TimeStampedModel):
         default_permissions = ("add", "change", "view")
         permissions = [
             ("finalize_lineup", "Can have the final say on lineups"),
+            ("view_all_lineups", "Can see every service's confirmed lineup"),
             ("view_song_usage", "Can see the song usage report"),
         ]
 
@@ -138,8 +122,11 @@ class Lineup(TimeStampedModel):
         return display_name(self.confirmed_by)
 
     @property
-    def sent_back_by_name(self):
-        return display_name(self.sent_back_by)
+    def mark(self):
+        """The latest edit's mark, "Edited by <name> (<tags>)", or ""."""
+        from apps.worship.lineups import mark_text
+
+        return mark_text(self)
 
     @property
     def spotify_playlist_owner_name(self):

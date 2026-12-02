@@ -37,8 +37,9 @@ worship workflow, in its smallest useful form:
   apart from worship services: booked by the pastor or requested by church
   members, sharing the calendar (decision 0013); no lineup or team, and no
   fees, requirements or church records
-- Church Member role, batch accounts, user history and printable member
-  reports (Phase 9A)
+- Church members (everyone in a church, with no role needed; System Roles
+  and Tags, decision 0016), batch accounts, user history and printable
+  member reports (Phase 9A)
 - Themes (sermon series removed from the screens on 2026-11-28)
 - Team roster: assignments, availability and swap requests
 - Member directory: retired on 2026-11-28 (`settings.RETIRED_MODULES`;
@@ -67,7 +68,7 @@ Every feature follows this:
   on or off; a switched-off Module is hidden, and its data stays intact.
 - **Church practice is data the church enters.** Anything that differs
   between churches (which kinds of service it holds, their song slots,
-  theme tags, seasons, team parts, search genres, ranking weights) is a
+  theme tags, seasons, people's tags, search genres, ranking weights) is a
   model or setting the church edits, with neutral defaults. Wording is the
   exception: see Labels below.
 - **Code branches only on settings.** Write `if template.repeats_weekly`,
@@ -173,8 +174,9 @@ Workflow rules that hold in every phase:
 
 - Team members see a lineup only after it is confirmed.
 - The pastor's decision on a lineup is final. Build this as a permission
-  held by the pastoral role, never as a check on a role name, so it follows
-  the core rule above.
+  held by the Editor level (System Roles, decision 0016), never as a check
+  on a role name, so it follows the core rule above. Access comes only
+  from the fixed System Roles; Tags (Pastor, Guitar) never give access.
 - If a task would break any rule in this file or an agreed decision, stop
   and ask me first. Explain the conflict and suggest an option that keeps
   the rule. If something is unclear, ask instead of guessing.

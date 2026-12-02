@@ -1,42 +1,37 @@
 {% extends "base.html" %}
 {% load ui %}
 
-{% block title %}Roles{% endblock %}
+{% block title %}System Roles{% endblock %}
 
 {% block content %}
-  {# UI/UX Phase 8: a page header, then roles as a table with a Full access pill and user counts. #}
-  {% page_header "Roles and permissions" subtitle="A role is a set of permissions. Give users roles on their user page, and choose what each role may do in the permission matrix. The Administrator role always has full access." %}
+  {# System Roles (decision 0016): a ranked ladder of fixed levels, highest first. Nothing here is editable. #}
+  {% page_header "System Roles" subtitle="How much a person can do in CHORD. Each level can do everything the levels below it can. A person holds one role or none; give it on their user page. Who they are in the church, such as Pastor or Guitar, is their Tags." %}
     <a href="{% url 'accounts:permission_matrix' %}" class="btn btn-outline-primary">Permission matrix</a>
-    {% if perms.accounts.add_role %}<a href="{% url 'accounts:role_create' %}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}Add role</a>{% endif %}
+    {% if perms.accounts.view_tag %}<a href="{% url 'accounts:tags_list' %}" class="btn btn-outline-secondary">Tags</a>{% endif %}
   {% endpage_header %}
 
+  <ol class="list-unstyled d-grid gap-3 mb-4" aria-label="System Roles, highest first">
+    {% for level in levels %}
+      <li class="card shadow-sm">
+        <div class="card-body d-flex flex-wrap align-items-start gap-3">
+          <span class="chord-chip fw-semibold" aria-hidden="true">{{ forloop.counter }}</span>
+          <div class="flex-grow-1">
+            <h2 class="h5 mb-1">{{ level.title }}{% if level.is_administrator %} <span class="chord-pill chord-pill--accent fw-normal">Full access</span>{% endif %}</h2>
+            <p class="mb-0 text-body-secondary">{{ level.description }}</p>
+          </div>
+          <span class="chord-chip">{{ level.user_count }} user{{ level.user_count|pluralize }}</span>
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+
   <div class="card shadow-sm">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead>
-          <tr>
-            <th scope="col">Role</th>
-            <th scope="col">Description</th>
-            <th scope="col">Users</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for role in object_list %}
-            <tr>
-              <td class="fw-semibold">{{ role.title }}{% if role.is_administrator %} <span class="chord-pill chord-pill--accent fw-normal">Full access</span>{% endif %}</td>
-              <td>{{ role.description|default:"—" }}</td>
-              <td><span class="chord-chip">{{ role.user_count }} user{{ role.user_count|pluralize }}</span></td>
-              <td class="text-end text-nowrap">
-                {% if perms.accounts.change_role %}<a href="{% url 'accounts:role_update' pk=role.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}
-                {% if perms.accounts.delete_role and not role.is_administrator %}<a href="{% url 'accounts:role_delete' pk=role.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>{% endif %}
-              </td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="4">{% include "includes/empty_state.html" with icon="lock" title="No roles yet." %}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="card-body d-flex flex-wrap align-items-start gap-3">
+      <div class="flex-grow-1">
+        <h2 class="h5 mb-1">Church member</h2>
+        <p class="mb-0 text-body-secondary">Everyone in this church is a church member, with or without a role: they see the schedule, announcements and their own account, and can request occasions. They don't see lineups, song pages or chord sheets. Nobody assigns it.</p>
+      </div>
+      <span class="chord-chip">{{ member_count }} without a role</span>
     </div>
   </div>
 {% endblock %}

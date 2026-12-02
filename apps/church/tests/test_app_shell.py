@@ -23,7 +23,7 @@ from apps.core.testing import (
     make_occasion_type,
     make_service,
     make_song,
-    make_team_part,
+    make_team_tag,
     make_user,
 )
 from apps.occasions.models import OccasionRequest
@@ -41,7 +41,7 @@ class ShellTests(TestCase):
         return self.client.get(url)
 
     def test_signed_in_pages_have_the_sidebar_and_header(self):
-        page = self.page(make_user(roles=["administrator"]))
+        page = self.page(make_user(role="administrator"))
         self.assertContains(page, 'id="chord-sidebar"')
         self.assertContains(page, 'class="chord-hd"')
         self.assertContains(page, "css/sidebar.css")
@@ -68,7 +68,7 @@ class ShellTests(TestCase):
         church = first_church()
         church.name = "Grace Fellowship"
         church.save()
-        admin = make_user(roles=["administrator"])
+        admin = make_user(role="administrator")
         page = self.page(admin).content.decode()
         panel = page[page.index('class="chord-sb__church') :][:900]
         self.assertIn("Grace Fellowship", panel)
@@ -83,22 +83,18 @@ class ShellTests(TestCase):
     def test_the_line_under_the_name_follows_the_role(self):
         church = first_church()
         self.assertEqual(
-            role_line(make_user(roles=["administrator"]), church),
+            role_line(make_user(role="administrator"), church),
             "Church Administration",
         )
-        self.assertEqual(
-            role_line(make_user(roles=["team_member"]), church), "Team Member"
-        )
+        self.assertEqual(role_line(make_user(role="viewer"), church), "Viewer")
         self.assertEqual(role_line(make_user(), church), "")
-        page = self.page(make_user(roles=["team_member"]))
-        self.assertContains(
-            page, '<span class="chord-sb__church-role">Team Member</span>'
-        )
+        page = self.page(make_user(role="viewer"))
+        self.assertContains(page, '<span class="chord-sb__church-role">Viewer</span>')
         self.assertNotContains(page, "Church Administration")
 
     def test_nothing_to_switch_to_for_a_person_in_one_church(self):
         # The church menu itself: test_church_menu.py.
-        page = self.page(make_user(roles=["administrator"]))
+        page = self.page(make_user(role="administrator"))
         self.assertNotContains(page, "/church/switch/")
         self.assertNotContains(page, "Working in")
 
@@ -110,7 +106,7 @@ class ShellTests(TestCase):
     def test_the_menu_follows_permissions(self):
         bookings = f'href="{reverse("occasions:list")}"'
         mine = f'href="{reverse("occasions:my_requests")}"'
-        page = self.menu(make_user(roles=["pastoral_staff"]))
+        page = self.menu(make_user(role="editor"))
         # One Bookings group (the owner, 29 Nov 2026) with one link, All
         # Bookings (the owner, 1 Dec 2026): New Booking and Booking Requests
         # are a pop-up and a tab of its page.
@@ -124,7 +120,7 @@ class ShellTests(TestCase):
             self.assertNotIn(f'href="{reverse(name)}"', page)
         # A Church Member doesn't see the church's bookings: they only ask,
         # so their one link is My Requests.
-        page = self.menu(make_user(roles=["church_member"]))
+        page = self.menu(make_user())
         self.assertNotIn(bookings, page)
         self.assertIn(mine, page)
         self.assertIn(">My Requests<", page)
@@ -134,13 +130,13 @@ class ShellTests(TestCase):
     def test_every_bookings_page_marks_the_one_link(self):
         # Requests and My requests are tabs of the Bookings page now, so the
         # menu has nothing else to offer people who request or approve.
-        for role in ("administrator", "pastoral_staff", "worship_leader"):
+        for role in ("administrator", "editor"):
             with self.subTest(role):
-                page = self.menu(make_user(roles=[role]))
+                page = self.menu(make_user(role=role))
                 self.assertIn(f'href="{reverse("occasions:list")}"', page)
                 self.assertNotIn(f'href="{reverse("occasions:my_requests")}"', page)
                 self.assertNotIn(f'href="{reverse("occasions:requests")}"', page)
-        admin = make_user(roles=["administrator"])
+        admin = make_user(role="administrator")
         for name in ("occasions:requests", "occasions:my_requests", "occasions:create"):
             with self.subTest(name):
                 self.assertIn(
@@ -149,17 +145,18 @@ class ShellTests(TestCase):
 
     def test_a_switched_off_module_and_empty_categories_disappear(self):
         complete_setup(disabled_modules=["occasions"])
-        page = self.page(make_user(roles=["administrator"]))
+        page = self.page(make_user(role="administrator"))
         self.assertNotContains(page, "Management")
         self.assertNotContains(page, f'href="{reverse("occasions:requests")}"')
+        # A church member still has the schedule under Planning.
         page = self.page(make_user())
-        for category in ("Planning", "Songs", "Management"):
+        for category in ("Songs", "Management"):
             self.assertNotContains(
                 page, f'<span class="chord-sb__label">{category}</span>'
             )
 
     def test_settings_pages_stay_in_settings(self):
-        page = self.page(make_user(roles=["administrator"]))
+        page = self.page(make_user(role="administrator"))
         # The sidebar itself; the Settings modal lists settings pages (29 Nov 2026).
         content = page.content.decode()
         sidebar = content[
@@ -169,9 +166,7 @@ class ShellTests(TestCase):
         self.assertNotIn("Occasion Types", sidebar)
 
     def test_the_current_page_is_marked_and_its_category_open(self):
-        page = self.page(
-            make_user(roles=["administrator"]), reverse("worship:calendar")
-        )
+        page = self.page(make_user(role="administrator"), reverse("worship:calendar"))
         self.assertContains(
             page,
             f'<a class="chord-sb__sublink is-active" href="{reverse("worship:calendar")}" aria-current="page">Calendar</a>',
@@ -183,7 +178,7 @@ class ShellTests(TestCase):
         )
 
     def test_build_marks_one_page_only(self):
-        admin = make_user(roles=["administrator"])
+        admin = make_user(role="administrator")
         request = RequestFactory().get(reverse("worship:calendar"))
         request.user = admin
         request.church = first_church()
@@ -201,13 +196,14 @@ class ShellTests(TestCase):
     def test_members_holds_users_roles_and_the_audit_log(self):
         # They are pages of their own under Members, not Settings pages
         # (the owner, 28 Nov 2026).
-        admin = make_user(roles=["administrator"])
+        admin = make_user(role="administrator")
         for url, label in (
             (reverse("accounts:user_list"), "Users"),
             (reverse("accounts:user_create"), "Users"),
             (reverse("accounts:user_history", kwargs={"pk": admin.pk}), "Users"),
-            (reverse("accounts:role_list"), "Roles and Permissions"),
-            (reverse("accounts:permission_matrix"), "Roles and Permissions"),
+            (reverse("accounts:role_list"), "System Roles"),
+            (reverse("accounts:permission_matrix"), "System Roles"),
+            (reverse("accounts:tags_list"), "Tags"),
             (reverse("audit:log"), "Audit Log"),
         ):
             with self.subTest(url):
@@ -232,7 +228,7 @@ class NoModuleTabsTests(TestCase):
 
     def test_module_pages_have_no_tab_bar(self):
         complete_setup(members_teams_unlocked=True)
-        self.client.force_login(make_user(roles=["administrator"]))
+        self.client.force_login(make_user(role="administrator"))
         for name in (
             "occasions:list",
             "occasions:requests",
@@ -250,7 +246,7 @@ class NoModuleTabsTests(TestCase):
                 self.assertNotContains(page, 'class="chord-tabs"')
                 self.assertContains(page, 'class="chord-sb__sublink is-active"')
         # My Requests is for people who request without approving.
-        self.client.force_login(make_user(roles=["church_member"]))
+        self.client.force_login(make_user())
         page = self.client.get(reverse("occasions:my_requests"))
         self.assertNotContains(page, "nav-tabs")
         self.assertContains(page, 'class="chord-sb__sublink is-active"')
@@ -264,13 +260,13 @@ class NoModuleTabsTests(TestCase):
             starts_at=timezone.now() + datetime.timedelta(days=20),
             occasion_for="Ana and Ben",
         )
-        self.client.force_login(make_user(roles=["pastoral_staff"]))
+        self.client.force_login(make_user(role="editor"))
         # On All Bookings, the menu's one Bookings link.
         self.assertContains(
             self.client.get(HOME),
             'All Bookings <span class="chord-sb__badge" aria-label="1 pending"',
         )
-        self.client.force_login(make_user(roles=["team_member"]))
+        self.client.force_login(make_user(role="viewer"))
         self.assertNotContains(self.client.get(HOME), "chord-sb__badge")
 
 
@@ -280,7 +276,7 @@ class SidebarStateTests(TestCase):
 
     def setUp(self):
         complete_setup()
-        self.client.force_login(make_user(roles=["administrator"]))
+        self.client.force_login(make_user(role="administrator"))
 
     def test_categories_and_groups_open_as_left(self):
         self.client.cookies["chord_sidebar_open"] = "songs:1.management-bookings:0"
@@ -319,7 +315,7 @@ class SidebarStateTests(TestCase):
 class DashboardFigureTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.admin = make_user(roles=["administrator"])
+        self.admin = make_user(role="administrator")
 
     def page(self, user):
         self.client.force_login(user)
@@ -365,10 +361,11 @@ class DashboardFigureTests(TestCase):
         self.assertIn("Total songs today", overview)
 
     def test_figures_follow_permissions(self):
-        page = self.page(make_user(roles=["team_member"]))
+        page = self.page(make_user(role="viewer"))
         self.assertNotContains(page, "Pending booking requests")
         page = self.page(make_user())
-        self.assertNotContains(page, 'aria-label="Overview"')
+        self.assertNotContains(page, "Songs in song pool")
+        self.assertNotContains(page, "Pending booking requests")
 
     def test_smaller_figures(self):
         church = first_church()
@@ -377,7 +374,7 @@ class DashboardFigureTests(TestCase):
         make_member()
         make_occasion(make_occasion_type(name="Garden wedding"))
         service = make_service(name="Sunday gathering")
-        make_assignment(service, self.admin, make_team_part(), reply="accepted")
+        make_assignment(service, self.admin, make_team_tag(), reply="accepted")
         page = self.page(self.admin)
         # The Member Directory is retired, so no member count.
         self.assertNotContains(page, "active members")
@@ -390,20 +387,18 @@ class DashboardFigureTests(TestCase):
         )
         make_lineup(make_service(name="Evening prayer"), [make_song()], confirmed=False)
         make_service(name="Midweek prayer")
-        page = self.page(make_user(roles=["worship_leader"]))
+        page = self.page(make_user(role="editor"))
         self.assertContains(page, "Lineup status</h2>")
         # The months keep their capitals: "next 30 days · Nov 27 to Dec 27".
         self.assertContains(page, f"Upcoming worship services, n{window_label()[1:]}")
         self.assertContains(
             page, 'aria-label="Confirmed: 1; Draft: 1; No lineup yet: 1"'
         )
-        self.assertNotContains(
-            self.page(make_user(roles=["team_member"])), "Lineup status"
-        )
+        self.assertNotContains(self.page(make_user(role="viewer")), "Lineup status")
 
     def test_a_new_church_shows_empty_states(self):
         church = complete_setup(make_church("New Light"))
-        admin = make_user(roles=["administrator"], church=church)
+        admin = make_user(role="administrator", church=church)
         page = self.page(admin)
         self.assertContains(page, "Nothing needs you right now.")
         self.assertContains(page, "Nothing is coming up.")
@@ -417,7 +412,7 @@ class DashboardFigureTests(TestCase):
     def test_quick_actions_follow_permissions(self):
         create = f'href="{reverse("worship:service_create")}"'
         self.assertContains(self.page(self.admin), create)
-        page = self.page(make_user(roles=["church_member"]))
+        page = self.page(make_user())
         self.assertNotContains(page, create)
         self.assertNotContains(page, f'<a href="{reverse("occasions:requests")}">')
 

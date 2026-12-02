@@ -1,4 +1,4 @@
-"""What a change to a user's roles or active status takes away (Phase 9A, A2).
+"""What a change to a user's role or active status takes away (Phase 9A, A2).
 
 Changing roles never deletes what a person did before: their lineups,
 marks, chord sheets, past assignments and Audit Trail entries all point to
@@ -40,40 +40,51 @@ def register(finder):
         _finders.append(finder)
 
 
-def permissions_after(user, *, roles, is_active):
+def permissions_after(user, *, role, is_active, member=True):
     """The "app_label.codename" permissions ``user`` would hold in a church
-    with ``roles`` (their roles there) and ``is_active``, without changing
-    anything. Permissions come only from roles (decision 0014)."""
-    if not is_active:
+    with ``role`` (their System Role there, or None) and ``is_active``,
+    without changing anything. A church member holds ``MEMBER_PERMISSIONS``
+    and their role's (decision 0016); ``member=False`` is someone removed
+    from the church, who holds none."""
+    from .roles import MEMBER_PERMISSIONS
+
+    if not is_active or not member:
         return set()
     if user.is_superuser:
         return {
             f"{p.content_type.app_label}.{p.codename}"
             for p in Permission.objects.select_related("content_type")
         }
-    held = (
-        Permission.objects.filter(group__in=[role.pk for role in roles])
-        .select_related("content_type")
-        .distinct()
-    )
-    return {f"{p.content_type.app_label}.{p.codename}" for p in held}
+    held = set(MEMBER_PERMISSIONS)
+    if role is not None:
+        held |= {
+            f"{p.content_type.app_label}.{p.codename}"
+            for p in Permission.objects.filter(group=role.pk).select_related(
+                "content_type"
+            )
+        }
+    return held
 
 
-def lost_permissions(user, *, church, roles, is_active):
+def lost_permissions(user, *, church, role, is_active, member=True):
     """Permissions ``user`` holds in ``church`` now but wouldn't hold after.
     "Now" is read from the database, because a ModelForm copies its data
     onto the instance while validating."""
     stored = type(user).objects.get(pk=user.pk)
     now = permissions_after(
-        stored, roles=list(stored.roles_in(church)), is_active=stored.is_active
+        stored, role=stored.role_in(church), is_active=stored.is_active
     )
-    return now - permissions_after(stored, roles=roles, is_active=is_active)
+    return now - permissions_after(
+        stored, role=role, is_active=is_active, member=member
+    )
 
 
-def consequences(user, *, church, roles, is_active):
+def consequences(user, *, church, role, is_active, member=True):
     """What the change would take away in ``church``, from every registered
     Module."""
-    lost = lost_permissions(user, church=church, roles=roles, is_active=is_active)
+    lost = lost_permissions(
+        user, church=church, role=role, is_active=is_active, member=member
+    )
     if not lost:
         return []
     person = type(user).objects.get(pk=user.pk)

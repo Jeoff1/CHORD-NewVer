@@ -58,8 +58,8 @@ class FeedbackTests(TestCase):
         self.slots = list(self.service.template.slots.all())
         self.songs = [accepted_song(f"Song {letter}") for letter in "ABCDEF"]
         self.run = make_search_run(self.service, self.songs)
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(roles=["pastoral_staff"])
+        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="editor")
         self.lineup = lineups.create_from_run(self.service, self.leader)
 
     def item(self, title):
@@ -286,10 +286,10 @@ class ReportTestCase(TestCase):
             service_at(now - 28 * DAY, is_cancelled=True), [accepted_song("Cancelled")]
         )
         confirmed_lineup(service_at(now + 7 * DAY), [accepted_song("Next Week")])
-        self.leader = make_user(roles=["worship_leader"])
-        self.pastor = make_user(roles=["pastoral_staff"])
-        self.team_member = make_user(roles=["team_member"])
-        self.office = make_user(roles=["office_staff"])
+        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="editor")
+        self.team_member = make_user(role="viewer")
+        self.office = make_user(role="schedule_viewer")
 
 
 class SongUsageReportTests(ReportTestCase):
@@ -397,7 +397,8 @@ class AttendanceReportTests(ReportTestCase):
         self.assertNotContains(reports_page, "Attendance</a>")
 
     def test_who_may_see_it(self):
-        for user in (self.leader, self.team_member):
+        # Recording attendance comes with the Schedule Viewer level and up.
+        for user in (make_user(), self.team_member):
             self.client.force_login(user)
             self.assertEqual(self.client.get(self.URL).status_code, 403)
         self.client.force_login(self.team_member)

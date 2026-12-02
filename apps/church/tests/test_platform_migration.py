@@ -1,8 +1,9 @@
 """Phase 9B (decision 0014): moving to many churches loses nothing.
 
 Migrates back to before Phase 9B, builds data the old way, migrates
-forward, and checks that the first church holds every record and every
-user's roles.
+forward, and checks that the first church holds every record, and that
+System Roles and Tags (decision 0016) moved every user's roles and team
+parts.
 """
 
 import datetime
@@ -24,9 +25,30 @@ BEFORE_9B = [
     ("worship", "0012_template_length"),
 ]
 
+# The default roles an installation had before Phase 9B. Migrating back
+# can't bring them back (System Roles, accounts 0015, is one-way), so the
+# test puts them back as such an installation had them.
+OLD_DEFAULT_ROLES = [
+    ("administrator", "Administrator"),
+    ("office_staff", "Office Staff"),
+    ("pastoral_staff", "Pastoral Staff"),
+    ("worship_leader", "Worship Leader"),
+    ("team_member", "Team Member"),
+    ("church_member", "Church Member"),
+]
+
+OLD_TEAM_PARTS = [
+    "Vocals",
+    "Acoustic guitar",
+    "Electric guitar",
+    "Bass",
+    "Keys",
+    "Drums",
+]
+
 # Records that belong to one church, by model; their counts must not change.
+# (Roles are counted apart: System Roles replaced them.)
 SCOPED = [
-    ("accounts", "Role"),
     ("announcements", "Announcement"),
     ("audit", "AuditEvent"),
     ("notifications", "Notification"),
@@ -60,13 +82,24 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
     def build_old_data(self, apps):
         get = apps.get_model
         church = get("church", "ChurchProfile").objects.get_or_create(pk=1)[0]
-        roles = {r.key: r for r in get("accounts", "Role").objects.all()}
+        Role = get("accounts", "Role")
+        keys = [key for key, _ in OLD_DEFAULT_ROLES]
+        get("auth", "Group").objects.filter(
+            pk__in=Role.objects.exclude(key__in=keys).values("pk")
+        ).delete()
+        for key, name in OLD_DEFAULT_ROLES:
+            Role.objects.update_or_create(key=key, defaults={"name": name})
+        roles = {r.key: r for r in Role.objects.all()}
         User = get("accounts", "User")
         leader = User.objects.create(username="leader")
         leader.groups.add(roles["worship_leader"], roles["team_member"])
         gone = User.objects.create(username="gone", is_active=False)
         gone.groups.add(roles["administrator"])
         User.objects.create(username="no-roles")
+        pastor = User.objects.create(username="pastor")
+        pastor.groups.add(roles["pastoral_staff"], roles["church_member"])
+        usher = User.objects.create(username="usher")
+        usher.groups.add(Role.objects.create(name="Ushers"))
 
         soon = timezone.now() + datetime.timedelta(days=7)
         template = get("worship", "ServiceTemplate").objects.first()
@@ -78,6 +111,16 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
         )
         service = get("worship", "WorshipService").objects.create(
             name="Sunday", template=template, starts_at=soon
+        )
+        # The default Team Parts, as before (migrating back leaves the table
+        # empty: accounts 0015 and teams 0009 moved them into Tags).
+        TeamPart = get("teams", "TeamPart")
+        for order, name in enumerate(OLD_TEAM_PARTS, start=1):
+            TeamPart.objects.get_or_create(name=name, defaults={"sort_order": order})
+        bass = TeamPart.objects.get(name="Bass")
+        get("teams", "TeamProfile").objects.create(user=leader).parts.add(bass)
+        get("teams", "Assignment").objects.create(
+            service=service, part=bass, person=leader
         )
         get("worship", "SuggestionSettings").objects.create(pk=1)
         get("songs", "WorshipCheckSettings").objects.create(pk=1)
@@ -130,9 +173,13 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
         apps = self.migrate(latest)
         get = apps.get_model
 
+        # System Roles adds one Audit Trail entry for each person whose roles
+        # it moved: leader, gone, pastor and usher (accounts 0015).
+        added = {"audit.AuditEvent": 4}
         for app, model in SCOPED:
             rows = get(app, model).objects.all()
-            self.assertEqual(rows.count(), counts[f"{app}.{model}"], model)
+            name = f"{app}.{model}"
+            self.assertEqual(rows.count(), counts[name] + added.get(name, 0), model)
             self.assertFalse(rows.exclude(church_id=church_pk).exists(), model)
 
         church = get("church", "ChurchProfile").objects.get(pk=church_pk)
@@ -147,16 +194,52 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
             .exists()
         )
 
-        # Every user, active or not, has a Membership there with exactly the
-        # roles they held; role names are kept as titles.
+        # Every user, active or not, has a Membership there, with the
+        # System Role and Tags their old roles became (decision 0016): the
+        # highest level among them, a tag for each pastoral and worship
+        # leader role, and Viewer for a role the church made.
+        expected = {
+            "leader": ("scheduler", {"Worship Leader", "Bass"}),
+            "gone": ("administrator", set()),
+            "no-roles": (None, set()),
+            "pastor": ("editor", {"Pastor"}),
+            "usher": ("viewer", set()),
+        }
+        self.assertEqual(set(old_roles), set(expected))
         for user in get("accounts", "User").objects.all():
             membership = get("accounts", "Membership").objects.get(user=user)
             self.assertEqual(membership.church_id, church_pk)
+            key, tags = expected[user.username]
             self.assertEqual(
-                {role.title for role in membership.roles.all()},
-                old_roles[user.username],
-                user.username,
+                membership.role.key if membership.role else None, key, user.username
             )
+            self.assertEqual(
+                {tag.name for tag in membership.tags.all()}, tags, user.username
+            )
+        roles = get("accounts", "Role").objects.filter(church_id=church_pk)
+        self.assertEqual(
+            sorted(roles.values_list("key", flat=True)),
+            sorted(
+                ["administrator", "editor", "scheduler", "schedule_viewer", "viewer"]
+            ),
+        )
+        # The move is in the Audit Trail, and a church-made role is marked.
+        usher = get("accounts", "User").objects.get(username="usher")
+        event = get("audit", "AuditEvent").objects.get(
+            object_id=str(usher.pk), changes__has_key="System Role"
+        )
+        self.assertEqual(event.changes["Roles"], [["Ushers"], []])
+        self.assertIn("Check", event.changes)
+
+        # Team Parts became Praise Team tags; the assignment kept its part.
+        tags = get("accounts", "Tag").objects.filter(church_id=church_pk)
+        self.assertEqual(
+            set(tags.filter(is_team_slot=True).values_list("name", flat=True)),
+            {"Vocals", "Acoustic guitar", "Electric guitar", "Bass", "Keys", "Drums"},
+        )
+        assignment = get("teams", "Assignment").objects.get()
+        self.assertEqual(assignment.part.name, "Bass")
+        self.assertTrue(assignment.part.is_team_slot)
 
         # New rows get fresh ids: the old pk=1 rows didn't block the sequences.
         other = get("church", "ChurchProfile").objects.create(name="New", slug="new")

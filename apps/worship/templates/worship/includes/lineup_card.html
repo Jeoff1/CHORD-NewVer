@@ -1,6 +1,6 @@
 {% load church %}
 {# The service's lineup on the service page. Team members see it only once it is confirmed; a lineup that was confirmed and is a draft again shows them a note instead. The next step for people who plan is in the next-step panel (Phase 9C). #}
-{% label "lineup" as lineup_word %}{% label "pastor" as pastor_word %}
+{% label "lineup" as lineup_word %}
 {% if lineup and lineup_visible or lineup and lineup_revising %}
   {% url 'worship:lineup' public_id=service.public_id as lineup_url %}
   <section id="lineup" class="card shadow-sm" aria-labelledby="lineup-title">
