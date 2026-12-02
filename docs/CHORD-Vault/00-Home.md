@@ -8,8 +8,8 @@ development task.
 
 ## Current status
 
-**System Roles and Tags (2 Dec 2026), branch `system-roles-and-tags`, not
-merged:** how much a person can do is one of five fixed System Roles
+**System Roles and Tags (2 Dec 2026), branch `system-roles-tags-update`,
+not merged:** how much a person can do is one of five fixed System Roles
 (Administrator, Editor, Scheduler, Schedule Viewer, Viewer) or none, and
 who they are in the church is Tags the church edits (Pastor, Vocals,
 Guitar); everyone in a church is a church member. Tags replaced Team Parts,

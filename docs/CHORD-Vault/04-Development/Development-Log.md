@@ -2,6 +2,31 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: A team part named like a label stays apart (branch `system-roles-tags-update`)
+
+- **Why:** trying the migration on an old database with harder cases showed
+  a bug: a Team Part named "Pastor" or "Worship Leader" was merged with the
+  label tag of that name, which became a Praise Team tag. People on the
+  team could then give themselves a label only an Administrator gives. The
+  owner asked for the fix.
+- **What changed:** `teams 0009` gives such a part (in any case) a tag of its
+  own, such as "Worship Leader (team part)", numbered if that name is taken
+  too; the label stays a label, and the part's assignments and swap requests
+  keep the part. A database that already ran `teams 0009` isn't changed: one
+  that had such a part needs its tags checked by hand. Neither development
+  database had one. The migration's note no longer says nothing is lost:
+  the team parts of someone with no Membership in the church are dropped.
+- **Checks:** `test_platform_migration.py` now has parts named "Worship
+  Leader", "pastor" and "Worship Leader (team part)"; it failed before the
+  fix and passes after it. The full `scripts/check.ps1` runs in the
+  pre-commit hook.
+- **The old-database trial:** 2 church-made roles (one named "Editor"), a
+  renamed Administrator role, several roles on one person, an inactive
+  Membership, a part switched off, an open swap request and a locked lineup.
+  It migrated in 8 s; every assignment kept its part, and no page gave a
+  server error for 8 kinds of user. Code and database must match: the new
+  code fails before `migrate`, and `master` fails after it.
+
 ## 2026-12-02: System Roles and Tags (branch `system-roles-and-tags`)
 
 - **Why:** the owner's summary "System Roles and Tags": separate how much a

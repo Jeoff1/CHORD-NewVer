@@ -46,6 +46,9 @@ OLD_TEAM_PARTS = [
     "Drums",
 ]
 
+# Named like the label tags accounts 0015 makes, which must stay labels.
+NAME_CLASH_PARTS = ["Worship Leader", "pastor", "Worship Leader (team part)"]
+
 # Records that belong to one church, by model; their counts must not change.
 # (Roles are counted apart: System Roles replaced them.)
 SCOPED = [
@@ -121,6 +124,18 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
         get("teams", "TeamProfile").objects.create(user=leader).parts.add(bass)
         get("teams", "Assignment").objects.create(
             service=service, part=bass, person=leader
+        )
+        # Parts named like the new labels (in any case), and one that already
+        # has the name such a part would be given.
+        for name in NAME_CLASH_PARTS:
+            TeamPart.objects.create(name=name, sort_order=90)
+        leading = TeamPart.objects.get(name="Worship Leader")
+        get("teams", "TeamProfile").objects.create(user=usher).parts.add(leading)
+        singing = get("teams", "Assignment").objects.create(
+            service=service, part=leading, person=usher, reply="accepted"
+        )
+        get("teams", "SwapRequest").objects.create(
+            assignment=singing, service=service, part=leading, requested_by=usher
         )
         get("worship", "SuggestionSettings").objects.create(pk=1)
         get("songs", "WorshipCheckSettings").objects.create(pk=1)
@@ -203,7 +218,7 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
             "gone": ("administrator", set()),
             "no-roles": (None, set()),
             "pastor": ("editor", {"Pastor"}),
-            "usher": ("viewer", set()),
+            "usher": ("viewer", {"Worship Leader (team part 2)"}),
         }
         self.assertEqual(set(old_roles), set(expected))
         for user in get("accounts", "User").objects.all():
@@ -235,11 +250,29 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
         tags = get("accounts", "Tag").objects.filter(church_id=church_pk)
         self.assertEqual(
             set(tags.filter(is_team_slot=True).values_list("name", flat=True)),
-            {"Vocals", "Acoustic guitar", "Electric guitar", "Bass", "Keys", "Drums"},
+            {
+                *OLD_TEAM_PARTS,
+                "Worship Leader (team part 2)",
+                "pastor (team part)",
+                "Worship Leader (team part)",
+            },
         )
-        assignment = get("teams", "Assignment").objects.get()
-        self.assertEqual(assignment.part.name, "Bass")
-        self.assertTrue(assignment.part.is_team_slot)
+        assignments = get("teams", "Assignment").objects
+        part = assignments.get(person__username="leader").part
+        self.assertEqual((part.name, part.is_team_slot), ("Bass", True))
+
+        # A part named like a label is a tag of its own: the label stays a
+        # label, so people on the team can't give it to themselves, and the
+        # part's assignment and swap request keep the part.
+        self.assertEqual(
+            set(tags.filter(is_team_slot=False).values_list("name", flat=True)),
+            {"Pastor", "Worship Leader"},
+        )
+        part = assignments.get(person__username="usher").part
+        self.assertEqual(
+            (part.name, part.is_team_slot), ("Worship Leader (team part 2)", True)
+        )
+        self.assertEqual(get("teams", "SwapRequest").objects.get().part, part)
 
         # New rows get fresh ids: the old pk=1 rows didn't block the sequences.
         other = get("church", "ChurchProfile").objects.create(name="New", slug="new")

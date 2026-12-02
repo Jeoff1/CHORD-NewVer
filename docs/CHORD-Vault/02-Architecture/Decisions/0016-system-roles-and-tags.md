@@ -72,8 +72,11 @@ church's level rows to exactly that after every migration.
   → Schedule Viewer; Team Member → Viewer; Church Member → no role; a role
   the church made → Viewer, marked "Check" in the Audit Trail and printed
   by `migrate`. Someone with several roles gets the highest. Permissions a
-  church had added to or removed from a role are not kept. The data steps
-  are one-way.
+  church had added to or removed from a role are not kept. A Team Part named like
+  a label tag (Pastor, Worship Leader) becomes a tag of its own, such as
+  "Worship Leader (team part)", so the label stays the Administrator's to
+  give. The team parts of someone with no Membership in the church are
+  dropped. The data steps are one-way.
 - **A person holds one role or none**: `Membership.role` replaced
   `Membership.roles`.
 - Hard to reverse: once churches rely on the five levels and their tags,

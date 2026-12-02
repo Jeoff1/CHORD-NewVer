@@ -1840,7 +1840,7 @@ refused first song leaves no lineup; Find on Spotify comes back.
 
 How much a person can do and who they are in the church are separate
 (the owner's summary, 2 Dec 2026; questions answered the same day). Built
-on branch `system-roles-and-tags`.
+on branch `system-roles-and-tags`, pushed as `system-roles-tags-update`.
 
 ### Church member, System Roles, Tags
 
@@ -1913,6 +1913,9 @@ Viewer; Team Member → Viewer, their Team Parts becoming Praise Team tags;
 Church Member → no role; a role the church made → Viewer, marked "Check"
 in the Audit Trail and printed by `migrate`. Several roles → the highest
 level and every tag. Each move is in the person's Role and tag history.
+A Team Part named like a label (Pastor, Worship Leader, in any case) becomes
+a Praise Team tag of its own, such as "Worship Leader (team part)"; the
+label stays a label.
 
 ### Tests
 
@@ -1938,7 +1941,8 @@ level and every tag. Each move is in the person's Role and tag history.
 - `apps/church/tests/test_platform_migration.py`: from before Phase 9B to
   now, each old role moves to its level and tags, a church-made role to
   Viewer with a "Check" entry, and a Team Profile part becomes a Praise
-  Team tag kept by its assignment.
+  Team tag kept by its assignment; a part named like a label is kept apart
+  from it.
 
 ---
 
