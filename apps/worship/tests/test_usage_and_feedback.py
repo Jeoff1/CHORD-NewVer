@@ -291,7 +291,7 @@ class ReportTestCase(TestCase):
         self.pastor = make_user(role="scheduler_editor")
         self.scheduler = make_user(role="scheduler")
         self.team_member = make_user(role="viewer")
-        self.office = make_user(role="schedule_viewer")
+        self.office = make_user(role="viewer")
 
 
 class SongUsageReportTests(ReportTestCase):

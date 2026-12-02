@@ -49,7 +49,7 @@ class LineupViewTestCase(TestCase):
         # 0016), so this one is on this service's team.
         self.team_member = make_user(role="viewer")
         make_assignment(self.service, self.team_member, reply="accepted")
-        self.office = make_user(role="schedule_viewer")
+        self.office = make_user(role="viewer")
 
     def make_lineup(self):
         return lineups.create_from_run(self.service, self.leader)
@@ -195,7 +195,7 @@ class VisibilityTests(LineupViewTestCase):
         self.assertFalse(Lineup.objects.get().is_confirmed)
 
     def test_people_not_on_the_service_see_no_lineup(self):
-        # A Schedule Viewer, a Viewer on another service's team, and a church
+        # A Viewer on no team, a Viewer on another service's team, and a church
         # member see nothing of it (decision 0016).
         self.make_lineup()
         lineups.confirm(Lineup.objects.get(), self.leader)

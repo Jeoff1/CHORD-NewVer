@@ -114,7 +114,7 @@ class RegisterChurchTests(TestCase):
         self.assertEqual(self.client.session[SESSION_KEY], church.pk)
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
         # Its own defaults; nothing of the other church.
-        self.assertEqual(Role.objects.filter(church=church).count(), 6)
+        self.assertEqual(Role.objects.filter(church=church).count(), 5)
 
     def test_a_signed_in_person_gives_only_the_name(self):
         person = make_user()
@@ -264,7 +264,7 @@ class SharedAccountTests(TestCase):
         )
 
     def test_its_account_details_stay_as_they_are(self):
-        office = Role.objects.get(church=first_church(), key="schedule_viewer")
+        office = Role.objects.get(church=first_church(), key="editor")
         response = self.client.post(
             self.edit_url(self.shared),
             {

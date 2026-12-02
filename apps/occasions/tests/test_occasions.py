@@ -80,7 +80,7 @@ class SetupTests(TestCase):
         complete_setup()
         module = MODULES_BY_CODE["occasions"]
         # Every church member may request one, so it opens for all.
-        for role in (None, "viewer", "schedule_viewer", "editor"):
+        for role in (None, "viewer", "editor"):
             self.assertTrue(module.can_open(make_user(role=role)), role)
 
     def test_switched_off_examples_cant_be_requested(self):

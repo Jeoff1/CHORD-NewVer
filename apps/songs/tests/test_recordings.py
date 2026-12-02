@@ -179,7 +179,7 @@ class UploadTests(RecordingTestCase):
         self.assertTrue(private_storage.exists(song.audio.name))
 
     def test_people_who_dont_add_songs_cant_upload(self):
-        for role in ("schedule_viewer", "viewer", None):
+        for role in ("viewer", None):
             self.client.force_login(make_user(role=role))
             with self.subTest(role=role):
                 self.assertEqual(self.add(audio=mp3_upload()).status_code, 403)
@@ -253,7 +253,7 @@ class ListeningTests(RecordingTestCase):
 
     def test_others_never_may(self):
         self.lineup(confirmed=True)
-        for user in (make_user(role="schedule_viewer"), make_user()):
+        for user in (make_user(role="viewer"), make_user()):
             self.assertEqual(self.status(user), 404)
 
     def test_a_person_who_left_the_church_may_not(self):

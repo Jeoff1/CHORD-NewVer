@@ -41,7 +41,6 @@ class RolesPageTests(TestCase):
                 "Scheduler and Editor",
                 "Scheduler",
                 "Editor",
-                "Schedule Viewer",
                 "Viewer",
             ],
         )
@@ -159,7 +158,7 @@ class TagsListTests(TestCase):
                 self.assertNotRegex(words, r"(?i)\btags?\b")
 
     def test_others_cant_see_or_change_the_list(self):
-        for key in ("editor", "schedule_viewer", "viewer", None):
+        for key in ("editor", "viewer", None):
             self.client.force_login(make_user(role=key))
             self.assertEqual(self.client.get(TAGS).status_code, 403, key)
 

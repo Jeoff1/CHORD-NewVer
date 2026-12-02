@@ -2049,12 +2049,15 @@ The owner's choices:
   and roles.
 - **Scheduler:** creates and edits services, templates and themes; posts
   announcements; records attendance; keeps the Ministries list.
-- **Editor:** corrects songs and keeps their settings; the song usage report.
+- **Editor:** the song settings and the song usage report.
 - **Both:** assign the Praise Team; create, edit, confirm and reopen lineups,
-  and see drafts; add songs (Spotify, by hand, MP3); chord sheets.
+  and see drafts; add songs (Spotify, by hand, MP3) and correct them; chord
+  sheets.
 - **An edit after confirming** is allowed and shows "Edited by <name>".
-- **Schedule Viewer** no longer records attendance. **Viewer** is unchanged.
-  It isn't the default member, so it keeps its name.
+- **Viewer** is someone on the Praise Team, such as an instrumentalist. They
+  see the services they are assigned to. A default member (no role) isn't on
+  the team.
+- **Schedule Viewer** is merged into Viewer (3 Dec 2026).
 
 Tests: `test_who_does_what` in `apps/accounts/tests/test_roles.py` checks the
 whole table. Lineups: `test_lineup_rules.py` and `test_lineup_views.py`.

@@ -388,7 +388,6 @@ class DefaultRoleTests(TestCase):
         expected = {
             "editor": planner,
             "scheduler": planner,
-            "schedule_viewer": {"view_chordsheet"},
             "viewer": {"view_chordsheet"},
         }
         for key, held in expected.items():

@@ -109,13 +109,13 @@ class UserUpdateTests(TestCase):
         other_group = Group.objects.create(name="Legacy group")
         user = make_user(role="viewer")
         user.groups.add(other_group)
-        office = Role.objects.get(church=first_church(), key="schedule_viewer")
+        office = Role.objects.get(church=first_church(), key="editor")
         response = self.client.post(self.url(user), edit_data(user, role=office.pk))
         self.assertRedirects(response, reverse("accounts:user_list"))
         self.assertEqual(user.role_in(first_church()), office)
         self.assertIn(other_group, user.groups.all())
         event = AuditEvent.objects.get()
-        self.assertEqual(event.changes["System Role"], ["Viewer", "Schedule Viewer"])
+        self.assertEqual(event.changes["System Role"], ["Viewer", "Editor"])
 
     def test_no_role_makes_a_church_member(self):
         user = make_user(role="viewer")
@@ -143,7 +143,6 @@ class UserUpdateTests(TestCase):
                 "scheduler_editor",
                 "scheduler",
                 "editor",
-                "schedule_viewer",
                 "viewer",
             ],
         )

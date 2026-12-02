@@ -120,7 +120,7 @@ class AddByHandTests(TestCase):
         self.assertEqual(Song.objects.for_church(self.church).count(), 1)
 
     def test_only_people_who_add_songs_may(self):
-        for role in ("schedule_viewer", "viewer", None):
+        for role in ("viewer", None):
             self.client.force_login(make_user(role=role))
             with self.subTest(role=role):
                 self.assertEqual(self.client.get(CREATE).status_code, 403)
@@ -216,8 +216,14 @@ class TitleAndVideoTests(TestCase):
             self.assertNotContains(page, 'class="chord-player"')
             self.assertNotContains(page, "youtube")
 
-    def test_people_who_dont_edit_songs_are_refused(self):
+    def test_a_scheduler_corrects_a_song(self):
         self.client.force_login(make_user(role="scheduler"))
+        self.post(title="Our Song")
+        self.song.refresh_from_db()
+        self.assertEqual(self.song.title, "Our Song")
+
+    def test_people_who_dont_edit_songs_are_refused(self):
+        self.client.force_login(make_user(perms=["songs.view_song"]))
         self.assertEqual(self.client.get(self.url).status_code, 403)
 
 

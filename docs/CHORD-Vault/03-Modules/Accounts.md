@@ -89,9 +89,9 @@ what each level may do. Part of the core; it can't be switched off. App:
   holds no permissions.
 - **System Roles** (`accounts.Role`, built on Django's Group;
   [[0016-system-roles-and-tags]], which replaced [[0003-editable-roles]]):
-  six fixed levels, each church having its own row for each
+  five fixed levels, each church having its own row for each
   ([[0014-church-platform]]): Administrator, Scheduler and Editor, Scheduler,
-  Editor, Schedule Viewer, Viewer (`roles.LEVELS`; `rank` is only their order).
+  Editor, Viewer (`roles.LEVELS`; `rank` is only their order).
   Each holds exactly `roles.LEVEL_PERMISSIONS`
   ([[0019-scheduler-and-editor-jobs]]); Scheduler and Editor holds both; the
   Administrator holds every managed permission. After every migrate, and

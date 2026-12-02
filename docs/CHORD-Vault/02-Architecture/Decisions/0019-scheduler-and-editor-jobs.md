@@ -17,15 +17,18 @@ who holds the final say in [[0008-final-say-permission]].
 | Create and edit services, templates and themes | Yes | Yes | No |
 | Assign the Praise Team | Yes | Yes | Yes |
 | Create, edit, confirm and reopen lineups | Yes | Yes | Yes |
-| Add songs; chord sheets | Yes | Yes | Yes |
-| Correct songs; song settings; song usage report | Yes | No | Yes |
+| Add and correct songs; chord sheets | Yes | Yes | Yes |
+| Song settings; song usage report | Yes | No | Yes |
 | Announcements; attendance; the Ministries list | Yes | Yes | No |
 
 - **Scheduler and Editor** is a role of its own that holds both, for one
   person who does both jobs.
 - **Many people** may hold the same role. The Administrator gives it.
-- **Viewer** is unchanged. **Schedule Viewer** no longer records attendance,
-  so it now holds exactly what Viewer holds.
+- **Viewer** is someone who serves on the Praise Team, such as an
+  instrumentalist. Unlike a church member with no role, they can be assigned
+  to a service, and then see its confirmed lineup and chord sheets.
+- **Schedule Viewer** is merged into Viewer (the owner, 3 Dec 2026). Without
+  attendance the two were the same.
 
 ## Considered Options
 
@@ -46,7 +49,6 @@ who holds the final say in [[0008-final-say-permission]].
   plans services may be a Scheduler, or Scheduler and Editor.
 - **People who are Editors now** lose creating services, themes, bookings,
   announcements, attendance and the Ministries list.
-- **A Scheduler may add a song but not correct it** afterwards
-  (`songs.change_song` is the Editor's).
 - `sync_levels` gives every church the new role and permissions after the
-  next `migrate`. No data migration.
+  next `migrate`. Migration `accounts 0018` makes every Schedule Viewer a
+  Viewer, written to the Audit Trail.

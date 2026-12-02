@@ -2,6 +2,17 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: One Viewer role; Schedulers correct songs (branch `scheduler-editor-roles`)
+
+- **Why:** the owner: Schedule Viewer is the Viewer, an instrumentalist who
+  sees the services assigned to them; and Schedulers should correct songs.
+- **What changed:** Schedule Viewer is gone; migration `accounts 0018` makes
+  everyone who held it a Viewer, in the Audit Trail. `songs.change_song` is
+  the Scheduler's too. The Viewer's note says who it is for.
+- **Checks:** the role tests, and `test_platform_migration.py` with an Office
+  Staff member moved all the way to Viewer. The full `scripts/check.ps1` runs
+  in the pre-commit hook.
+
 ## 2026-12-02: Scheduler and Editor as separate jobs (branch `scheduler-editor-roles`)
 
 - **Why:** the owner: the Scheduler creates and edits worship services, the

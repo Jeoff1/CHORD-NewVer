@@ -101,6 +101,8 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
         User.objects.create(username="no-roles")
         pastor = User.objects.create(username="pastor")
         pastor.groups.add(roles["pastoral_staff"], roles["church_member"])
+        office = User.objects.create(username="office")
+        office.groups.add(roles["office_staff"])
         usher = User.objects.create(username="usher")
         usher.groups.add(Role.objects.create(name="Ushers"))
 
@@ -189,8 +191,9 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
         get = apps.get_model
 
         # System Roles adds one Audit Trail entry for each person whose roles
-        # it moved: leader, gone, pastor and usher (accounts 0015).
-        added = {"audit.AuditEvent": 4}
+        # it moved: leader, gone, pastor, office and usher (accounts 0015), and
+        # another for office, whose Schedule Viewer became Viewer (0018).
+        added = {"audit.AuditEvent": 6}
         for app, model in SCOPED:
             rows = get(app, model).objects.all()
             name = f"{app}.{model}"
@@ -218,6 +221,7 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
             "gone": ("administrator", set()),
             "no-roles": (None, set()),
             "pastor": ("editor", {"Pastor"}),
+            "office": ("viewer", set()),
             "usher": ("viewer", {"Worship Leader (team part 2)"}),
         }
         self.assertEqual(set(old_roles), set(expected))
@@ -234,9 +238,16 @@ class ChurchPlatformMigrationTests(TransactionTestCase):
         roles = get("accounts", "Role").objects.filter(church_id=church_pk)
         self.assertEqual(
             sorted(roles.values_list("key", flat=True)),
-            sorted(
-                ["administrator", "editor", "scheduler", "schedule_viewer", "viewer"]
-            ),
+            ["administrator", "editor", "scheduler", "viewer"],
+        )
+        office = get("accounts", "User").objects.get(username="office")
+        self.assertTrue(
+            get("audit", "AuditEvent")
+            .objects.filter(
+                object_id=str(office.pk),
+                changes={"System Role": ["Schedule Viewer", "Viewer"]},
+            )
+            .exists()
         )
         # The move is in the Audit Trail, and a church-made role is marked.
         usher = get("accounts", "User").objects.get(username="usher")

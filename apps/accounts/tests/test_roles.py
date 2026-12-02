@@ -26,7 +26,7 @@ def held(key, church=None):
 
 
 class LevelsTests(TestCase):
-    def test_every_church_has_the_six_levels_in_order(self):
+    def test_every_church_has_the_five_levels_in_order(self):
         for church in (first_church(), make_church("Hope Chapel")):
             self.assertEqual(
                 list(
@@ -39,7 +39,6 @@ class LevelsTests(TestCase):
                     ("scheduler_editor", "Scheduler and Editor"),
                     ("scheduler", "Scheduler"),
                     ("editor", "Editor"),
-                    ("schedule_viewer", "Schedule Viewer"),
                     ("viewer", "Viewer"),
                 ],
             )
@@ -53,7 +52,7 @@ class LevelsTests(TestCase):
         self.assertEqual(held("scheduler_editor"), held("scheduler") | held("editor"))
 
     def test_both_jobs_include_serving_on_the_team(self):
-        for key in ("scheduler", "editor", "schedule_viewer"):
+        for key in ("scheduler", "editor"):
             self.assertLessEqual(held("viewer"), held(key), key)
 
     def test_the_administrator_has_every_managed_permission(self):
@@ -92,10 +91,10 @@ class LevelsTests(TestCase):
             "teams.add_assignment": both,
             "accounts.set_team_tags": both,
             "songs.add_song": both,
+            "songs.change_song": both,
             "songs.add_chordsheet": both,
             "songs.approve_chordsheet": both,
-            # Correcting songs and their settings are the Editor's.
-            "songs.change_song": editor,
+            # Song settings are the Editor's.
             "songs.change_themetag": editor,
             "worship.change_suggestionsettings": editor,
             "worship.add_season": editor,
@@ -116,11 +115,10 @@ class LevelsTests(TestCase):
                 for key in ("scheduler", "editor"):
                     self.assertEqual(name in held(key), key in holders, key)
                 self.assertEqual(name in held("scheduler_editor"), bool(holders))
-                for key in ("schedule_viewer", "viewer"):
-                    self.assertNotIn(name, held(key), key)
+                self.assertNotIn(name, held("viewer"))
 
-    def test_a_schedule_viewer_no_longer_records_attendance(self):
-        self.assertEqual(held("schedule_viewer"), held("viewer"))
+    def test_schedule_viewer_is_gone(self):
+        self.assertFalse(Role.objects.filter(key="schedule_viewer").exists())
 
     def test_many_people_may_hold_the_same_role(self):
         for key in ("scheduler", "editor"):

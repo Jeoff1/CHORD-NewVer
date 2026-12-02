@@ -77,8 +77,8 @@ class User(AbstractUser):
 
 class Role(Group):
     """One of CHORD's fixed **System Roles** in one church (decision 0016):
-    Administrator, Scheduler and Editor, Scheduler, Editor, Schedule Viewer
-    or Viewer (decision 0019).
+    Administrator, Scheduler and Editor, Scheduler, Editor or Viewer
+    (decision 0019).
 
     Churches can't add, rename or delete them or change their permissions:
     ``roles.sync_levels`` keeps each church's rows matching ``roles.LEVELS``.

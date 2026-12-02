@@ -164,7 +164,6 @@ class ModuleNavigationTests(TestCase):
             # request an occasion, so Occasions opens for everyone.
             None: ["worship", "occasions", "announcements"],
             "viewer": everything,
-            "schedule_viewer": everything,
             "scheduler": everything,
             "editor": [
                 "worship",
@@ -193,7 +192,6 @@ class ModuleNavigationTests(TestCase):
         for role, shown in (
             (None, False),
             ("viewer", True),
-            ("schedule_viewer", True),
             ("editor", True),
         ):
             with self.subTest(role):

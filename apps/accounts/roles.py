@@ -28,7 +28,6 @@ ADMINISTRATOR = "administrator"
 SCHEDULER_EDITOR = "scheduler_editor"
 SCHEDULER = "scheduler"
 EDITOR = "editor"
-SCHEDULE_VIEWER = "schedule_viewer"
 VIEWER = "viewer"
 
 # key, title, description, in the order the Roles page shows them.
@@ -48,26 +47,21 @@ LEVELS = [
         SCHEDULER,
         "Scheduler",
         "Creates and edits worship services and their themes, assigns the team, "
-        "builds and confirms lineups, adds songs and chord sheets, posts "
+        "builds and confirms lineups, keeps songs and chord sheets, posts "
         "announcements, records attendance and keeps the Ministries.",
     ),
     (
         EDITOR,
         "Editor",
-        "Builds, edits and confirms lineups, assigns the team, keeps songs and "
-        "their settings, and adds chord sheets.",
-    ),
-    (
-        SCHEDULE_VIEWER,
-        "Schedule Viewer",
-        "Sees the schedule, and the confirmed lineups, song pages and chord "
-        "sheets of the services they are assigned to.",
+        "Builds, edits and confirms lineups, assigns the team, adds and corrects "
+        "songs, keeps the song settings, and adds chord sheets.",
     ),
     (
         VIEWER,
         "Viewer",
-        "Sees the confirmed lineups, song pages and chord sheets of the "
-        "services they are assigned to, and marks their own availability.",
+        "Serves on the Praise Team, such as an instrumentalist: sees the "
+        "confirmed lineups, song pages and chord sheets of the services they are "
+        "assigned to, and marks their own availability.",
     ),
 ]
 LEVEL_KEYS = [key for key, _, _ in LEVELS]
@@ -100,10 +94,11 @@ PLANNING = [
     "worship.finalize_lineup",
     "worship.suggest_songs",
     "worship.view_searchrun",
-    # Songs to choose from, and chord sheets, approved at once
+    # Songs to choose from, add and correct, and chord sheets, approved at once
     "songs.view_song",
     "songs.view_lyrics",
     "songs.add_song",
+    "songs.change_song",
     "songs.add_chordsheet",
     "songs.approve_chordsheet",
     # The roster: assigning people and setting their Praise Team ministries
@@ -135,8 +130,7 @@ SCHEDULER_ONLY = [
 ]
 
 EDITOR_ONLY = [
-    # Correcting songs, and the settings that choose them
-    "songs.change_song",
+    # The settings that choose songs, and the report on them
     "songs.view_themetag",
     "songs.add_themetag",
     "songs.change_themetag",
@@ -160,7 +154,6 @@ LEVEL_PERMISSIONS = {
     SCHEDULER_EDITOR: [*PLANNING, *SCHEDULER_ONLY, *EDITOR_ONLY],
     SCHEDULER: [*PLANNING, *SCHEDULER_ONLY],
     EDITOR: [*PLANNING, *EDITOR_ONLY],
-    SCHEDULE_VIEWER: TEAM,
     VIEWER: TEAM,
 }
 

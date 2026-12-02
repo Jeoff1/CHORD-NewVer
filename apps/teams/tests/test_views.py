@@ -49,14 +49,11 @@ def remove_url(assignment):
 class TeamsViewTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        # The worship leader is a Scheduler, the pastor an Editor; Office
-        # Staff are Schedule Viewers (decision 0016).
+        # The worship leader is a Scheduler, the pastor an Editor.
         self.leader = make_user(role="scheduler")
         self.pastor = make_user(role="editor")
         self.member = make_user(role="viewer", first_name="Kim", last_name="Cruz")
-        # Office Staff were Schedule Viewers; since that level is above
-        # Viewer they are on the team. "Not on the team" is now a church
-        # member, with no role (decision 0016).
+        # Not on the team: a church member, with no role.
         self.office = make_user()
         self.churchgoer = make_user()
         self.bass = make_team_tag("Bass guitar")
@@ -456,10 +453,10 @@ class DefaultRoleTests(TestCase):
             self.assertIn("teams.add_assignment", names)
             self.assertIn("teams.delete_assignment", names)
             self.assertIn("accounts.set_team_tags", names)
-        for level in ("viewer", "schedule_viewer"):
-            self.assertEqual(
-                [p for p in level_permission_names(level) if p.startswith("teams.")],
-                ["teams.view_assignment"],
-            )
+        names = level_permission_names("viewer")
+        self.assertEqual(
+            [name for name in names if name.startswith("teams.")],
+            ["teams.view_assignment"],
+        )
         member = make_user(role="viewer")
         self.assertTrue(member.has_perm("teams.view_assignment"))

@@ -35,7 +35,7 @@ class AnnouncementTestCase(TestCase):
         self.leader = make_user(role="scheduler")
         self.pastor = make_user(role="scheduler")
         self.member = make_user(role="viewer")
-        self.office = make_user(role="schedule_viewer")
+        self.office = make_user(role="viewer")
         self.service = make_service()
         part = make_team_tag()
         self.pending = make_user(role="viewer")

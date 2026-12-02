@@ -62,7 +62,7 @@ class LineupTestCase(TestCase):
         self.leader = make_user(role="editor")
         self.pastor = make_user(role="editor", first_name="Ana", last_name="Cruz")
         self.team_member = make_user(role="viewer")
-        self.office = make_user(role="schedule_viewer")
+        self.office = make_user(role="viewer")
 
     def make_lineup(self):
         return lineups.create_from_run(self.service, self.leader)
@@ -615,7 +615,7 @@ class FinalSayTests(LineupTestCase):
         viewer = fresh(self.team_member)
         self.assertTrue(lineups.visible_to(self.reload(lineup), viewer))
 
-    def test_church_members_and_schedule_viewers_never_see_one(self):
+    def test_church_members_and_viewers_off_the_service_never_see_one(self):
         lineup = lineups.confirm(self.lineup, self.leader)
         member = make_user()
         for user in (member, self.office):
@@ -661,7 +661,6 @@ class DefaultRoleTests(TestCase):
             "scheduler_editor": {"view", "view_all", "add", "change", "finalize"},
             "scheduler": {"view", "view_all", "add", "change", "finalize"},
             "editor": {"view", "view_all", "add", "change", "finalize"},
-            "schedule_viewer": {"view"},
             "viewer": {"view"},
         }
         codenames = {

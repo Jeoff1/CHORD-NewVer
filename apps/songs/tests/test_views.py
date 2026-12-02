@@ -360,7 +360,10 @@ class DefaultRoleTests(SongsTestCase):
         self.assertTrue(has("editor", "change_song"))
         self.assertTrue(has("editor", "add_trustedartist"))
         self.assertTrue(has("scheduler", "view_song"))
-        self.assertFalse(has("scheduler", "change_song"))
+        # Schedulers correct songs too (decision 0019); their settings stay
+        # the Editor's.
+        self.assertTrue(has("scheduler", "change_song"))
+        self.assertFalse(has("scheduler", "change_themetag"))
         self.assertFalse(has("viewer", "view_song"))
         self.assertTrue(has("administrator", "change_themetag"))
 

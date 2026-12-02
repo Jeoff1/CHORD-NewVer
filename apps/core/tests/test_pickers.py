@@ -107,17 +107,15 @@ class PickerPagesTests(TestCase):
         self.assertNotIn('role="group"', self.field(page, "tags"))
 
     def test_the_role_dropdown_says_what_each_level_can_do(self):
-        person = make_user(role="schedule_viewer")
+        person = make_user(role="viewer")
         page = self.client.get(
             reverse("accounts:user_update", kwargs={"pk": person.pk})
         )
         role = self.field(page, "role")
-        self.assertEqual(role.count("data-note="), 7)
+        self.assertEqual(role.count("data-note="), 6)
         self.assertIn('data-note="Sees the schedule and announcements', role)
         note = re.search(r"data-select-note[^>]*>([^<]*)<", role)[1]
-        self.assertIn(
-            "Sees the schedule, and the confirmed lineups", note
-        )  # the chosen one's, at once
+        self.assertIn("Serves on the Praise Team", note)  # the chosen one's, at once
 
     def test_every_page_that_gives_a_role_uses_the_dropdown(self):
         for name in ("user_create", "user_add_existing", "user_batch"):

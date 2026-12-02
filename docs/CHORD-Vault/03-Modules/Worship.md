@@ -308,7 +308,7 @@ Phase 6; [[0008-final-say-permission]]):
   - Visibility (`lineups.visible_to`, `sees_service`): people who plan
     (`change_lineup` or `finalize_lineup`) see drafts. Holders of
     `view_all_lineups` (Schedulers and Editors) see every confirmed lineup; other
-    holders of `view_lineup` (Viewer, Schedule Viewer) see only those of
+    holders of `view_lineup` (Viewers) see only those of
     services they are assigned to, Pending or Accepted
     (`lineups.serves_at`), or every one while Teams is switched off. They
     see a reopened one only as "being revised"; a draft that was never
@@ -837,14 +837,13 @@ System Roles ([[Accounts]], [[0016-system-roles-and-tags]],
 - **Church members** (no role) see the schedule with theme titles.
 - **Viewer** sees the confirmed lineups and chord sheets of the services
   they are assigned to; never suggestions, drafts or full lyrics.
-- **Schedule Viewer** is the same as Viewer.
 - **Scheduler** schedules services, posts themes, manages templates and
   series, and records headcounts.
-- **Editor** corrects songs (also in one click from the suggestions) and
-  keeps theme tags, trusted artists, the worship check, seasons and
+- **Editor** keeps theme tags, trusted artists, the worship check, seasons and
   suggestion settings, and sees the song usage report.
 - **Both** see every lineup, drafts too, the songs and full lyrics; ask for
-  suggestions, add songs, and make, review and confirm lineups with the final
+  suggestions, add songs and correct them (also in one click from the
+  suggestions), and make, review and confirm lineups with the final
   say (`finalize_lineup`); and add chord sheets, approved at once.
 
 ## Church settings this module depends on
