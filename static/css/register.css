@@ -241,3 +241,7 @@
 [data-bs-theme="light"] .au-rg__hdr-right { color: #4A5E59; }
 [data-bs-theme="light"] .au .au-rg__hdr .au-back--light { border-color: rgba(23, 54, 48, .3); background: rgba(23, 54, 48, .04); color: #173630; }
 [data-bs-theme="light"] .au .au-rg__hdr .au-back--light:hover { border-color: #173630; color: #173630; background: rgba(23, 54, 48, .08); }
+
+/* UI/UX v5: the location picker sits close to the address it fills, with no large gap before the next fields. */
+.au .chord-loc { margin: .1rem 0 .35rem; gap: .5rem; }
+.au .chord-loc__note, .au .chord-loc__status { margin: 0; }

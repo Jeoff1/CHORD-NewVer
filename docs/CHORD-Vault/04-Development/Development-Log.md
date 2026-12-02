@@ -2,6 +2,124 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: UI/UX v5 finalized (branch `joy-ui-ux-v5`)
+
+- **Why:** the UI/UX owner approved v5 and asked to close the round.
+- **What changed:** two unused script options and a duplicate style rule
+  removed; the handover notes added ([[Design-Decisions]], "Handover to the
+  lead developer"). The temporary preview site, its database, accounts,
+  scripts, screenshots and test pictures were deleted. No new `master` commits.
+- **Checks:** every step of the full check, run one by one: lint, format,
+  Django checks and migrations (none) passed; 1664 tests passed, 97 %
+  coverage. The nine changed scripts were loaded in headless Chrome after the
+  last edit, to catch syntax errors only.
+
+## 2026-12-02: Saving in place, and the last pop-ups (branch `joy-ui-ux-v5`)
+
+- **Why:** the UI/UX owner asked to close the exceptions of the entry below.
+- **What changed (presentation only):** planning steps save in place
+  (`data-soft-post`); Decide, Edit booking, Edit user, Roles, Add users in a
+  batch, the church page's New announcement, Add a song, Swap, Key and notes
+  and Send back open in pop-ups (`data-modal-panel`); the church page updates
+  in place after a save. View as Visitor hides the editing tools (the rule was
+  missing on master). No view, model, migration, route or permission changed.
+- **Found, not fixed:** a user's edit page never shows Remove from this church
+  ([[Design-Decisions]], "UI/UX v5"): a backend bug from before v5.
+- **Checks:** every step of the full check, run one by one: lint, format,
+  Django checks and migrations (none) passed; 1664 tests passed, 97 %
+  coverage. Headless Chrome on the throwaway database, saving in place and
+  the new pop-ups (logo and cover crop, profile, existing account included):
+  105 of 105 on desktop light and dark, 102 of 102 on tablet and on phone
+  light and dark. Earlier pop-ups: 52 of 52 desktop, 46 of 46 phone dark.
+  Navigation: 37 of 37 on desktop, tablet dark and phone.
+
+## 2026-12-02: One page for tabs and pop-ups (branch `joy-ui-ux-v5`)
+
+- **Why:** the UI/UX owner: tabs that look like one page still opened
+  separate pages, and pop-ups should never change the address
+  ([[Design-Decisions]], "UI/UX v5").
+- **What changed (presentation only):** `static/js/soft_nav.js` and
+  `data-soft-region` on Bookings, Worship Services, Calendar, the four
+  planning steps, reports, Users, Audit log, Song Pool, Notifications and
+  Announcements. Form and booking pop-ups stay on the page after saving and
+  refresh it (this replaces "follows the redirect" in the entry below).
+  `profile_edit.js` posts the church page's edits in the background.
+  `scripture.js` sets up content brought in later. Confirm's header shows
+  the service and theme. On phones and tablets the planning header's
+  buttons sit under the step bar. No model, migration, route or
+  permission changed.
+- **Corrected:** an earlier note called a printable member report built;
+  it is not (A6).
+- **Checks:** every step of the full check, run one by one: lint, format,
+  Django checks and migrations (none) passed; 1661 tests passed, 97 %
+  coverage (3 new in `test_ui_v5.py`). Headless Chrome on the throwaway
+  database: pop-ups 52 of 52 on desktop, 49 of 49 on tablet dark, 43 of 43
+  on phone light and dark; navigation 37 of 37 on desktop light (with the
+  Reports switch), 36 of 36 on desktop dark, tablet and phone dark. The
+  step bar measured at one height on all four steps at 360, 390 and 820 px.
+
+## 2026-12-02: UI/UX v5 after the SE consultation (branch `joy-ui-ux-v5`)
+
+- **Why:** the adviser's consultation and the lead developer's notes: Add
+  forms still opened separate pages, administrators couldn't tell the
+  church page is editable or get back to the dashboard from it, and the
+  lead developer's new screens (All Bookings, the booking pop-ups, the
+  Church Menu, the three-step Add church, the planning steps, several
+  services a day) needed design polish ([[Design-Decisions]], "UI/UX v5").
+- **What changed (presentation only):**
+  - **Form pop-ups** (`static/js/form_modal.js`, loaded by `base.html`): a
+    link with `data-form-modal` opens its form page's form
+    (`form_page.html` now marks `data-modal-form`, `data-modal-title`,
+    `data-modal-intro`) in a CHORD modal and posts it to the same URL;
+    errors come back in the modal, a save follows the server's redirect
+    and carries its toast over. Used by Add and Edit worship service, Add
+    user, Add an existing account, Post an announcement, Add blackout
+    dates, Ask for a swap, My team parts, the roster's Edit parts and Edit
+    song. Add users in a batch, a user's edit page, Edit booking and
+    Decide stay pages. `worship/service_form.js` is now delegated so it
+    works in the pop-up.
+  - **Booking pop-ups:** the step's name and a progress bar beside "Step 1
+    of 4", Cancel on the first step, a steady 560 px width, a slide between
+    steps, a sheet from the bottom on phones; checks and saving unchanged.
+  - **Shared CSS:** the dropdown animation used `transform`, which
+    overrode Popper's placement, so the Church Menu (and any Popper menu)
+    opened at the top left of its box: it now animates `translate`. Error
+    messages keep the gap after their "!" (`d-block` had removed it).
+    Modals: 16 px corners, quieter close button, footer gap, `--sm/--md/--lg`
+    sizes. Waiting count chip on the Requests tab; tabs scroll on phones;
+    record rows keep their chevron on one line on phones; long headings and
+    back links wrap.
+  - **Church Menu:** opens under the panel (beside the sidebar when it
+    shows icons only), names wrap to two lines, the current church has a
+    tinted row, a bar and the tick in both themes.
+  - **Church page:** **Edit page** beside ••• for its managers (opens the
+    same Edit Profile pop-up; ••• keeps both actions); Back goes to the
+    dashboard when the page was opened from it (`?from=dashboard` on the
+    Church Menu, church panel and account menu links), else to Churches.
+  - **Registration:** the first progress is drawn for the real number of
+    steps (33 % signed in, 25 % otherwise); the location picker sits closer.
+  - **Planning:** the step bar's tick and ring play once per service in a
+    browser session, not on every step page.
+  - **Calendar:** each day's services and bookings in one time-ordered
+    list with the time in bold; more than three fold into "+N more".
+  - **Labels** lose Django's trailing colon (`StyledBoundField.label_tag`).
+    Church details in Settings spaces its fields like other forms.
+  - No model, field, migration, route, permission, validation or booking
+    form requirement changed.
+- **Checks:** every step of the full `scripts/check.ps1`, run one by one
+  (PowerShell 5.1 stops the script on the test runner's first stderr
+  line): ruff lint and format, Django checks, migrations (none), 1658
+  tests passed under coverage (97 %), including 14 new ones in
+  `apps/core/tests/test_ui_v5.py`; four existing tests updated for the
+  `?from=dashboard` links and the Requests count's class. Headless Chrome
+  (Playwright, a scratch script, not committed) on a throwaway database
+  `chord_v5_preview`: bookings list, both pop-up steps and errors, phone
+  sheet, dark mode, the Church Menu full, icon-only and dark, the church
+  page, registration, planning steps, the calendar with four services a
+  day, the Form Pop-ups (open, server errors, save with its toast), the
+  Settings modal. No JavaScript errors (only the existing missing
+  favicon).
+
 ## 2026-12-01: Longer templates checked; a song counts once a day (branch `services-same-day`)
 
 - **Why:** the owner approved both recommendations for churches with

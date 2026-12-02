@@ -281,3 +281,18 @@
 @keyframes pf-pill-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translateX(-50%); } }
 @media (max-width: 480px) { .pf-preview-pill { left: 12px; right: 12px; transform: none; justify-content: space-between; } @keyframes pf-pill-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } } }
 @media (prefers-reduced-motion: reduce) { .pf-more__btn, .pf-preview-pill__exit { transition: none; } .pf-preview-pill { animation: none; } }
+
+/* "Edit page" beside ••• for the church's managers (UI/UX v5, the adviser): a compact pill with a pencil, the
+   same height as •••, opening the same Edit Profile pop-up. Hidden with the other editing tools while
+   previewing as a visitor (.pf-edit). */
+.pf-edit-btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 1.05rem; border: 1px solid #173630; border-radius: 999px; background: #173630; color: #E5C690; font: inherit; font-weight: 700; cursor: pointer; transition: background-color .15s ease, box-shadow .15s ease, transform .12s ease; }
+.pf-edit-btn:hover { background: #1F463E; box-shadow: 0 6px 16px -10px rgba(11, 31, 27, .55); transform: translateY(-1px); }
+.pf-edit-btn:active { transform: scale(.97); }
+.pf-edit-btn:focus-visible { outline: 3px solid #E5C690; outline-offset: 2px; }
+[data-bs-theme=dark] .pf-edit-btn { border-color: #E5C690; background: #E5C690; color: #173630; }
+[data-bs-theme=dark] .pf-edit-btn:hover { background: #F0D7A8; }
+@media (prefers-reduced-motion: reduce) { .pf-edit-btn { transition: none; } .pf-edit-btn:hover, .pf-edit-btn:active { transform: none; } }
+
+/* View as Visitor hides every editing tool until Exit preview (the rule was missing; UI/UX v5). */
+.pf-previewing .pf-edit { display: none !important; }
+.pf-previewing .pf-logo--editable { pointer-events: none; }

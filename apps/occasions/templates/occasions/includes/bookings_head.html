@@ -17,9 +17,9 @@
 
 {% if booking_tabs|length > 1 %}
   <nav aria-label="Bookings">
-    <ul class="chord-seg">
+    <ul class="chord-seg" id="bookings-tabs" data-soft-sync data-soft-nav="bookings">
       {% for tab in booking_tabs %}
-        <li><a href="{{ tab.url }}"{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }}{% if tab.key == "requests" and pending_occasions %}<span class="chord-seg__count">{{ pending_occasions }}<span class="visually-hidden"> waiting</span></span>{% endif %}</a></li>
+        <li><a href="{{ tab.url }}"{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }}{% if tab.key == "requests" and pending_occasions %}<span class="chord-seg__count chord-seg__count--alert">{{ pending_occasions }}<span class="visually-hidden"> waiting</span></span>{% endif %}</a></li>
       {% endfor %}
     </ul>
   </nav>

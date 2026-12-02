@@ -45,7 +45,8 @@ class BookingTabsTests(OccasionTestCase):
         self.assertEqual(tabs(page), ["Upcoming", "Past", "Requests"])
         # The waiting count is on the tab.
         self.assertContains(
-            page, 'aria-current="page">Requests<span class="chord-seg__count">1<'
+            page,
+            'aria-current="page">Requests<span class="chord-seg__count chord-seg__count--alert">1<',
         )
         self.assertContains(page, '<h1 class="h3 mb-0">Bookings</h1>')
         page = self.client.get(reverse("occasions:list"), {"when": "past"})

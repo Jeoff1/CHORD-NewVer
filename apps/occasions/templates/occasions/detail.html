@@ -15,7 +15,7 @@
         {% if occasion.is_cancelled %}{% include "includes/status_pill.html" with status="cancelled" %}{% endif %}
       </div>
     </div>
-    {% if perms.occasions.change_occasion %}<div class="chord-record__actions"><a href="{% url 'occasions:update' public_id=occasion.public_id %}" class="btn btn-outline-primary">{% include "includes/icons/pencil.html" with size=16 %}Edit</a></div>{% endif %}
+    {% if perms.occasions.change_occasion %}<div class="chord-record__actions"><a data-form-modal href="{% url 'occasions:update' public_id=occasion.public_id %}" class="btn btn-outline-primary">{% include "includes/icons/pencil.html" with size=16 %}Edit</a></div>{% endif %}
   </div>
 
   <div class="chord-columns">

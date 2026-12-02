@@ -8,6 +8,19 @@ development task.
 
 ## Current status
 
+**UI/UX v5 (2 Dec 2026), branch `joy-ui-ux-v5`:** after the SE
+consultation, Add and Edit forms open as Form Pop-ups over their page
+(worship services, users, announcements, team parts, blackout dates,
+swaps, songs); the booking pop-ups, All Bookings, the Church Menu (which no
+longer opens over its own button), the three-step Add church and the
+planning steps are polished; the church page shows its managers Edit page
+and goes Back to the dashboard when opened from it; calendar days list
+services and bookings in time order with "+N more". Tabs, filters and
+planning steps change only their part of the page, and pop-ups never change
+the address. Presentation only; the
+booking form benchmark, printable schedules, reply notifications to
+leaders and "Ministry" wait ([[Design-Decisions]], "UI/UX v5").
+
 **Several services a day (1 Dec 2026), branch `services-same-day`:** a
 church may hold several worship services a day, but no two services, and
 no service and booking, may overlap; Schedule weeks ahead skips taken

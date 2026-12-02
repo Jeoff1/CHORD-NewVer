@@ -3,10 +3,12 @@
   2026): New booking is The service, When, Where and who, Notes; Request a booking is The service, When, Note
   (the forms' STEPS), with no step list above them (the owner, 1 Dec 2026): "Step 1 of 4" in the footer says
   where the person is. Next has the server check the steps so far, so a clash shows on When; the last step saves.
+  UI/UX v5: the step's name beside the count and a thin progress bar under it, Cancel on the first step (Back
+  after it), a steady 560 px width, and a sheet from the bottom on a phone (components.css, .chord-step-modal).
   occasions/booking_popup.js runs it and opens it from any link to the form's page (popup.url). Takes popup
   from booking_popup() in occasions/views.py.
 {% endcomment %}
-<div class="modal fade" id="booking-popup" tabindex="-1" aria-labelledby="booking-popup-title" aria-hidden="true" data-step-modal data-popup-url="{{ popup.url }}">
+<div class="modal fade chord-modal chord-step-modal" id="booking-popup" tabindex="-1" aria-labelledby="booking-popup-title" aria-hidden="true" data-step-modal data-popup-url="{{ popup.url }}">
   {# Anchored at the top, not centred, so the title stays put while steps change height. #}
   <div class="modal-dialog modal-dialog-scrollable">
     <form class="modal-content" method="post" action="{{ popup.url }}" novalidate data-step-form data-no-busy>
@@ -28,7 +30,11 @@
           {% endfor %}
         </div>
         <div class="modal-footer">
-          <span class="chord-wizard__count" aria-live="polite" data-step-count>Step 1 of {{ popup.steps|length }}</span>
+          <div class="chord-wizard__progress">
+            <p class="chord-wizard__count mb-0" aria-live="polite"><span data-step-count>Step 1 of {{ popup.steps|length }}</span> <span class="chord-wizard__name" data-step-name-label>· {{ popup.steps.0.0 }}</span></p>
+            <span class="chord-wizard__bar" aria-hidden="true"><span data-step-bar style="--chord-step-progress: {% widthratio 1 popup.steps|length 100 %}%"></span></span>
+          </div>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-step-cancel>Cancel</button>
           <button type="button" class="btn btn-outline-secondary" data-step-back hidden>Back</button>
           <button type="button" class="btn btn-primary" data-step-next>Next</button>
           <button type="submit" class="btn btn-primary" data-step-submit hidden>{{ popup.submit_label }}</button>

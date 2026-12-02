@@ -4,6 +4,8 @@
 {% block title %}{% if songs_label %}{{ songs_label }}{% else %}{% label "lineup" %}{% endif %} · {{ service }}{% endblock %}
 
 {% block content %}
+  {# UI/UX v5: moving between planning steps changes only this part, not the whole screen (static/js/soft_nav.js); each step keeps its own address. #}
+  <div data-soft-region="planning" data-soft-post data-soft-home="{% url 'worship:service' public_id=service.public_id %}" data-soft-paths="{% for step in steps %}{% if step.url %}{{ step.url }} {% endif %}{% endfor %}">
   {% label "lineup" as lineup_word %}{% label "pastor" as pastor_word %}{% label "pastor" plural=True as pastors_word %}
   {% url 'worship:service' public_id=service.public_id as back_url %}{% with service_name=service|stringformat:"s" %}{% include "includes/back_link.html" with url=back_url label="Back to "|add:service_name %}{% endwith %}
 
@@ -23,7 +25,7 @@
             <li><form method="post" action="{% url 'worship:lineup_regenerate' public_id=service.public_id %}" data-confirm="The unlocked songs are chosen again from the latest suggestions; locked songs stay." data-confirm-title="Regenerate around locked songs?" data-confirm-action="Regenerate" data-confirm-danger="false">{% csrf_token %}<button type="submit" class="dropdown-item">Regenerate around locked songs</button></form></li>
           {% endif %}
           {% if has_final_say %}
-            <li><a class="dropdown-item" href="{% url 'worship:lineup_send_back' public_id=service.public_id %}">Send back to the worship leader</a></li>
+            <li><a data-form-modal class="dropdown-item" href="{% url 'worship:lineup_send_back' public_id=service.public_id %}">Send back to the worship leader</a></li>
           {% endif %}
           {% if has_final_say and lineup.is_confirmed %}
             <li><form method="post" action="{% url 'worship:lineup_reopen' public_id=service.public_id %}">{% csrf_token %}<button type="submit" class="dropdown-item">Reopen</button></form></li>
@@ -107,8 +109,8 @@
                       <div class="dropdown">
                         <button type="button" class="btn btn-outline-secondary chord-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for {{ item.song.title }}">{% include "includes/icons/dots.html" with size=18 %}</button>
                         <ul class="dropdown-menu dropdown-menu-end">
-                          {% if not item.locked %}<li><a class="dropdown-item" href="{% url 'worship:lineup_swap' public_id=service.public_id pk=item.pk %}">Swap with a suggestion</a></li>{% endif %}
-                          <li><a class="dropdown-item" href="{% url 'worship:lineup_item' public_id=service.public_id pk=item.pk %}">Key and notes</a></li>
+                          {% if not item.locked %}<li><a data-form-modal class="dropdown-item" href="{% url 'worship:lineup_swap' public_id=service.public_id pk=item.pk %}">Swap with a suggestion</a></li>{% endif %}
+                          <li><a data-form-modal class="dropdown-item" href="{% url 'worship:lineup_item' public_id=service.public_id pk=item.pk %}">Key and notes</a></li>
                           <li><a class="dropdown-item" href="{% url 'worship:lineup_song' public_id=service.public_id pk=item.pk %}">Open the song page</a></li>
                           {% if not item.locked %}
                             <li><form method="post" action="{% url 'worship:lineup_item_action' public_id=service.public_id pk=item.pk action='remove' %}" data-confirm="{{ item.song.title }} leaves the {{ lineup_word|lower }}." data-confirm-title="Remove this song?" data-confirm-action="Remove">{% csrf_token %}<button type="submit" class="dropdown-item text-danger">Remove from the {{ lineup_word|lower }}</button></form></li>
@@ -125,7 +127,7 @@
                     <div class="chord-eyebrow mb-0">{{ item.name }}{% if item.feel %} · {{ item.get_feel_display|lower }}{% endif %}</div>
                     <div class="text-body-secondary">Empty</div>
                   </div>
-                  {% if can_add_songs %}<a href="{% url 'worship:lineup_add' public_id=service.public_id %}?slot={{ item.pk }}" class="btn btn-sm btn-outline-primary chord-btn" aria-label="Add a song to {{ item.name }}">Add a song</a>{% endif %}
+                  {% if can_add_songs %}<a data-form-modal href="{% url 'worship:lineup_add' public_id=service.public_id %}?slot={{ item.pk }}" class="btn btn-sm btn-outline-primary chord-btn" aria-label="Add a song to {{ item.name }}">Add a song</a>{% endif %}
                 </li>
               {% endif %}
             {% empty %}
@@ -134,7 +136,7 @@
           </ol>
           {% if can_add_songs %}
             <div class="card-body border-top">
-              <a href="{% url 'worship:lineup_add' public_id=service.public_id %}" class="btn btn-outline-secondary chord-btn w-100 justify-content-center">Add a song</a>
+              <a data-form-modal href="{% url 'worship:lineup_add' public_id=service.public_id %}" class="btn btn-outline-secondary chord-btn w-100 justify-content-center">Add a song</a>
             </div>
           {% endif %}
         </section>
@@ -163,4 +165,5 @@
     </div>
   {% endif %}
   {% if pool_empty_notice %}{% include "worship/includes/pool_empty_modal.html" %}{% endif %}
+  </div>
 {% endblock %}

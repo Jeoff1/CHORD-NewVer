@@ -61,6 +61,11 @@ all as read and See all notifications; a click outside or Escape closes it;
 without JavaScript, or with Ctrl or Shift, the bell is the plain link. No
 new endpoint. Tests: `apps/notifications/tests/test_notification_screens.py`.
 
+### Screens (UI/UX v5, 2 Dec 2026)
+
+Post an announcement opens as a Form Pop-up from the Announcements page
+([[Glossary]]), and from the church page.
+
 ## Church settings this module depends on
 
 - Whether the Announcements module is switched on; "one service's team"

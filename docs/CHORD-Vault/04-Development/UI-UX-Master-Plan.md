@@ -487,6 +487,7 @@ which nobody working from this note could open.
 | 9 | Announcements and notifications | Done |
 | 10 | Settings and reports | Done |
 | 11 | Final UI/UX audit | Done |
+| v5 | SE consultation polish (2 Dec 2026, `joy-ui-ux-v5`): Form Pop-ups, booking pop-ups, Church Menu, church page Back and Edit page, registration, planning, calendar | Done and approved by the UI/UX owner; the lead developer merges ([[Design-Decisions]], "UI/UX v5") |
 
 ### Blocked: needs backend approval
 

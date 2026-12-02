@@ -38,6 +38,12 @@ church for its administrators, which opens the registration wizard and
 makes a separate church.
 _Avoid_: church switcher (the account menu's old list), workspace picker
 
+**Form Pop-up**:
+An Add or Edit form shown in a modal over the page it was opened from
+(since 2026-12-02): the form of its own page, posted to that page, which
+still checks it; the page still opens on its own without JavaScript.
+_Avoid_: dialog form, inline form
+
 **Church Homepage**:
 A church's public page (`/churches/<slug>/`): what the church chose to
 publish, and Occasion Types anyone signed in may request.

@@ -171,6 +171,22 @@ Built from [[UI-UX-Master-Plan]] §10 with the shared record patterns
   headless Chrome (both pop-ups, a clash, Back, Enter,
   saving, a phone width, dark mode).
 
+### Screens (UI/UX v5, 2 Dec 2026)
+
+Switching tabs, searching and paging change only the list and keep one
+address ([[Design-System]], "One page, many sections"); saving a pop-up
+refreshes the list in place. The tabs are as the lead developer built them; the
+Requests tab's waiting count is a gold chip. The New booking and Request a
+booking pop-ups show the step's name and a progress bar beside "Step 1 of
+4", Cancel on the first step, a steady width and a slide between steps,
+and open as a sheet on phones ([[Design-System]], "Step-by-step pop-ups").
+Their fields, steps and checks are unchanged: the booking forms wait for an
+official benchmark (wedding, baptism and other forms) before any field
+changes.
+
+Edit booking, and Decide (Approve and Decline), open in pop-ups; their pages
+still work on their own.
+
 ## Permissions
 
 | Permission                          | Allows                                          | Default roles |

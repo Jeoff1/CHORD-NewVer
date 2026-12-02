@@ -9,13 +9,13 @@
     {% if service.rehearsal_at %}
       {% with rehearsal=service.rehearsal_at|date:"D g:i A" %}{% with subtitle=when|add:" · "|add:start|add:" to "|add:end|add:" · Rehearsal "|add:rehearsal %}
         {% page_header service.name subtitle=subtitle %}
-          {% if perms.worship.change_worshipservice %}<a href="{% url 'worship:service_update' public_id=service.public_id %}" class="btn btn-primary">Edit {{ labels.worship_service|lower }}</a>{% endif %}
+          {% if perms.worship.change_worshipservice %}<a href="{% url 'worship:service_update' public_id=service.public_id %}" class="btn btn-primary" data-form-modal>Edit {{ labels.worship_service|lower }}</a>{% endif %}
         {% endpage_header %}
       {% endwith %}{% endwith %}
     {% else %}
       {% with subtitle=when|add:" · "|add:start|add:" to "|add:end %}
         {% page_header service.name subtitle=subtitle %}
-          {% if perms.worship.change_worshipservice %}<a href="{% url 'worship:service_update' public_id=service.public_id %}" class="btn btn-primary">Edit {{ labels.worship_service|lower }}</a>{% endif %}
+          {% if perms.worship.change_worshipservice %}<a href="{% url 'worship:service_update' public_id=service.public_id %}" class="btn btn-primary" data-form-modal>Edit {{ labels.worship_service|lower }}</a>{% endif %}
         {% endpage_header %}
       {% endwith %}
     {% endif %}

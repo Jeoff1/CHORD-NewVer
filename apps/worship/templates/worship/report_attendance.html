@@ -4,6 +4,8 @@
 {% block title %}Attendance{% endblock %}
 
 {% block content %}
+  {# UI/UX v5: switching report or period changes only this part (static/js/soft_nav.js). #}
+  <div data-soft-region="report" data-soft-paths="{% url 'worship:report_song_usage' %} {% url 'worship:report_attendance' %}">
   {% label "worship_service" as service_word %}
   {% include "worship/includes/report_header.html" with title="Attendance" %}
   <p class="text-body-secondary">The headcount of each {{ service_word|lower }} held, where one was recorded.</p>
@@ -27,4 +29,5 @@
   {% else %}
     <div class="card shadow-sm">{% include "includes/empty_state.html" with icon="people" title="No headcount in this period." text="Headcounts are recorded on each service's page after it is held." %}</div>
   {% endif %}
+  </div>
 {% endblock %}

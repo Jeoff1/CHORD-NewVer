@@ -244,5 +244,5 @@ class HomepageLogoTests(TestCase):
         page = self.client.get(reverse("home"))
         self.assertContains(
             page,
-            f'href="{reverse("churches:home", kwargs={"slug": self.church.slug})}"',
+            f'href="{reverse("churches:home", kwargs={"slug": self.church.slug})}?from=dashboard"',
         )

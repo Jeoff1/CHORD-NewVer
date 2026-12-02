@@ -31,7 +31,7 @@
                       <button type="submit" class="btn btn-sm btn-outline-secondary">Withdraw swap</button>
                     </form>
                   {% elif assignment.reply != 'declined' %}
-                    <a href="{% url 'teams:swap_request' public_id=assignment.public_id %}" class="btn btn-sm btn-outline-primary">Ask for a swap</a>
+                    <a href="{% url 'teams:swap_request' public_id=assignment.public_id %}" data-form-modal data-modal-size="sm" class="btn btn-sm btn-outline-primary">Ask for a swap</a>
                   {% endif %}
                 {% endif %}
               </div>
@@ -69,7 +69,7 @@
 
     <aside class="chord-side">
       <section class="card shadow-sm" aria-labelledby="parts-title">
-        <div class="card-header-plain"><h2 id="parts-title">My team parts</h2><a href="{% url 'teams:my_parts' %}" class="btn btn-sm btn-outline-primary">Edit</a></div>
+        <div class="card-header-plain"><h2 id="parts-title">My team parts</h2><a href="{% url 'teams:my_parts' %}" data-form-modal data-modal-size="sm" class="btn btn-sm btn-outline-primary">Edit</a></div>
         <div class="card-body">
           {% if parts %}
             <p class="mb-0">{% for part in parts %}<span class="chord-chip">{{ part }}</span>{% endfor %}</p>
@@ -80,7 +80,7 @@
       </section>
 
       <section class="card shadow-sm" aria-labelledby="blackout-title">
-        <div class="card-header-plain"><h2 id="blackout-title">Blackout dates</h2><a href="{% url 'teams:blackout_create' %}" class="btn btn-sm btn-outline-primary">{% include "includes/icons/plus.html" with size=14 %}Add</a></div>
+        <div class="card-header-plain"><h2 id="blackout-title">Blackout dates</h2><a href="{% url 'teams:blackout_create' %}" data-form-modal data-modal-size="sm" class="btn btn-sm btn-outline-primary">{% include "includes/icons/plus.html" with size=14 %}Add</a></div>
         <ul class="chord-rows">
           {% for blackout in blackouts %}
             <li class="chord-row">

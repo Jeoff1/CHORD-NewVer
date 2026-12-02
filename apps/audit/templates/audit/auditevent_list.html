@@ -6,6 +6,8 @@
 {% block content %}
   {# UI/UX Phase 8: a chronological log with the actor's initials, the action as a pill, and each change as before → after. #}
   {% page_header "Audit log" subtitle="Who changed what, and when. Entries can't be edited or removed." %}{% endpage_header %}
+  {# UI/UX v5: filters, search and pages change only this part (static/js/soft_nav.js); the address follows. #}
+  <div data-soft-region="list">
 
   {% if type_choices %}
     <nav aria-label="What changed">
@@ -59,4 +61,5 @@
     </div>
   </div>
   {% include "includes/pagination.html" %}
+  </div>
 {% endblock %}

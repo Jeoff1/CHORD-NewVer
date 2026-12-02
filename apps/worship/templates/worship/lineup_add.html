@@ -4,10 +4,12 @@
 {% block title %}Add a song{% endblock %}
 
 {% block content %}
+  {# data-modal-panel: what a data-form-modal link shows of this page in a pop-up (static/js/form_modal.js, UI/UX v5). #}
+  <div data-modal-panel="Add a song">
   {% label "lineup" as lineup_word %}
   {% url 'worship:lineup' public_id=service.public_id as back_url %}{% include "includes/back_link.html" with url=back_url label=lineup_word %}
   {# A song of the person's own choosing (decision 0015): from the song pool, or from Spotify into the pool first. #}
-  <h1 class="h3 mb-1">Add a song</h1>
+  <h1 class="h3 mb-1" data-modal-title>Add a song</h1>
   <p class="text-body-secondary">Search the church's song pool by title or artist. Any song can be added except those marked as not a worship song.</p>
 
   <form method="get" class="d-flex flex-wrap gap-2 mb-3" role="search">
@@ -40,4 +42,5 @@
   {% if spotify_url %}
     <p class="mb-0">Not in the pool? <a href="{{ spotify_url }}" class="fw-semibold">Find it on Spotify</a>, add it to the pool, then add it here.</p>
   {% endif %}
+  </div>
 {% endblock %}

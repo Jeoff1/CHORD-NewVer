@@ -210,3 +210,31 @@ a.chord-cal__event:focus-visible { outline: 2px solid var(--chord-gold); outline
 .chord-song-row--empty + .chord-song-row:not(.chord-song-row--empty) { border-top: 1px solid var(--bs-border-color); }
 .chord-song-row__slot-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--bs-body-bg); color: var(--bs-secondary-color); box-shadow: 0 0 0 1px var(--bs-border-color); }
 .chord-song-row--empty .btn { margin-left: auto; }
+
+/* The step bar after the first step page of a service in this session (planning_steps.html): no replayed
+   tick or ring, so moving between Theme, team, Song Lineup and Confirm changes only the content under it. */
+.chord-steps.is-settled .chord-steps__mark, .chord-steps.is-settled .chord-steps__mark svg { animation: none !important; }
+
+/* The calendar's days (UI/UX v5): one list per day, earliest first (calendar.html sets each event's order
+   from its time), the time in bold, at most three shown with "+N more" opening the rest in place. */
+.chord-cal__events { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.chord-cal__events > .chord-cal__event { margin-bottom: 0; }
+.chord-cal__events.is-clamped:not(.is-open) > .chord-cal__event:nth-child(n+4) { display: none; }
+.chord-cal__events > .chord-cal__more { order: 9999; }
+.chord-cal__more { align-self: flex-start; margin-top: 1px; padding: 2px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--chord-heading); font-size: .76rem; font-weight: 700; cursor: pointer; transition: background-color .15s ease; }
+.chord-cal__more:hover { background: var(--bs-tertiary-bg); }
+.chord-cal__more:focus-visible { outline: 2px solid var(--chord-gold); outline-offset: 1px; }
+.chord-cal__event--booking .chord-cal__time { color: #173630; }
+@media (prefers-reduced-motion: reduce) { .chord-cal__more { transition: none; } }
+
+/* Phones and tablets: the step bar stays in one place on every planning step (UI/UX v5). The header's buttons go under
+ * the bar instead of pushing it down, and the title keeps room for a two-line subtitle. */
+@media (max-width: 991.98px) {
+  [data-soft-region="planning"]:has(> .chord-steps) { display: flex; flex-direction: column; }
+  [data-soft-region="planning"]:has(> .chord-steps) > .chord-page-header { display: contents; }
+  [data-soft-region="planning"]:has(> .chord-steps) > .chord-back-link { order: -4; align-self: flex-start; }
+  [data-soft-region="planning"]:has(> .chord-steps) > .chord-page-header > .chord-page-header__text { order: -3; min-height: 5.5rem; }
+  [data-soft-region="planning"]:has(> .chord-steps) > .chord-steps { order: -2; }
+  [data-soft-region="planning"]:has(> .chord-steps) > .chord-page-header > .chord-page-header__actions { order: -1; margin-bottom: 1rem; }
+}
+@media (max-width: 379.98px) { [data-soft-region="planning"]:has(> .chord-steps) > .chord-back-link { min-height: 56px; } }

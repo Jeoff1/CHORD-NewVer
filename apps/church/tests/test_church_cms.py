@@ -96,7 +96,7 @@ class SidebarLinkTests(TestCase):
         page = self.client.get(reverse("home"))
         self.assertContains(
             page,
-            f'class="chord-sb__church chord-sb__church--link" href="{page_url(first_church())}"',
+            f'class="chord-sb__church chord-sb__church--link" href="{page_url(first_church())}?from=dashboard"',
         )
         self.assertContains(page, "View page")
 

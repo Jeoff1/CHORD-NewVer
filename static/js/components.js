@@ -301,6 +301,9 @@
     var row = event.target.closest("tr[data-href]");
     if (!row || event.target.closest("a, button, input, select, textarea, label, form, summary")) return;
     if (window.getSelection && String(window.getSelection())) return;
+    // Its record opens in a pop-up when the row's own link does (form_modal.js).
+    var own = row.querySelector('a[data-form-modal][href="' + row.getAttribute("data-href") + '"]');
+    if (own && !event.ctrlKey && !event.metaKey) { own.click(); return; }
     if (event.ctrlKey || event.metaKey) { window.open(row.getAttribute("data-href"), "_blank"); return; }
     window.location.href = row.getAttribute("data-href");
   });

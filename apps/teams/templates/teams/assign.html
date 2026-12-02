@@ -4,6 +4,8 @@
 {% block title %}{% label "team" %} · {{ service }}{% endblock %}
 
 {% block content %}
+  {# UI/UX v5: moving between planning steps changes only this part, not the whole screen (static/js/soft_nav.js); each step keeps its own address. #}
+  <div data-soft-region="planning" data-soft-post data-soft-home="{% url 'worship:service' public_id=service.public_id %}" data-soft-paths="{% for step in steps %}{% if step.url %}{{ step.url }} {% endif %}{% endfor %}">
   {% label "team" as team_word %}
   {% url 'worship:service' public_id=service.public_id as back_url %}{% with service_name=service|stringformat:"s" %}{% include "includes/back_link.html" with url=back_url label="Back to "|add:service_name %}{% endwith %}
 
@@ -79,5 +81,6 @@
         </div>
       </section>
     </div>
+  </div>
   </div>
 {% endblock %}
