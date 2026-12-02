@@ -2,6 +2,63 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: Read-only calendars (branch `joy-ui-ux-v6`)
+
+- **Why:** the UI/UX owner's decision on the member and public calendars.
+- **What changed:** `worship/public.py`, `worship/calendar.html`,
+  `navigation.is_ordinary_member`; event name and time only. No migration,
+  no permission change.
+- **Slow tests:** the two-hour run was the computer sleeping (System log,
+  4:23 to 6:27); the tests themselves take a few minutes.
+- **Checks:** all 1,859 tests pass in 214 seconds (4 workers), 97% coverage; Ruff,
+  Django check and missing migrations clean. Not checked again in a browser.
+
+## 2026-12-03: System Roles in Settings (branch `joy-ui-ux-v6`)
+
+- **Why:** the UI/UX owner: System Roles belong in Settings, not in the
+  administrator's sidebar.
+- **What changed:** the sidebar link is gone; Settings > Members > System
+  Roles (`accounts/apps.py`), for holders of `accounts.view_role`. Same
+  pages, addresses and permissions; no migration.
+- **Checks:** the full run passed 1,853 of 1,854 tests (97% coverage); the last,
+  `test_settings_hub.py`, still expected the old place and passes since its
+  update, with every accounts, church and core test. Ruff, Django check and
+  missing migrations clean. Headless Edge on an isolated database (removed
+  after), desktop, tablet and phone, light and dark, every level: 76 of 76.
+
+## 2026-12-03: SE consultation, second round (branch `joy-ui-ux-v6`)
+
+- **Why:** the UI/UX owner's remaining requirements from the SE consultation.
+- **What changed:** administrators' My Requests; Church Officials
+  (`church/officials.py`, migration `church 0007`, one new table, applied
+  to the development database with the owner's approval); the public calendar
+  (`worship/public.py`); the dashboard's welcome banner; premade templates
+  and Duplicate; System Roles tests; the "abc" test's cause fixed. No
+  permission changed. [[0022-church-officials-are-display-only]] added.
+- **Checks:** 1,853 tests pass, 97% coverage; Ruff, Django check and missing
+  migrations clean. The migration was applied, undone and applied again on
+  an isolated database. Headless Edge there, every level and a visitor,
+  desktop, tablet and phone, light and dark: 310 of 310; the database and
+  its files were removed after. Not committed: the owner reviews first.
+
+## 2026-12-03: Members who only ask for bookings (branch `joy-ui-ux-v6`)
+
+- **Why:** the UI/UX owner: members who apply for church services need their
+  requests, not Planning.
+- **What changed:** `is_applicant` and the Requests link
+  (`church/navigation.py`), `applicant` (`occasions/context_processors.py`),
+  the sidebar, `my_requests_everywhere.html`, `sidebar.css`. No migration
+  and no permission change. Notes: [[Occasions]], [[Church-Setup]],
+  [[Design-Decisions]], [[Design-System]], [[workflow-spec]].
+- **Checks:** 1,801 of 1,802 tests pass. The other, `test_storage.py`
+  `test_shows_current_file_with_given_link`, failed before this work too:
+  it looks for "abc", which is now part of a static file's `?v=` code.
+  Ruff, Django check and missing migrations: clean. Headless Edge on the
+  local QA site, desktop, tablet and phone, light and dark: 90 of 96; the
+  other six are one browser message about the sign-in page's transition
+  (`auth.css`), which this work doesn't touch. Coverage
+  97%. Not committed: the UI/UX owner reviews first.
+
 ## 2026-12-02: The MP3 and the YouTube video both show (branch `songs-not-on-spotify`)
 
 - **Why:** the owner added a YouTube link to a song with an MP3 and didn't

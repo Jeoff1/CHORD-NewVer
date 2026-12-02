@@ -400,7 +400,7 @@ class ProfileRedesignTests(PublicPagesTestCase):
     def test_the_sections_go_in_the_sidebar_and_the_tabs(self):
         page = self.client.get(home_url(self.church))
         tabs = [s.label for s in page.context["tab_sections"]]
-        self.assertEqual(tabs, ["Announcements", "Available services"])
+        self.assertEqual(tabs, ["Announcements", "Available services", "Calendar"])
         self.assertEqual(
             [s.template for s in page.context["side_sections"]],
             ["worship/includes/homepage_upcoming.html"],
@@ -440,7 +440,8 @@ class ProfileRedesignTests(PublicPagesTestCase):
         page = self.client.get(home_url(self.church))
         self.assertNotContains(page, "No announcements yet.")
         self.assertEqual(
-            [s.label for s in page.context["tab_sections"]], ["Available services"]
+            [s.label for s in page.context["tab_sections"]],
+            ["Available services", "Calendar"],
         )
 
     def test_a_long_announcement_gets_read_more(self):

@@ -40,6 +40,8 @@ Built in Phase 9A, A5 (2026-11-24):
 - **My requests at every church** (`/churches/my-requests/`): the
   person's own requests, with the church's name; Withdraw (POST) only
   while Pending, and only one's own. Decision notifications link here.
+  For people who only ask (`navigation.is_applicant`, 3 Dec 2026) it is
+  the sidebar's **Requests**: see "Members who only ask", below.
 - **Who sees what of a clash**: an Occasion by name only for people
   holding `occasions.view_occasion` in its church, a worship service by
   name only for the church's own people; anyone else reads "That time is
@@ -96,8 +98,8 @@ Built in Phase 9A, A5 (2026-11-24):
 On screen the Module is called **Bookings** (the owner, 29 Nov 2026;
 [[Design-Decisions]], "Bookings: one word for special events"): one
 sidebar group, Management > Bookings, whose only link since 1 Dec 2026 is
-All Bookings (My Requests for people who only request; "Bookings as one
-page", below); an Occasion Type is a "booking type" and a request a
+All Bookings (people who only ask have Requests instead; "Bookings as one
+page" and "Members who only ask", below); an Occasion Type is a "booking type" and a request a
 "booking request". The church page keeps
 its "Available services" heading. Code, routes and data keep the name
 Occasions.
@@ -133,6 +135,38 @@ Built from [[UI-UX-Master-Plan]] §10 with the shared record patterns
   rows with status pills; Withdraw asks first in the shared confirm dialog.
 - Tests: `apps/occasions/tests/test_booking_screens.py`.
 
+### Members who only ask (UI/UX owner, 3 Dec 2026)
+
+[[Design-Decisions]], "Members who only ask for bookings".
+
+- **Who:** `is_applicant` (`apps/church/navigation.py`): nothing beyond
+  `MEMBER_PERMISSIONS`, not a superuser, and Bookings switched on in the
+  Current Church. A Ministry changes nothing.
+- **Menu:** Dashboard, Requests (a main link, with their own pending count
+  at every church), Announcements, Settings, Sign Out. No permission
+  changes: the schedule and calendar open from the dashboard.
+- **Requests** (`my_requests_everywhere.html`): the church's name, status
+  and reason of each request, the booked time when it was moved, **View
+  Church** while that church's page is public, and Request a booking (the
+  pop-up, for the Current Church).
+- **Church panel:** the church of their latest request, else the Current
+  Church; linked only while its page is public.
+- The templates read `applicant` (`OwnRequests` in
+  `occasions/context_processors.py`), which nobody else has. Tests: `apps/occasions/tests/test_applicant_menu.py`.
+
+### Administrators' own requests (UI/UX owner, 3 Dec 2026)
+
+- **My Requests** sits beside All Bookings for people who approve and also
+  hold `church.change_churchprofile` (`has_own_requests_link` in
+  `church/navigation.py`; by default administrators). Each link has its own
+  count: All Bookings the church's waiting requests, My Requests the
+  person's own pending ones at every church.
+- The page is My requests at every church, with Request a booking
+  (`request_popup`), View Church and the decline reason. All Bookings keeps
+  New booking. Approving is unchanged, one's own requests included.
+- Editors approve without managing the church and keep the menu they had.
+  Tests: `apps/occasions/tests/test_my_requests_admin.py`.
+
 ### Bookings as one page (the owner, 1 Dec 2026)
 
 [[Design-Decisions]], "Bookings as one page".
@@ -144,7 +178,7 @@ Built from [[UI-UX-Master-Plan]] §10 with the shared record patterns
   (`occasions.view_occasion`), Requests with the waiting count
   (`occasions.approve_occasion`), else My requests
   (`occasions.request_occasion`). One tab: no tab bar. The sidebar's one
-  link is All Bookings (My Requests without `view_occasion`), current on
+  link is All Bookings (people who only ask: Requests), current on
   every Occasions page, with the waiting count.
 - **Pop-ups** (`occasions/includes/booking_popup.html`,
   `occasions/static/occasions/booking_popup.js`, `.chord-wizard__panel`

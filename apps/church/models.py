@@ -9,6 +9,7 @@ from django.utils.text import slugify
 from apps.core.models import TimeStampedModel
 
 from .labels import Labels
+from .scoping import church_scoped_manager
 
 TIME_ZONE_CHOICES = [(tz, tz) for tz in sorted(zoneinfo.available_timezones())]
 MAX_LOGO_BYTES = 2 * 1024 * 1024
@@ -208,3 +209,36 @@ def church_settings_field():
     return models.OneToOneField(
         "church.ChurchProfile", on_delete=models.CASCADE, related_name="+"
     )
+
+
+class ChurchOfficial(TimeStampedModel):
+    """Someone a church shows on its public page, such as its pastor or
+    secretary (decision 0022): a name and a position in the church's own
+    words. Never linked to an account, Ministry or System Role, and gives
+    no access. Managed with ``church.change_churchprofile``."""
+
+    church = church_foreign_key()
+    name = models.CharField("Full name", max_length=150)
+    position = models.CharField(
+        "Position or title",
+        max_length=150,
+        help_text="In your church's own words, such as Senior Pastor or "
+        "Church Secretary.",
+    )
+    is_public = models.BooleanField(
+        "Show on the church page",
+        default=True,
+        help_text="Switch off to keep this person in your list but hidden from "
+        "visitors.",
+    )
+    sort_order = models.PositiveSmallIntegerField(default=0, editable=False)
+
+    objects = church_scoped_manager()
+    church_path = "church"
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["sort_order", "pk"]
+
+    def __str__(self):
+        return f"{self.name}, {self.position}"

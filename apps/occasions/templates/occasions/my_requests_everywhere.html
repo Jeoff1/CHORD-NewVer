@@ -5,7 +5,17 @@
 {% block content %}
   {# A person's own Occasion Requests at every church (Phase 9B; UI/UX Phase 4 rows). #}
   {% load ui %}
-  {% page_header "My requests" subtitle="Your booking requests, at every church." %}{% endpage_header %}
+  {% if own_requests %}
+    {# The sidebar's Requests (people who only ask) or My Requests (people who manage the church), UI/UX owner, 3 Dec 2026: with Request a booking at their current church and each request's church page. #}
+    {% if applicant %}{% firstof "Requests" as heading %}{% else %}{% firstof "My requests" as heading %}{% endif %}
+    {% page_header heading subtitle="Your booking requests, at every church. You get a notification when one is approved or declined." %}
+      {% if own_requests.popup %}<a id="request-booking" data-soft-sync href="{{ own_requests.popup.url }}" class="btn btn-primary">{% include "includes/icons/plus.html" with size=18 %}{{ own_requests.popup.title }}{% if applicant and applicant.church.pk != church.pk %} at {{ church.name }}{% endif %}</a>{% endif %}
+    {% endpage_header %}
+    {% if own_requests.popup %}{% include "occasions/includes/booking_popup.html" with popup=own_requests.popup %}{% endif %}
+  {% else %}
+    {% page_header "My requests" subtitle="Your booking requests, at every church." %}{% endpage_header %}
+  {% endif %}
+  <div{% if own_requests %} data-soft-region="requests"{% endif %}>
   <div class="card shadow-sm">
     <ul class="chord-rows">
       {% for record in object_list %}
@@ -14,9 +24,12 @@
           <div class="chord-row__main">
             <span class="chord-row__title">{{ record.occasion_type.name }} for {{ record.occasion_for }}</span>
             <div class="chord-row__meta">{{ record.church.name }} · {{ record.starts_at|date:"M j, Y g:i A" }} · {{ record.get_status_display }}</div>
+            {% if own_requests and record.occasion and record.occasion.starts_at != record.starts_at %}<div class="chord-row__meta">Booked for {{ record.occasion.starts_at|date:"M j, Y g:i A" }}</div>{% endif %}
+            {% if own_requests and record.status == "declined" and record.decline_reason %}<div class="chord-row__meta">Reason: {{ record.decline_reason }}</div>{% endif %}
           </div>
           <div class="chord-row__side">
             {% if record.status == "approved" %}{% include "includes/status_pill.html" with status="accepted" pill_text=record.get_status_display %}{% elif record.status == "declined" %}{% include "includes/status_pill.html" with status="declined" pill_text=record.get_status_display %}{% elif record.status == "pending" %}{% include "includes/status_pill.html" with status="pending" pill_text=record.get_status_display %}{% else %}{% include "includes/status_pill.html" with status="none" pill_text=record.get_status_display %}{% endif %}
+            {% if own_requests and record.church.show_in_directory %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'churches:home' slug=record.church.slug %}?from=dashboard" aria-label="View Church: {{ record.church.name }}">View Church</a>{% endif %}
             {% if record.is_pending %}
               <form method="post" action="{% url 'public_requests:withdraw' public_id=record.public_id %}" data-confirm="The church won't see this request any more." data-confirm-title="Withdraw this request?" data-confirm-action="Withdraw">
                 {% csrf_token %}
@@ -31,4 +44,5 @@
     </ul>
   </div>
   {% include "includes/pagination.html" %}
+  </div>
 {% endblock %}

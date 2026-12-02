@@ -49,7 +49,8 @@ class PrivateStorageTests(SimpleTestCase):
 class PrivateFileInputTests(SimpleTestCase):
     def test_shows_current_file_with_given_link(self):
         widget = PrivateFileInput(url="/members/x/photo/")
-        html = widget.render("photo", StoredFile("members/photos/abc/me.png"))
+        # Not hexadecimal letters: a static file's ?v= code may hold "abc".
+        html = widget.render("photo", StoredFile("members/photos/qxz/me.png"))
         self.assertIn('href="/members/x/photo/"', html)
         self.assertIn("me.png", html)
-        self.assertNotIn("abc", html)
+        self.assertNotIn("qxz", html)

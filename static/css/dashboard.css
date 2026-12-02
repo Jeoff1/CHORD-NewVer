@@ -354,3 +354,55 @@
   .chord-kpi, .chord-actions a, .chord-event { transition: none; }
   .chord-kpi:hover { transform: none; }
 }
+
+/* The welcome banner (UI/UX v6): green in both modes, the illustration at its right. */
+.chord-dash__hello {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 28px;
+  min-height: 190px;
+  padding: 24px 32px;
+  overflow: hidden;
+  border: 1px solid rgba(229, 198, 144, .28);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 45% 120% at 92% 10%, rgba(229, 198, 144, .3), rgba(229, 198, 144, 0) 70%),
+    linear-gradient(120deg, #173630 0%, #1F463E 55%, #2E5A4E 100%);
+  color: #F4F1F0;
+}
+.chord-dash__hello .chord-dash__title { font-size: clamp(1.6rem, 2.8vw, 2.25rem); color: #F4F1F0; }
+.chord-dash__lead { margin: 8px 0 0; font-size: 1.1rem; color: #E5C690; text-wrap: balance; }
+.chord-dash__hello .chord-dash__summary { margin-top: 10px; color: #D5DDDA; }
+.chord-dash__hello .chord-dash__date { color: #F4F1F0; }
+.chord-dash__art { width: clamp(200px, 22vw, 300px); height: auto; margin: -14px 0 -24px; align-self: end; }
+[data-bs-theme=dark] .chord-dash__hello { background: radial-gradient(ellipse 45% 120% at 92% 10%, rgba(229, 198, 144, .2), rgba(229, 198, 144, 0) 70%), linear-gradient(120deg, #11281F 0%, #173630 55%, #22483F 100%); }
+
+/* The overview under it: a heading, then cards with the icon first. */
+.chord-dash { gap: 26px; }
+.chord-dash__heading { margin: 0 0 12px; font-size: 1.0625rem; font-weight: 700; color: var(--chord-heading); }
+.chord-kpi { grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: 0 16px; padding: 18px 20px; }
+.chord-kpi__icon { grid-column: 1; grid-row: 1 / span 3; width: 52px; height: 52px; border-radius: 14px; }
+.chord-kpi__label { grid-column: 2; grid-row: 2; }
+.chord-kpi__value { grid-column: 2; grid-row: 1; }
+.chord-kpi__period { grid-column: 2; grid-row: 3; margin-top: 2px; }
+.chord-kpi:nth-child(1) { border-color: #173630; background: #173630; color: #F4F1F0; }
+.chord-kpi:nth-child(1) .chord-kpi__icon { background: rgba(229, 198, 144, .18); color: #E5C690; }
+.chord-kpi:nth-child(1) .chord-kpi__value, .chord-kpi:nth-child(1) .chord-kpi__value small { color: #E5C690; }
+.chord-kpi:nth-child(1) .chord-kpi__label { color: #F4F1F0; }
+.chord-kpi:nth-child(1) .chord-kpi__period { color: #D5DDDA; }
+.chord-kpi:nth-child(2) { border-color: #E5C690; background: #E5C690; color: #173630; }
+.chord-kpi:nth-child(2) .chord-kpi__icon { background: rgba(23, 54, 48, .12); color: #173630; }
+.chord-kpi:nth-child(2) .chord-kpi__value, .chord-kpi:nth-child(2) .chord-kpi__value small,
+.chord-kpi:nth-child(2) .chord-kpi__label, .chord-kpi:nth-child(2) .chord-kpi__period { color: #173630; }
+[data-bs-theme=dark] .chord-kpi:nth-child(1) { border-color: #3A6A5E; background: #1F463E; }
+@media (max-width: 991.98px) {
+  .chord-dash__hello { padding: 22px 24px; }
+}
+@media (max-width: 767.98px) {
+  .chord-dash { gap: 18px; }
+  .chord-dash__hello { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 20px 20px 0; }
+  .chord-dash__art { width: 190px; margin: -6px 0 0; justify-self: end; }
+  .chord-kpi { grid-template-columns: minmax(0, 1fr); padding: 14px 16px; }
+  .chord-kpi__label, .chord-kpi__value, .chord-kpi__period { grid-column: 1; }
+}

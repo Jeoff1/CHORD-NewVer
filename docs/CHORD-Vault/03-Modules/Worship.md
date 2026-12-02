@@ -881,3 +881,26 @@ holds everything below it):
   A neutral class can't help (the model has only two classes), and the
   options measured on the 23 hymns didn't beat today's rule, which stays
   ([[Design-Decisions]], Phase 5 follow-up). People correct tags.
+
+## Public calendar and premade templates (UI/UX owner, 3 Dec 2026)
+
+- **Public calendar** (`worship/public.py`, `calendar_section`): a tab of the
+  church page while the church shows its upcoming services. One month at a
+  time, from this one to 12 ahead, changed in place. Only coming services'
+  kind (the template's name) and time, and approved bookings as "Booked"
+  and their time (decision 0013). Read-only, the same for everyone. Never a
+  service's own name, theme, notes, lineup or team, or a cancelled or past
+  event. An ordinary member's own Calendar page is read-only too: names and
+  times, no links, days with events tinted. Tests:
+  `test_public_calendar.py`.
+- **Premade templates** (`worship/defaults.py`, `PREMADE`): Sunday Service,
+  Midweek Service, Prayer Meeting, Youth Service and Special Service. The
+  Service templates page opens the Add form filled in; Add service lists
+  them in the template choice. Either makes the church's own template, and
+  one whose name the church uses is no longer offered. A service that isn't
+  saved keeps no new template.
+- **Duplicate** (`?copy=` on Add service template): name with "(copy)",
+  description, length and slots; the usual day and time stay blank. The copy
+  has its own slots, so the original never changes.
+- Both need `worship.add_servicetemplate` (Editors and Administrators). No
+  migration. Tests: `test_premade_templates.py`.

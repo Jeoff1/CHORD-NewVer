@@ -10,6 +10,11 @@ Management holds everything about special events (the owner, 29 Nov 2026,
 replacing the separate "Services" group of 27 Nov), and since 1 Dec 2026
 its only link is All Bookings; its code, routes and data keep the name
 Occasions. Detailed configuration stays in the Settings hub.
+
+Someone who only asks for bookings (``is_applicant``) has a shorter menu
+(UI/UX owner, 3 Dec 2026): Dashboard, Requests (their own, at every
+church) and Announcements. The schedule and calendar stay open to them
+from the dashboard; no permission changes.
 """
 
 from dataclasses import dataclass, field
@@ -23,6 +28,8 @@ from .modules import is_enabled
 VIEW_BOOKINGS = "occasions.view_occasion"
 REQUEST_BOOKING = "occasions.request_occasion"
 APPROVE_REQUESTS = "occasions.approve_occasion"
+# Held only by the Administrator level and superusers.
+MANAGE_CHURCH = "church.change_churchprofile"
 
 # The sidebar's remembered state, written by sidebar.js and read here so the
 # page arrives drawn the way the person left it (no jump on load):
@@ -30,6 +37,38 @@ APPROVE_REQUESTS = "occasions.approve_occasion"
 # "planning:1.songs:0.management-bookings:0".
 MODE_COOKIE = "chord_sidebar"
 OPEN_COOKIE = "chord_sidebar_open"
+
+
+def is_applicant(user, church):
+    """Whether ``user`` is an ordinary church member who only asks for
+    bookings: they hold nothing beyond what every member holds. Judged by
+    permissions, never a role name (decision 0001). With a Current Church,
+    Bookings must be switched on there; someone with none counts too."""
+    if church is not None and not is_enabled("occasions", church):
+        return False
+    return is_ordinary_member(user)
+
+
+def is_ordinary_member(user):
+    """Whether ``user`` holds nothing beyond what every member holds."""
+    from apps.accounts.roles import MEMBER_PERMISSIONS
+
+    if not user.is_authenticated or user.is_superuser:
+        return False
+    return user.get_all_permissions() <= set(MEMBER_PERMISSIONS)
+
+
+def has_own_requests_link(user, church):
+    """Whether someone who manages the church's bookings also gets My
+    Requests, for what they ask for themselves (UI/UX owner, 3 Dec 2026):
+    the people who manage the church, by permission. Editors, who approve
+    without managing the church, don't (28 Nov 2026)."""
+    return (
+        is_enabled("occasions", church)
+        and user.has_perm(REQUEST_BOOKING)
+        and user.has_perm(APPROVE_REQUESTS)
+        and user.has_perm(MANAGE_CHURCH)
+    )
 
 
 def saved_open(request):
@@ -140,6 +179,8 @@ def build(request, settings_menu=None):
 
     dashboard = NavLink("Dashboard", reverse("home"), icon="home", exact=("home",))
 
+    applicant = is_applicant(user, church)
+    requests = None
     management = NavCategory("management", "Management", "inbox")
     if on["occasions"]:
         # One Bookings group with one link (the owner, 1 Dec 2026): New
@@ -187,7 +228,26 @@ def build(request, settings_menu=None):
                 )
             ),
         )
-        management.groups = [bookings] if bookings.links else []
+        if applicant:
+            # A main link of its own, with their own pending count.
+            requests = NavLink(
+                "Requests",
+                reverse("public_requests:my_requests"),
+                icon="inbox",
+                exact=(*every_page, "public_requests:my_requests"),
+            )
+        elif bookings.links:
+            if has_own_requests_link(user, church):
+                # Their own, at every church, apart from All Bookings.
+                bookings.links.append(
+                    NavLink(
+                        "My Requests",
+                        reverse("public_requests:my_requests"),
+                        key="public_requests:my_requests",
+                        exact=("public_requests:my_requests",),
+                    )
+                )
+            management.groups = [bookings]
 
     planning = NavCategory("planning", "Planning", "calendar")
     songs = NavCategory("songs", "Songs", "music-note")
@@ -269,22 +329,15 @@ def build(request, settings_menu=None):
         )
         if on["members"]
         else None,
-        # Accounts, roles, tags and the audit trail are core, so they stay when
-        # Members is off. They are pages of their own, not Settings pages
-        # (the owner, 28 Nov 2026).
+        # Accounts, tags and the audit trail are core, so they stay when Members
+        # is off. They are pages of their own, not Settings pages (the owner,
+        # 28 Nov 2026); System Roles are in Settings (UI/UX owner, 3 Dec 2026).
         _link(
             user,
             "accounts.view_user",
             "Users",
             "accounts:user_list",
             prefixes=("accounts:user",),
-        ),
-        _link(
-            user,
-            "accounts.view_role",
-            "System Roles",
-            "accounts:role_list",
-            prefixes=("accounts:role", "accounts:permission_matrix"),
         ),
         _link(
             user,
@@ -320,7 +373,11 @@ def build(request, settings_menu=None):
         if category.all_links
     ]
     every_link = [dashboard, *[link for c in categories for link in c.all_links]]
-    every_link += _kept(announcements)
+    every_link += _kept(requests, announcements)
+    if applicant:
+        # Not in their menu, but the header still names the schedule and
+        # calendar, which they open from the dashboard.
+        categories = [c for c in categories if c is not planning]
 
     current = None
     in_settings = bool(
@@ -352,6 +409,7 @@ def build(request, settings_menu=None):
             section = category.label
     return {
         "dashboard": dashboard,
+        "requests": requests,
         "categories": categories,
         "announcements": announcements,
         "settings": settings,

@@ -36,6 +36,7 @@ class MenuTests(TestCase):
             [category.title for category in menu.categories],
             [
                 "General",
+                "Members",
                 "Worship",
                 "Teams and bookings",
                 "Integrations",
@@ -47,9 +48,11 @@ class MenuTests(TestCase):
             found["General"],
             ["Church details", "Modules", "Public homepage"],
         )
-        # Users, roles and the Audit log are sidebar pages, not settings.
+        # System Roles are here since 3 Dec 2026; Users, Ministries and the
+        # Audit log are sidebar pages, not settings.
+        self.assertEqual(found["Members"], ["System Roles"])
         every_page = [label for pages in found.values() for label in pages]
-        for page in ("Users", "System Roles", "Ministries", "Audit log"):
+        for page in ("Users", "Ministries", "Audit log"):
             self.assertNotIn(page, every_page)
         # Team parts became Tags, a sidebar page (decision 0016).
         self.assertEqual(found["Teams and bookings"], ["Booking types"])
@@ -95,7 +98,8 @@ class MenuTests(TestCase):
     def test_a_switched_off_modules_pages_are_gone(self):
         complete_setup(disabled_modules=["teams", "members"])
         found = labels(menu_for(make_administrator()))
-        self.assertNotIn("Members", found)
+        # Only System Roles, which are core, stay there.
+        self.assertEqual(found["Members"], ["System Roles"])
         self.assertEqual(found["Teams and bookings"], ["Booking types"])
         complete_setup(disabled_modules=["worship"])
         found = labels(menu_for(make_administrator()))

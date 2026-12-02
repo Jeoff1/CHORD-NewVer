@@ -108,18 +108,22 @@
         document.dispatchEvent(new CustomEvent("chord:content", { detail: { root: main } }));
         var tab = open && document.getElementById(open.id);
         if (tab) tab.click();
-        doc.querySelectorAll(".pf-toast").forEach(function (el) {
-          // The server's own toast, with its icon.
-          var region = document.querySelector(".pf-toasts");
-          if (!region) { region = document.createElement("div"); region.className = "pf-toasts"; region.setAttribute("aria-live", "polite"); document.body.prepend(region); }
-          el = document.importNode(el, true);
-          region.appendChild(el);
-          arm(el);
-        });
+        carryToasts(doc);
       })
       .catch(function () { window.location.reload(); });
   }
-  window.chordSoftRefresh = refresh; // after New announcement's pop-up saves (form_modal.js)
+  window.chordSoftRefresh = refresh; // after a pop-up saves (form_modal.js)
+  // The server's own toasts, with their icons. A pop-up that saved and came back to this page hands them over too.
+  function carryToasts(doc) {
+    doc.querySelectorAll(".pf-toast").forEach(function (el) {
+      var region = document.querySelector(".pf-toasts");
+      if (!region) { region = document.createElement("div"); region.className = "pf-toasts"; region.setAttribute("aria-live", "polite"); document.body.prepend(region); }
+      el = document.importNode(el, true);
+      region.appendChild(el);
+      arm(el);
+    });
+  }
+  window.chordCarryToasts = carryToasts;
 
   function postInPlace(form, onErrors) {
     return fetch(form.action, { method: "POST", body: new FormData(form), credentials: "same-origin", redirect: "manual", headers: { "X-Requested-With": "XMLHttpRequest" } })
@@ -135,7 +139,8 @@
   document.addEventListener("submit", function (event) {
     var form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.hasAttribute("data-editor-form")) return;
-    if (!/\/church\/profile\/edit\/?$/.test(new URL(form.action, location.href).pathname)) return;
+    // The pictures, and Church Officials' Up, Down, Hide, Show and Remove (data-profile-post).
+    if (!form.hasAttribute("data-profile-post") && !/\/church\/profile\/edit\/?$/.test(new URL(form.action, location.href).pathname)) return;
     event.preventDefault();
     var button = event.submitter;
     if (button) { button.disabled = true; button.classList.add("is-busy"); }

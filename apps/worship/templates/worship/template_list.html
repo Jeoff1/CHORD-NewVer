@@ -12,6 +12,25 @@
     are sung. Song suggestions fill these slots in order.
   </p>
 
+  {% if premade %}
+    {# Premade templates (UI/UX owner, 3 Dec 2026): each opens the Add form filled in; saving makes the church's own. #}
+    <section class="mb-3" aria-labelledby="premade-title">
+      <h3 class="h5" id="premade-title">Premade templates</h3>
+      <p class="text-body-secondary mb-2">Start from one, then change anything before you save it.</p>
+      <ul class="chord-premade">
+        {% for each in premade %}
+          <li>
+            <a href="{% url 'worship:template_create' %}?premade={{ each.key }}" class="chord-premade__card">
+              <span class="chord-premade__name">{{ each.name }}</span>
+              <span class="chord-premade__text">{{ each.description }}</span>
+              <span class="chord-premade__meta">{{ each.length_minutes }} min · {{ each.slots|length }} songs</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
   <div class="card shadow-sm">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
@@ -33,7 +52,7 @@
               <td class="text-nowrap">{{ template.length_minutes }} min</td>
               <td>{{ template.slot_summary|default:"—" }}</td>
               <td>{% if template.is_active %}<span class="chord-pill chord-pill--success">Yes</span>{% else %}<span class="chord-pill chord-pill--neutral">No</span>{% endif %}</td>
-              <td class="text-end">{% if perms.worship.change_servicetemplate %}<a href="{% url 'worship:template_update' pk=template.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}</td>
+              <td class="text-end text-nowrap">{% if perms.worship.add_servicetemplate %}<a href="{% url 'worship:template_create' %}?copy={{ template.pk }}" class="btn btn-sm btn-outline-secondary" aria-label="Duplicate {{ template.name }}">Duplicate</a> {% endif %}{% if perms.worship.change_servicetemplate %}<a href="{% url 'worship:template_update' pk=template.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}</td>
             </tr>
           {% empty %}
             <tr><td colspan="6">{% include "includes/empty_state.html" with icon="calendar" title="Nothing here yet." %}</td></tr>

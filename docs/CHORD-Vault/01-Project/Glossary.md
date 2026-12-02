@@ -13,6 +13,12 @@ details, About, enabled Modules and Labels. One installation holds many
 ([[0014-church-platform]]).
 _Avoid_: tenant, organization
 
+**Church Official**:
+Someone a church shows on its public page, as a name and a position in its
+own words. Not an account, Ministry or System Role, and gives no access
+([[0022-church-officials-are-display-only]]).
+_Avoid_: leader, staff
+
 **Church Platform**:
 One CHORD installation serving many churches, each with its own data,
 roles and settings.

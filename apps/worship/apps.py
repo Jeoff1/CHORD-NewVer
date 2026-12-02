@@ -15,6 +15,7 @@ class WorshipConfig(AppConfig):
 
         # The church's public homepage (Phase 9B).
         homepage.register(public_section.homepage_section)
+        homepage.register(public_section.calendar_section)
         from apps.church import seeding
 
         from . import defaults

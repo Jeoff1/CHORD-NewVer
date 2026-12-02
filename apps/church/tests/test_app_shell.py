@@ -105,7 +105,7 @@ class ShellTests(TestCase):
 
     def test_the_menu_follows_permissions(self):
         bookings = f'href="{reverse("occasions:list")}"'
-        mine = f'href="{reverse("occasions:my_requests")}"'
+        mine = f'href="{reverse("public_requests:my_requests")}"'
         page = self.menu(make_user(role="editor"))
         # One Bookings group (the owner, 29 Nov 2026) with one link, All
         # Bookings (the owner, 1 Dec 2026): New Booking and Booking Requests
@@ -119,17 +119,18 @@ class ShellTests(TestCase):
         for name in ("occasions:create", "occasions:requests", "occasions:request"):
             self.assertNotIn(f'href="{reverse(name)}"', page)
         # A Church Member doesn't see the church's bookings: they only ask,
-        # so their one link is My Requests.
+        # so they have Requests (test_applicant_menu.py).
         page = self.menu(make_user())
         self.assertNotIn(bookings, page)
         self.assertIn(mine, page)
-        self.assertIn(">My Requests<", page)
+        self.assertIn(">Requests<", page)
         self.assertNotIn(f'href="{reverse("occasions:request")}"', page)
         self.assertNotIn(f'href="{reverse("accounts:role_list")}"', page)
 
     def test_every_bookings_page_marks_the_one_link(self):
         # Requests and My requests are tabs of the Bookings page now, so the
         # menu has nothing else to offer people who request or approve.
+        # An administrator's own requests are apart (test_my_requests_admin.py).
         for role in ("administrator", "editor"):
             with self.subTest(role):
                 page = self.menu(make_user(role=role))
@@ -148,7 +149,7 @@ class ShellTests(TestCase):
         page = self.page(make_user(role="administrator"))
         self.assertNotContains(page, "Management")
         self.assertNotContains(page, f'href="{reverse("occasions:requests")}"')
-        # A church member still has the schedule under Planning.
+        # With Bookings off, a church member has the schedule under Planning.
         page = self.page(make_user())
         for category in ("Songs", "Management"):
             self.assertNotContains(
@@ -193,16 +194,15 @@ class ShellTests(TestCase):
         self.assertEqual([link.label for link in active], ["Calendar"])
         self.assertEqual(nav["section"], "Planning")
 
-    def test_members_holds_users_roles_and_the_audit_log(self):
+    def test_members_holds_users_ministries_and_the_audit_log(self):
         # They are pages of their own under Members, not Settings pages
-        # (the owner, 28 Nov 2026).
+        # (the owner, 28 Nov 2026). System Roles are in Settings (3 Dec
+        # 2026; accounts/tests/test_role_management.py).
         admin = make_user(role="administrator")
         for url, label in (
             (reverse("accounts:user_list"), "Users"),
             (reverse("accounts:user_create"), "Users"),
             (reverse("accounts:user_history", kwargs={"pk": admin.pk}), "Users"),
-            (reverse("accounts:role_list"), "System Roles"),
-            (reverse("accounts:permission_matrix"), "System Roles"),
             (reverse("accounts:tags_list"), "Ministries"),
             (reverse("audit:log"), "Audit Log"),
         ):
@@ -249,7 +249,7 @@ class NoModuleTabsTests(TestCase):
         self.client.force_login(make_user())
         page = self.client.get(reverse("occasions:my_requests"))
         self.assertNotContains(page, "nav-tabs")
-        self.assertContains(page, 'class="chord-sb__sublink is-active"')
+        self.assertContains(page, 'class="chord-sb__link is-active"')
 
     def test_the_sidebar_shows_waiting_requests(self):
         complete_setup()
@@ -345,7 +345,7 @@ class DashboardFigureTests(TestCase):
             occasion_for="Ana and Ben",
         )
         page = self.page(self.admin).content.decode()
-        overview = page[page.index('aria-label="Overview"') :][:6000]
+        overview = page[page.index('id="overview-title"') :][:6000]
         self.assertRegex(
             overview, r"(?s)Upcoming worship services</span>.*?__value\">2<"
         )

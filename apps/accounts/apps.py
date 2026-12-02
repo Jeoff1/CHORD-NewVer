@@ -33,9 +33,17 @@ class AccountsConfig(AppConfig):
 
         post_migrate.connect(_sync_roles, dispatch_uid="chord_sync_default_roles")
         register(
-            # Everyone's own light or dark mode (Phase 9A, A7). Users, System
-            # Roles and Tags are pages of their own, under Members in the
-            # sidebar (apps/church/navigation.py), not settings.
+            # System Roles and their permission matrix (UI/UX owner, 3 Dec
+            # 2026): in Settings only, for holders of view_role. Users and Tags
+            # are pages of their own, under Members in the sidebar
+            # (apps/church/navigation.py), not settings.
+            SettingsPage(
+                "members",
+                "System Roles",
+                "accounts:role_list",
+                "accounts.view_role",
+            ),
+            # Everyone's own light or dark mode (Phase 9A, A7).
             SettingsPage("personal", "Account", "accounts:profile", None, order=-1),
             SettingsPage("personal", "Appearance", "accounts:appearance", None),
         )

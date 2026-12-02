@@ -208,8 +208,8 @@ what each level may do. Part of the core; it can't be switched off. App:
     what the user would lose (Teams: their coming assignments, when they
     leave the team). If anything, it lists it and the editor chooses to end
     or keep it; the choice is recorded on the user in the audit trail.
-- **System Roles page** (`/accounts/roles/`, `accounts.view_role`:
-  Administrators): the levels as a ranked ladder of cards, highest first,
+- **System Roles page** (Settings > Members since 3 Dec 2026;
+  `/accounts/roles/`, `accounts.view_role`: Administrators): the levels as a ranked ladder of cards, highest first,
   each with its description and how many active people hold it, then a
   Church member card ("Everyone in this church is a church member") with
   the count of people without a role. Nothing is editable.
@@ -274,11 +274,13 @@ From [[UI-UX-Master-Plan]] §14 (the sidebar's Members category):
 
 ### Settings hub (Phase 9A, A7 part 3)
 
-Users, System Roles, Tags and the Audit Log are not settings: since
-28 Nov 2026 they are links in the sidebar's Members category
-(`apps/church/navigation.py`), shown to people with `accounts.view_user`,
-`accounts.view_role`, `accounts.view_tag` and `audit.view_auditevent`, and
-kept when the Members Module is off. The Settings hub holds Account (first) and
+Users, Tags and the Audit Log are not settings: since 28 Nov 2026 they
+are links in the sidebar's Members category (`apps/church/navigation.py`),
+shown to people with `accounts.view_user`, `accounts.view_tag` and
+`audit.view_auditevent`, and kept when the Members Module is off.
+**System Roles** moved to the Settings hub on 3 Dec 2026 (the UI/UX owner):
+Members > System Roles, with the permission matrix, for holders of
+`accounts.view_role` only, and no longer in the sidebar. The Settings hub also holds Account (first) and
 Appearance for this Module, both under Personal and open to everyone
 signed in, so the gear of a person without church settings opens Account.
 

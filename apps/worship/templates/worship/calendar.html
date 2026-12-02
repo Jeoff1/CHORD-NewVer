@@ -34,19 +34,23 @@
           {% for week in weeks %}
             <tr>
               {% for day in week %}
-                <td class="chord-cal__day{% if not day.in_month %} is-outside{% endif %}{% if day.is_today %} is-today{% endif %}">
+                <td class="chord-cal__day{% if not day.in_month %} is-outside{% endif %}{% if day.is_today %} is-today{% endif %}{% if read_only and day.in_month %}{% if day.services or day.bookings %} has-events{% endif %}{% endif %}">
                   <div class="chord-cal__num"{% if day.is_today %} aria-label="Today, {{ day.date|date:'F j' }}"{% endif %}>{{ day.date.day }}</div>
                   {% comment %}UI/UX v5: services and bookings in one list, earliest first (CSS order from the time, so it holds
                     without JavaScript), each with its time in bold; a day with more than three shows three and
                     "+N more" (the script at the end).{% endcomment %}
                   <div class="chord-cal__events" data-cal-events>
                   {% for service in day.services %}
+                    {% if read_only %}
+                    <span class="chord-cal__event chord-cal__event--service{% if service.is_cancelled %} is-cancelled{% endif %}" title="{{ service.starts_at|date:'g:i A' }} {{ service.name }}" data-time="{{ service.starts_at|date:'Hi' }}" style="order: {{ service.starts_at|date:'Hi' }}"><span class="chord-cal__time">{{ service.starts_at|date:"g:i A" }}</span> {{ service.name }}</span>
+                    {% else %}
                     <a href="{% url 'worship:service' public_id=service.public_id %}"
                        class="chord-cal__event chord-cal__event--service{% if service.is_cancelled %} is-cancelled{% endif %}"
                        title="{{ service.starts_at|date:'g:i A' }} {{ service.name }}{% if service.posted_theme %}: {{ service.posted_theme.title }}{% endif %}"
                        data-time="{{ service.starts_at|date:'Hi' }}" style="order: {{ service.starts_at|date:'Hi' }}">
                       <span class="chord-cal__time">{{ service.starts_at|date:"g:i A" }}</span> {{ service.name }}
                     </a>
+                    {% endif %}
                   {% endfor %}
                   {% for booking in day.bookings %}
                     {% comment %}Other Modules' bookings, such as Occasions (Phase 9A, A5). Without a link, only "Booked" shows.{% endcomment %}

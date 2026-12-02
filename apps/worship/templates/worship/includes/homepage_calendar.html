@@ -1,0 +1,65 @@
+{% comment %}
+  The church profile's Calendar tab (UI/UX owner, 3 Dec 2026; apps/worship/public.py): coming worship services' kind and
+  time, and approved bookings as "Booked" and their time, while the church shows its upcoming services; read-only. Days with any are marked; choosing a day
+  shows only that day's, and each opens its details (native details, so it works without JavaScript). Months change
+  in place (static/js/soft_nav.js); the address stays.
+{% endcomment %}
+<div id="pf-calendar" data-soft-region="church-calendar" data-soft-history="keep">
+  <div class="pf-panel__head">
+    <h2>Calendar</h2>
+    <p>What is coming up</p>
+  </div>
+  <div class="pf-cal">
+    <div class="pf-cal__bar">
+      {% if section.previous %}<a class="pf-tool" href="?month={{ section.previous }}#pf-calendar" aria-label="Previous month">{% include "includes/icons/chevron-left.html" with size=18 %}</a>{% else %}<span class="pf-tool is-off" aria-hidden="true">{% include "includes/icons/chevron-left.html" with size=18 %}</span>{% endif %}
+      <h3 class="pf-cal__title" aria-live="polite">{{ section.month|date:"F Y" }}</h3>
+      {% if section.next %}<a class="pf-tool" href="?month={{ section.next }}#pf-calendar" aria-label="Next month">{% include "includes/icons/chevron-right.html" with size=18 %}</a>{% else %}<span class="pf-tool is-off" aria-hidden="true">{% include "includes/icons/chevron-right.html" with size=18 %}</span>{% endif %}
+    </div>
+    <table class="pf-cal__grid">
+      <thead><tr>{% for short, name in section.weekdays %}<th scope="col" abbr="{{ name }}">{{ short }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for week in section.weeks %}
+          <tr>
+            {% for day in week %}
+              <td class="{% if not day.in_month %}is-outside{% endif %}{% if day.is_today %} is-today{% endif %}">
+                {% if day.in_month and day.services %}
+                  <a class="pf-cal__day" href="#pf-day-{{ day.date|date:'Y-m-d' }}" data-cal-day="{{ day.date|date:'Y-m-d' }}" aria-label="{{ day.date|date:'l, F j' }}: {{ day.services|length }} event{{ day.services|length|pluralize }}">{{ day.date.day }}</a>
+                {% else %}
+                  <span{% if day.is_today %} aria-label="Today, {{ day.date|date:'F j' }}"{% endif %}>{% if day.in_month %}{{ day.date.day }}{% endif %}</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if section.days %}
+    <div class="pf-cal__listhead">
+      <h3 data-cal-heading data-month="Events in {{ section.month|date:'F' }}">Events in {{ section.month|date:"F" }}</h3>
+      <button type="button" class="pf-linkbtn" data-cal-all hidden>Show the whole month</button>
+    </div>
+    <ol class="pf-cal__list">
+      {% for day in section.days %}
+        {% for service in day.services %}
+          <li{% if forloop.first %} id="pf-day-{{ day.date|date:'Y-m-d' }}"{% endif %} data-cal-date="{{ day.date|date:'Y-m-d' }}" data-cal-label="{{ day.date|date:'l, F j' }}">
+            <details class="pf-cal__event">
+              <summary>
+                <span class="pf-upcoming__date" aria-hidden="true">{{ service.starts_at|date:"j" }}<small>{{ service.starts_at|date:"M" }}</small></span>
+                <span class="pf-cal__name"><strong>{{ service.kind }}</strong><span>{{ service.starts_at|date:"l" }} · {{ service.starts_at|time:"g:i A" }}</span></span>
+                {% include "includes/icons/chevron-down.html" with size=18 %}
+              </summary>
+              <dl class="pf-cal__facts">
+                <div><dt>Event</dt><dd>{{ service.kind }}</dd></div>
+                <div><dt>Date</dt><dd>{{ service.starts_at|date:"l, F j, Y" }}</dd></div>
+                <div><dt>Time</dt><dd>{{ service.starts_at|time:"g:i A" }}</dd></div>
+              </dl>
+            </details>
+          </li>
+        {% endfor %}
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="pf-note-box pf-cal__none">Nothing is scheduled in {{ section.month|date:"F Y" }}{% if section.is_first %} from today on{% endif %}.</p>
+  {% endif %}
+</div>

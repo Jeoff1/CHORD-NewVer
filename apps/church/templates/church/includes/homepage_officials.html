@@ -1,0 +1,43 @@
+{% load church %}{% comment %}
+  The church profile's Church Officials tab (UI/UX owner, 3 Dec 2026; apps/church/officials.py): name and position,
+  with initials for a picture. The people who manage the page also get Add, Edit (pop-ups), Up, Down, Hide or Show
+  and Remove, which profile_edit.js sends in place; a hidden official shows only to them.
+{% endcomment %}
+<div class="pf-panel__head">
+  <h2>Church Officials</h2>
+  {% if can_edit %}<a class="pf-btn pf-btn--primary pf-btn--sm pf-edit" data-form-modal data-modal-size="sm" href="{% url 'church:official_create' %}">{% include "includes/icons/plus.html" with size=16 %}Add official</a>{% endif %}
+</div>
+{% if section.officials %}
+  <ul class="pf-officials">
+    {% for official in section.officials %}
+      <li class="pf-official{% if not official.is_public %} is-hidden pf-edit{% endif %}">
+        <span class="pf-official__mark" aria-hidden="true">{{ official.name|initials }}</span>
+        <div class="pf-official__text">
+          <h3>{{ official.name }}</h3>
+          <p>{{ official.position }}</p>
+          {% if not official.is_public %}<span class="pf-official__hidden">{% include "includes/icons/eye-off.html" with size=13 %}Hidden from visitors</span>{% endif %}
+        </div>
+        {% if can_edit %}
+          <div class="pf-official__tools pf-edit" role="group" aria-label="{{ official.name }}">
+            <form method="post" action="{% url 'church:official_action' pk=official.pk action='up' %}" data-profile-post>{% csrf_token %}<button type="submit" class="pf-tool" aria-label="Move {{ official.name }} up" title="Move up"{% if forloop.first %} disabled{% endif %}>{% include "includes/icons/chevron-up.html" with size=16 %}</button></form>
+            <form method="post" action="{% url 'church:official_action' pk=official.pk action='down' %}" data-profile-post>{% csrf_token %}<button type="submit" class="pf-tool" aria-label="Move {{ official.name }} down" title="Move down"{% if forloop.last %} disabled{% endif %}>{% include "includes/icons/chevron-down.html" with size=16 %}</button></form>
+            {% if official.is_public %}
+              <form method="post" action="{% url 'church:official_action' pk=official.pk action='hide' %}" data-profile-post>{% csrf_token %}<button type="submit" class="pf-tool" aria-label="Hide {{ official.name }} from visitors" title="Hide from visitors">{% include "includes/icons/eye-off.html" with size=16 %}</button></form>
+            {% else %}
+              <form method="post" action="{% url 'church:official_action' pk=official.pk action='show' %}" data-profile-post>{% csrf_token %}<button type="submit" class="pf-tool" aria-label="Show {{ official.name }} to visitors" title="Show to visitors">{% include "includes/icons/eye.html" with size=16 %}</button></form>
+            {% endif %}
+            <a class="pf-tool" data-form-modal data-modal-size="sm" href="{% url 'church:official_update' pk=official.pk %}" aria-label="Edit {{ official.name }}" title="Edit">{% include "includes/icons/pencil.html" with size=16 %}</a>
+            <form method="post" action="{% url 'church:official_action' pk=official.pk action='remove' %}" data-profile-post data-confirm="{{ official.name }} will no longer be listed. This can't be undone." data-confirm-title="Remove this official?" data-confirm-action="Remove">{% csrf_token %}<button type="submit" class="pf-tool pf-tool--danger" aria-label="Remove {{ official.name }}" title="Remove">{% include "includes/icons/x.html" with size=16 %}</button></form>
+          </div>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% if not section.public_count %}
+  <div class="pf-empty{% if section.officials %} pf-empty--after{% endif %}">
+    <span class="pf-empty__mark" aria-hidden="true">{% include "includes/icons/people.html" %}</span>
+    <strong>No church officials are shown yet.</strong>
+    <p class="pf-edit">Visitors see this section once you add or show someone.</p>
+  </div>
+{% endif %}
