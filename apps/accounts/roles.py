@@ -43,7 +43,7 @@ LEVELS = [
         "Editor",
         "Creates worship services and their themes, builds and confirms "
         "lineups with the final say, keeps songs and chord sheets, handles "
-        "occasions, and keeps the church's Ministries.",
+        "bookings, and keeps the church's Ministries.",
     ),
     (
         SCHEDULER,

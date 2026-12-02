@@ -2,12 +2,22 @@
 permission of the levels below it; church members hold their own
 permissions with no role."""
 
+import html
+import re
+
 from django.contrib.auth.models import Permission
 from django.test import TestCase
+from django.urls import reverse
 
 from apps.accounts import roles
 from apps.accounts.models import Membership, Role
-from apps.core.testing import first_church, make_church, make_user
+from apps.core.testing import (
+    complete_setup,
+    first_church,
+    make_administrator,
+    make_church,
+    make_user,
+)
 
 
 def held(key, church=None):
@@ -125,6 +135,32 @@ class SyncLevelsTests(TestCase):
         self.assertEqual(
             administrator.permissions.count(), roles.managed_permissions().count()
         )
+
+
+class BookingWordingTests(TestCase):
+    """People see Occasions as bookings (owner, 29 Nov and 2 Dec 2026)."""
+
+    def test_the_pages_about_roles_say_bookings(self):
+        complete_setup()
+        self.client.force_login(make_administrator())
+        for name in (
+            "user_create",
+            "user_add_existing",
+            "user_batch",
+            "role_list",
+            "permission_matrix",
+        ):
+            with self.subTest(page=name):
+                page = self.client.get(reverse(f"accounts:{name}")).content.decode()
+                notes = " ".join(re.findall(r'data-note="([^"]*)"', page))
+                body = re.sub(r"(?s)<(script|style).*?</>", " ", page)
+                words = html.unescape(notes + re.sub(r"<[^>]+>", " ", body)).lower()
+                self.assertNotIn("occasion", words)
+                self.assertIn("booking", words)
+
+    def test_the_stored_notes_say_bookings(self):
+        editor = Role.objects.get(church=first_church(), key="editor")
+        self.assertIn("handles bookings", editor.description)
 
 
 class ChurchMemberTests(TestCase):

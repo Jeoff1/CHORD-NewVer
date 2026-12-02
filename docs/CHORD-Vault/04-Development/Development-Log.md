@@ -2,6 +2,17 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Role notes say bookings (branch `merge-roles-and-ui-v5`)
+
+- **Why:** the owner asked to change occasions to bookings: three notes
+  still used the old word.
+- **What changed:** the "No role" note, the Editor's note and the Church
+  member note say bookings. The code keeps the name Occasions. No
+  migration: the Editor's note is stored, and `sync_levels` updates it the
+  next time `migrate` runs.
+- **Checks:** `BookingWordingTests` in `accounts/tests/test_roles.py`. The
+  full `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-02: Click-through of the merged site (branch `merge-roles-and-ui-v5`)
 
 - **Why:** the owner asked for the screens to be clicked through after the
