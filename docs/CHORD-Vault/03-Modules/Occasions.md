@@ -191,8 +191,8 @@ still work on their own.
 
 | Permission                          | Allows                                          | Held by (System Roles) |
 | ----------------------------------- | ----------------------------------------------- | ------------- |
-| `occasions.view_occasion`           | Seeing occasions in full (list, page, calendar) | Editor |
-| `occasions.add_occasion` / `change_occasion` | Adding, editing and cancelling occasions | Editor |
+| `occasions.view_occasion`           | Seeing occasions in full (list, page, calendar) | Administrator |
+| `occasions.add_occasion` / `change_occasion` | Adding, editing and cancelling occasions | Administrator |
 | `occasions.*_occasiontype`          | The Occasion types settings                     | Editor |
 | `occasions.request_occasion`        | Requesting; My requests                         | Every church member |
 | `occasions.approve_occasion`        | Approving and declining requests                | Editor |

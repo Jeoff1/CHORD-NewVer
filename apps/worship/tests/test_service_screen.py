@@ -19,7 +19,7 @@ from apps.core.testing import (
 class ServiceScreenTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(role="editor")
+        self.pastor = make_user(role="scheduler")
         self.service = make_service(name="Sunday gathering")
         self.url = reverse(
             "worship:service", kwargs={"public_id": self.service.public_id}

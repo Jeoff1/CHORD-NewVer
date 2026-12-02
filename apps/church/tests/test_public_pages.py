@@ -80,7 +80,7 @@ class PublicPagesTestCase(TestCase):
         cls.funeral.save()
 
         cls.member = make_user(church=cls.church)
-        cls.approver = make_user(church=cls.church, role="editor")
+        cls.approver = make_user(church=cls.church, role="administrator")
         cls.other_church = complete_setup(make_church("Hilltop Chapel"))
         cls.outsider = make_user(church=cls.other_church, role="administrator")
         cls.hidden = complete_setup(make_church("Hidden Hall"), show_in_directory=False)

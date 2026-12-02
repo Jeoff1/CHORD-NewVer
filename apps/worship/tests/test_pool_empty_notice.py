@@ -53,7 +53,7 @@ class PoolEmptyModalTests(TestCase):
     def setUp(self):
         complete_setup()
         self.service = make_service()
-        self.pastor = make_user(role="editor")
+        self.pastor = make_user(role="scheduler")
         self.url = reverse(
             "worship:lineup", kwargs={"public_id": self.service.public_id}
         )

@@ -406,11 +406,11 @@ class DefaultRoleTests(TestCase):
         }
 
     def test_only_the_planning_roles_may_suggest_songs(self):
-        for key in ("editor", "administrator"):
+        for key in ("editor", "scheduler", "administrator"):
             granted = self.permissions(key)
             self.assertIn("worship.suggest_songs", granted, key)
             self.assertIn("worship.view_searchrun", granted, key)
-        for key in ("scheduler", "schedule_viewer", "viewer"):
+        for key in ("schedule_viewer", "viewer"):
             granted = self.permissions(key)
             self.assertNotIn("worship.suggest_songs", granted, key)
             self.assertNotIn("worship.view_searchrun", granted, key)

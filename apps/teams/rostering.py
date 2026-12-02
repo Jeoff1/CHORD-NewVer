@@ -54,7 +54,7 @@ SERVING = (Reply.PENDING, Reply.ACCEPTED)
 # Holders of this permission are the team: they can choose Praise Team
 # tags, have Blackout Dates, be assigned and take swaps.
 TEAM_PERMISSION = "teams.view_assignment"
-# Holders set other people's Praise Team ministries (Scheduler and up).
+# Holders set other people's Praise Team ministries (Schedulers and Editors).
 SET_TAGS_PERMISSION = "accounts.set_team_tags"
 
 ASSIGNMENT_AUDIT_FIELDS = {

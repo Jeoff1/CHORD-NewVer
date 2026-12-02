@@ -449,8 +449,8 @@ class ConfirmationViewTests(LineupViewTestCase):
             AuditEvent.objects.filter(changes__Status=["Draft", "Confirmed"]).exists()
         )
 
-    def test_people_below_the_editor_may_not_confirm(self):
-        for user in (self.scheduler, self.team_member, self.office):
+    def test_the_team_may_not_confirm(self):
+        for user in (self.team_member, self.office):
             self.login(user)
             for method in ("get", "post"):
                 response = getattr(self.client, method)(
@@ -459,22 +459,45 @@ class ConfirmationViewTests(LineupViewTestCase):
                 self.assertEqual(response.status_code, 403, (user, method))
         self.assertFalse(self.reload().is_confirmed)
 
-    def test_a_scheduler_sees_the_confirmed_lineup_but_cant_change_it(self):
-        lineups.confirm(self.lineup, self.pastor)
+    def test_a_scheduler_confirms_and_reopens(self):
         self.login(self.scheduler)
-        page = self.client.get(url(self.service, "lineup"))
-        self.assertContains(page, "Song A")
-        self.assertNotContains(page, "Swap")
-        item = self.item(self.lineup, "Song A")
-        self.assertEqual(
-            self.client.get(url(self.service, "lineup_add")).status_code, 403
-        )
-        response = self.client.post(
-            url(self.service, "lineup_swap", pk=item.pk),
-            {"song": self.songs[4].public_id},
-        )
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(self.titles(self.lineup)[0], "Song A")
+        self.client.post(url(self.service, "lineup_confirm"))
+        self.assertTrue(self.reload().is_confirmed)
+        self.client.post(url(self.service, "lineup_reopen"))
+        self.assertFalse(self.reload().is_confirmed)
+
+    def test_an_editor_changes_what_a_scheduler_confirmed_and_is_named(self):
+        # The owner's choice (decision 0019), and the other way round.
+        ben = make_user(role="editor", first_name="Ben", last_name="Reyes")
+        sky = make_user(role="scheduler", first_name="Sky", last_name="Lim")
+        for confirms, edits, name in ((sky, ben, "Ben Reyes"), (ben, sky, "Sky Lim")):
+            with self.subTest(edits=name):
+                if self.reload().is_confirmed:
+                    lineups.reopen(self.reload(), confirms)
+                lineups.confirm(self.reload(), confirms)
+                self.login(edits)
+                item = self.item(self.lineup, "Song B")
+                action = "up" if item.position else "down"
+                self.client.post(
+                    url(self.service, "lineup_item_action", pk=item.pk, action=action)
+                )
+                lineup = self.reload()
+                self.assertTrue(lineup.is_confirmed)
+                self.assertEqual(lineup.edited_by, edits)
+                self.login(self.team_member)
+                page = self.client.get(url(self.service, "lineup"))
+                self.assertContains(page, f"Edited by {name}")
+
+    def test_both_start_a_lineup(self):
+        for role in ("scheduler", "editor"):
+            with self.subTest(role):
+                service = make_service(name=f"For the {role}")
+                self.login(make_user(role=role))
+                response = self.client.post(
+                    url(service, "lineup_add"), {"song": self.songs[0].public_id}
+                )
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(Lineup.objects.get(service=service).items.count(), 1)
 
     def test_another_editor_may_change_a_confirmed_lineup(self):
         # No Pastor's Lock (decision 0016).
@@ -557,7 +580,7 @@ class ConfirmationViewTests(LineupViewTestCase):
 
     def test_only_the_final_say_reopens(self):
         lineups.confirm(self.lineup, self.pastor)
-        for user in (self.scheduler, self.team_member):
+        for user in (self.office, self.team_member):
             self.login(user)
             self.assertEqual(
                 self.client.post(url(self.service, "lineup_reopen")).status_code, 403

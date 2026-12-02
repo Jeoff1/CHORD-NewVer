@@ -54,7 +54,7 @@ class VisitorSignUpTestCase(TestCase):
             first_church(), name="Riverside Church", show_in_directory=True
         )
         self.wedding = offer_wedding(self.church)
-        self.approver = make_user(church=self.church, role="editor")
+        self.approver = make_user(church=self.church, role="administrator")
         self.url = reverse(
             "public_requests:request",
             kwargs={"slug": self.church.slug, "type_pk": self.wedding.pk},

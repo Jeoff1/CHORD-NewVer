@@ -29,8 +29,8 @@ def role_field(help_text=None):
         empty_label=NO_ROLE,
         label="System Role",
         help_text=help_text
-        or "How much the person can do in CHORD. Each level can do everything "
-        "the levels below it can.",
+        or "What the person's job in CHORD is. Someone who schedules and edits "
+        "gets Scheduler and Editor.",
     )
 
 
@@ -65,7 +65,7 @@ def tags_field():
 
 
 def church_roles(church):
-    """``church``'s System Roles, highest first."""
+    """``church``'s System Roles, in the Roles page's order."""
     return Role.objects.filter(church=church).exclude(key=None).order_by("rank")
 
 

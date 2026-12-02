@@ -255,8 +255,8 @@ Spotify safeguards in `apps/songs`):
   - settings: Seasons and Suggestion settings, as tabs beside the other
     worship settings.
 - Team members never see suggestions: the panel and its URLs need
-  `worship.suggest_songs`, which only the Editor level (and the
-  Administrator) holds.
+  `worship.suggest_songs`, which the Scheduler and the Editor (and the
+  Administrator) hold.
 - Tests: `apps/worship/tests/` (`test_suggestion_rules.py`: phrases,
   ranking, labels, versions, placement, seasons;
   `test_suggesting.py`, `test_suggestion_views.py`).
@@ -296,8 +296,8 @@ Phase 6; [[0008-final-say-permission]]):
     notes**; **regenerate** from the latest run around the locked songs. A
     lineup never holds two songs with the same base title.
   - Changing needs `change_lineup` and confirming needs the final say
-    (`finalize_lineup`); both are the Editor level's, so there is no
-    pastor's lock and no sending back (decision 0016). An edit to a
+    (`finalize_lineup`); the Scheduler and the Editor hold both, so there
+    is no pastor's lock and no sending back (decisions 0016 and 0019). An edit to a
     confirmed lineup marks it with the time, shown to everyone who can see
     it: "Edited by <name> (<their label tags>)" (`lineups.mark_text`, the
     editor's Tags in the church that aren't Praise Team tags), or the name
@@ -307,7 +307,7 @@ Phase 6; [[0008-final-say-permission]]):
     mark.
   - Visibility (`lineups.visible_to`, `sees_service`): people who plan
     (`change_lineup` or `finalize_lineup`) see drafts. Holders of
-    `view_all_lineups` (Scheduler and up) see every confirmed lineup; other
+    `view_all_lineups` (Schedulers and Editors) see every confirmed lineup; other
     holders of `view_lineup` (Viewer, Schedule Viewer) see only those of
     services they are assigned to, Pending or Accepted
     (`lineups.serves_at`), or every one while Teams is switched off. They
@@ -444,7 +444,7 @@ Built in Phase 7, part A (2026-11-20), **chord sheets and keys**
   had in confirmed lineups of earlier services, most recent first
   (`lineups.key_history`).
 - **Lyrics** (workflow review F13): the song page shows full lyrics only
-  with `songs.view_lyrics` (Scheduler and up); the team sees the words in
+  with `songs.view_lyrics` (Schedulers and Editors); the team sees the words in
   the chord sheet.
 - Tests: `apps/songs/tests/test_chords.py` (every key, sharps and flats,
   slash chords, minor keys, capo, Nashville numbers, checking,
@@ -832,19 +832,20 @@ in pop-ups. Saving the theme or confirming stays on the step.
 | `church.change_churchprofile`                | Connecting and disconnecting the Church Spotify Account |
 | (signed in)                                  | Connecting one's own Spotify account; playback |
 
-System Roles ([[Accounts]], [[0016-system-roles-and-tags]]; each level
-holds everything below it):
+System Roles ([[Accounts]], [[0016-system-roles-and-tags]],
+[[0019-scheduler-and-editor-jobs]]):
 - **Church members** (no role) see the schedule with theme titles.
 - **Viewer** sees the confirmed lineups and chord sheets of the services
   they are assigned to; never suggestions, drafts or full lyrics.
-- **Schedule Viewer** also records headcounts.
-- **Scheduler** also sees every confirmed lineup, the songs and full
-  lyrics, and adds chord sheets approved at once.
-- **Editor** schedules services, posts themes, manages templates and
-  series, the song pool, theme tags, trusted artists, the worship check,
-  seasons and suggestion settings, asks for song suggestions and corrects
-  them in one click, and makes, reviews and confirms lineups with the final
-  say (`finalize_lineup`).
+- **Schedule Viewer** is the same as Viewer.
+- **Scheduler** schedules services, posts themes, manages templates and
+  series, and records headcounts.
+- **Editor** corrects songs (also in one click from the suggestions) and
+  keeps theme tags, trusted artists, the worship check, seasons and
+  suggestion settings, and sees the song usage report.
+- **Both** see every lineup, drafts too, the songs and full lyrics; ask for
+  suggestions, add songs, and make, review and confirm lineups with the final
+  say (`finalize_lineup`); and add chord sheets, approved at once.
 
 ## Church settings this module depends on
 
@@ -859,8 +860,7 @@ holds everything below it):
   ranked songs kept
 - The "worship service", "sermon" and "lineup" Labels
 - The church's label Tags, which name the editor in the Mark
-- Who holds the final say: the people at the Editor level (and
-  Administrators)
+- Who holds the final say: Schedulers and Editors (and Administrators)
 - The church's time zone (Church Profile)
 - The Church Spotify Account (optional; church settings, Spotify tab)
 - Installation settings in `.env`: `SPOTIFY_CLIENT_ID`,

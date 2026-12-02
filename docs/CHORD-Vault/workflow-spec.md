@@ -34,10 +34,12 @@ BOOKED TIME (owner, 2026-12-01)
 - Schedule weeks ahead skips the weeks whose time is taken and names them.
 - Services are named with their date and time, so two on one day differ.
 
-SYSTEM ROLES AND TAGS ([[0016-system-roles-and-tags]], 2026-12-02)
+SYSTEM ROLES AND TAGS ([[0016-system-roles-and-tags]],
+[[0019-scheduler-and-editor-jobs]], 2026-12-02)
 How much a person can do is one fixed System Role, or none; who they are in
-the church is their Tags, which people see as Ministries (owner, 2 Dec 2026). Each level can do everything the levels below it
-can. Churches can't add, rename or delete levels or change their
+the church is their Tags, which people see as Ministries (owner, 2 Dec 2026).
+Scheduler and Editor are separate jobs for worship services only; neither
+includes the other, and many people may hold each. Churches can't add, rename or delete levels or change their
 permissions; code checks permissions, never a level.
 - Church member (everyone with an active Membership; no role, nobody assigns
   it): sees the dashboard, announcements to everyone, their own account and
@@ -49,35 +51,37 @@ permissions; code checks permissions, never a level.
   services they are assigned to (Pending or Accepted), and plays the songs.
   On the team: replies, swaps, blackout dates and their own Praise Team
   tags. With Teams switched off, they see every confirmed lineup.
-- Schedule Viewer (Office Staff): records each service's attendance.
-- Scheduler (the worship leader): sees every confirmed lineup; assigns the
-  team and sets people's Praise Team tags; posts announcements; adds chord
-  sheets, approved at once.
-- Editor (the pastor): creates services and templates, posts the theme
-  (title, scripture, sermon notes), builds the lineup and confirms it with
-  the final say, reopens it; keeps songs and their settings, occasions and
-  the Tags list. The final say is the permission worship.finalize_lineup,
-  held by the Editor level (and the Administrator), never a check on a role
+- Schedule Viewer: the same as Viewer.
+- Scheduler: creates and edits services, templates and themes (title,
+  scripture, sermon notes); assigns the team and sets people's Praise Team
+  tags; creates, edits, confirms and reopens lineups; adds songs; chord
+  sheets, approved at once; announcements; attendance; the Tags list.
+- Editor: creates, edits, confirms and reopens lineups; assigns the team and
+  sets people's Praise Team tags; adds and corrects songs and keeps their
+  settings; chord sheets, approved at once; the song usage report.
+- Scheduler and Editor: both jobs, for one person.
+- The final say is the permission worship.finalize_lineup, held by the
+  Scheduler and the Editor (and the Administrator), never a check on a role
   name ([[0008-final-say-permission]]). Below, "the pastor" means anyone who
   holds it.
-- Admin: users, settings, Modules and the church. The Administrator level
-  always holds every permission. Spotify has one connection per user:
-  each user connects their own Spotify account (for playback, and for
-  saving playlists when the church has no Church Spotify Account). The
-  church may also connect one Church Spotify Account in church settings,
-  used only for playlists. The app's own Spotify credentials
-  are set in .env when CHORD is installed.
+- Admin: the church page, bookings and their types, users and roles,
+  settings, Modules and the church. The Administrator level always holds
+  every permission. Spotify has one connection per user: each user connects
+  their own Spotify account (for playback, and for saving playlists when the
+  church has no Church Spotify Account). The church may also connect one
+  Church Spotify Account in church settings, used only for playlists. The
+  app's own Spotify credentials are set in .env when CHORD is installed.
 - Tags: the church's own list (Members > Ministries; Administrators and
-  Editors), such as Pastor, Worship Leader, Vocals, Guitar. A person can
+  Schedulers), such as Pastor, Worship Leader, Vocals, Guitar. A person can
   have many; they give no access. Praise Team tags are the voices and
   instruments people are assigned to; people on the team choose their own,
-  Schedulers set anyone's, and only an Administrator gives labels such as
+  Schedulers and Editors set anyone's, and only an Administrator gives labels such as
   Pastor. The Users list shows and filters by tags.
 - Changing someone's role (for example, a Scheduler who becomes a church
   member) never removes what they did before; when they leave the team,
   the admin ends or keeps their assignments on future services.
 
-People who can change lineups (Editors) also see a theme's sermon notes;
+People who can change lineups (Schedulers and Editors) also see a theme's sermon notes;
 the team doesn't.
 
 PLANNING A SERVICE (Phase 9C, 2026-11-26)
@@ -272,7 +276,7 @@ TEAMS (Teams module; needs Worship)
 - The parts people take are Praise Team tags (voices and instruments): Tags
   the church edits, marked as Praise Team tags, with neutral defaults. A
   person's Praise Team tags are on their Membership in that church.
-- The Scheduler (and the Editor) assigns people to parts at a service. Only
+- The Scheduler or the Editor assigns people to parts at a service. Only
   people on the team with that Praise Team tag can be assigned, and nobody
   on a day they blacked out. A cancelled or past service's team is frozen: no new
   assignments, replies, removals or swaps.

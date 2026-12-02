@@ -535,21 +535,28 @@ class SeriesTests(WorshipTestCase):
 
 
 class DefaultRoleTests(WorshipTestCase):
-    def test_pastoral_staff_schedule_and_post_themes(self):
-        user = make_user(role="editor")
+    def test_schedulers_schedule_and_post_themes(self):
+        user = make_user(role="scheduler")
         for permission in (
             "worship.add_worshipservice",
+            "worship.change_worshipservice",
             "worship.change_theme",
             "worship.add_servicetemplate",
         ):
             self.assertTrue(user.has_perm(permission), permission)
 
-    def test_schedulers_and_viewers_see_the_schedule_only(self):
-        for role in ("scheduler", "viewer"):
+    def test_editors_and_viewers_see_the_schedule_only(self):
+        service = make_service()
+        edit = reverse(
+            "worship:service_update", kwargs={"public_id": service.public_id}
+        )
+        theme = reverse("worship:theme", kwargs={"public_id": service.public_id})
+        for role in ("editor", "viewer"):
             user = make_user(role=role)
             self.assertTrue(user.has_perm("worship.view_worshipservice"))
-            self.assertFalse(user.has_perm("worship.add_worshipservice"))
-            self.assertFalse(user.has_perm("worship.change_theme"))
+            self.client.force_login(user)
+            for url in (reverse("worship:service_create"), edit, theme):
+                self.assertEqual(self.client.get(url).status_code, 403, (role, url))
 
 
 class BookedTimeTests(WorshipTestCase):

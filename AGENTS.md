@@ -183,8 +183,8 @@ Workflow rules that hold in every phase:
 
 - Team members see a lineup only after it is confirmed.
 - The pastor's decision on a lineup is final. Build this as a permission
-  held by the Editor level (System Roles, decision 0016), never as a check
-  on a role name, so it follows the core rule above. Access comes only
+  (`worship.finalize_lineup`) held by the Scheduler and Editor levels
+  (decisions 0008, 0016 and 0019), never as a check on a role name, so it follows the core rule above. Access comes only
   from the fixed System Roles; Ministries (Pastor, Guitar; `Tag` in the
   code) never give access.
 - If a task would break any rule in this file or an agreed decision, stop

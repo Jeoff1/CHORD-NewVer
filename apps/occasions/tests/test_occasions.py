@@ -44,7 +44,9 @@ class OccasionTestCase(TestCase):
         complete_setup()
         self.wedding = make_occasion_type(name="Garden wedding", length_minutes=120)
         self.member = make_user(first_name="Rosa", last_name="Lim")
-        self.pastor = make_user(role="editor", first_name="Pat", last_name="Pastor")
+        self.pastor = make_user(
+            role="administrator", first_name="Pat", last_name="Pastor"
+        )
         self.team = make_user(role="viewer")
 
     def ask(self, starts_at=None, person=None, occasion_type=None, who="Ana and Ben"):
@@ -64,18 +66,15 @@ class SetupTests(TestCase):
         self.assertFalse(rules.requestable_types(first_church()).exists())
 
     def test_default_permissions(self):
-        # The Editor handles occasions; every church member may request one
-        # (decision 0016).
-        editor = roles.level_permission_names("editor")
-        for codename in ("add_occasion", "change_occasion", "approve_occasion"):
-            self.assertIn(f"occasions.{codename}", editor)
-        self.assertIn(rules.VIEW, editor)
+        # Bookings are the Administrator's alone (decision 0019); every
+        # church member may request one.
         self.assertIn(rules.REQUEST, roles.MEMBER_PERMISSIONS)
-        for key in ("scheduler", "schedule_viewer", "viewer"):
-            granted = roles.level_permission_names(key)
-            self.assertNotIn(rules.VIEW, granted, key)
-            self.assertNotIn(rules.APPROVE, granted, key)
-            self.assertNotIn("occasions.add_occasion", granted, key)
+        for key in roles.LEVEL_PERMISSIONS:
+            for name in roles.level_permission_names(key):
+                self.assertFalse(name.startswith("occasions."), (key, name))
+        admin = make_user(role="administrator")
+        for codename in ("view_occasion", "add_occasion", "approve_occasion"):
+            self.assertTrue(admin.has_perm(f"occasions.{codename}"), codename)
 
     def test_the_module_opens_for_viewers_and_requesters(self):
         complete_setup()
@@ -329,16 +328,20 @@ class OccasionPageTests(OccasionTestCase):
         detail = reverse("occasions:detail", kwargs={"public_id": occasion.public_id})
         self.client.force_login(self.pastor)
         self.assertEqual(self.client.get(detail).status_code, 200)
-        scheduler = make_user(role="scheduler")
-        self.client.force_login(scheduler)
-        self.assertEqual(self.client.get(reverse("occasions:create")).status_code, 403)
-        for person in (self.member, self.team, scheduler):
+        planners = [
+            make_user(role=role) for role in ("scheduler", "editor", "scheduler_editor")
+        ]
+        for person in (self.member, self.team, *planners):
             self.client.force_login(person)
             with self.subTest(person=person.username):
-                self.assertEqual(self.client.get(detail).status_code, 403)
-                self.assertEqual(
-                    self.client.get(reverse("occasions:list")).status_code, 403
-                )
+                for url in (
+                    detail,
+                    reverse("occasions:list"),
+                    reverse("occasions:create"),
+                    reverse("occasions:requests"),
+                    reverse("occasions:types_list"),
+                ):
+                    self.assertEqual(self.client.get(url).status_code, 403, url)
 
     def test_occasion_types_are_a_settings_list(self):
         self.client.force_login(self.pastor)

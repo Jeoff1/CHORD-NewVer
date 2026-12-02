@@ -21,7 +21,7 @@ CALENDAR = reverse("worship:calendar")
 class ScheduleScreenTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(role="editor")
+        self.pastor = make_user(role="scheduler")
         self.service = make_service(name="Sunday gathering")
         make_theme(self.service, title="Grace that forgives", scripture="Ephesians 2:8")
         make_lineup(self.service, [make_song()], confirmed=False)
@@ -105,7 +105,7 @@ class CalendarScreenTests(TestCase):
         complete_setup()
 
     def test_month_controls_legend_and_tabs(self):
-        self.client.force_login(make_user(role="editor"))
+        self.client.force_login(make_user(role="scheduler"))
         page = self.client.get(CALENDAR)
         self.assertContains(page, 'aria-label="Previous month"')
         self.assertContains(page, 'aria-label="Next month"')

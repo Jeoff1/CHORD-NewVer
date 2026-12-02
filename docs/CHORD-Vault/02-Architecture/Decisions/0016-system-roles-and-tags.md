@@ -20,6 +20,11 @@ assigning. This replaces [[0003-editable-roles]].
 > still only a label: managing ministries stays out of scope
 > ([[0005-worship-planning-scope]]).
 
+> **Changed by [[0019-scheduler-and-editor-jobs]]** (the owner, 2 Dec 2026):
+> the roles are separate jobs instead of a ladder, with a new "Scheduler and
+> Editor" role, and bookings are the Administrator's alone. Where this note
+> says what a level holds, 0019 wins.
+
 ## Why this keeps the core rule
 
 [[0003-editable-roles]] rejected fixed roles because they hard-code one way

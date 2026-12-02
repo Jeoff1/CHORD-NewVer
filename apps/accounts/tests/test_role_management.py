@@ -29,19 +29,27 @@ class RolesPageTests(TestCase):
     def setUp(self):
         self.client.force_login(make_administrator())
 
-    def test_the_ladder_shows_the_levels_highest_first_with_counts(self):
+    def test_the_page_shows_every_role_with_counts(self):
         make_user(role="viewer")
         make_user()
         response = self.client.get(ROLES)
         levels = list(response.context["levels"])
         self.assertEqual(
             [level.title for level in levels],
-            ["Administrator", "Editor", "Scheduler", "Schedule Viewer", "Viewer"],
+            [
+                "Administrator",
+                "Scheduler and Editor",
+                "Scheduler",
+                "Editor",
+                "Schedule Viewer",
+                "Viewer",
+            ],
         )
         viewer = next(level for level in levels if level.key == "viewer")
         self.assertEqual(viewer.user_count, 1)
         self.assertEqual(response.context["member_count"], 1)
         self.assertContains(response, "Everyone in this church is a church member")
+        self.assertNotContains(response, "levels below")
 
     def test_an_inactive_membership_isnt_counted(self):
         user = make_user(role="viewer")
@@ -59,7 +67,7 @@ class RolesPageTests(TestCase):
                 reverse(f"accounts:{name}", kwargs={"pk": 1})
 
     def test_only_administrators_see_the_page(self):
-        for key in ("editor", "scheduler", "viewer", None):
+        for key in ("scheduler_editor", "editor", "scheduler", "viewer", None):
             self.client.force_login(make_user(role=key))
             self.assertEqual(self.client.get(ROLES).status_code, 403, key)
             self.assertEqual(self.client.get(MATRIX).status_code, 403, key)
@@ -106,8 +114,8 @@ class TagsListTests(TestCase):
             ["Pastor", "Worship Leader"],
         )
 
-    def test_administrators_and_editors_keep_the_list(self):
-        for user in (make_administrator(), make_user(role="editor")):
+    def test_administrators_and_schedulers_keep_the_list(self):
+        for user in (make_administrator(), make_user(role="scheduler")):
             self.client.force_login(user)
             page = self.client.get(TAGS)
             self.assertContains(page, "Praise Team ministry")
@@ -151,7 +159,7 @@ class TagsListTests(TestCase):
                 self.assertNotRegex(words, r"(?i)\btags?\b")
 
     def test_others_cant_see_or_change_the_list(self):
-        for key in ("scheduler", "schedule_viewer", "viewer", None):
+        for key in ("editor", "schedule_viewer", "viewer", None):
             self.client.force_login(make_user(role=key))
             self.assertEqual(self.client.get(TAGS).status_code, 403, key)
 
@@ -199,23 +207,23 @@ class TagKindTests(TestCase):
         self.assertRedirects(self.client.post(url, data), TAGS)
         tag.refresh_from_db()
 
-    def test_an_editor_cant_change_an_existing_tags_kind(self):
-        self.client.force_login(make_user(role="editor"))
+    def test_a_scheduler_cant_change_an_existing_tags_kind(self):
+        self.client.force_login(make_user(role="scheduler"))
         self.edit(self.pastor, team=True)
         self.assertFalse(self.pastor.is_team_slot)
         self.edit(self.vocals, team=False)
         self.assertTrue(self.vocals.is_team_slot)
 
-    def test_an_editor_still_edits_everything_else(self):
-        self.client.force_login(make_user(role="editor"))
+    def test_a_scheduler_still_edits_everything_else(self):
+        self.client.force_login(make_user(role="scheduler"))
         data = {"name": "Elder", "description": "Leads us", "sort_order": 5}
         self.edit(self.pastor, team=False, **data, is_active="")
         for field, value in data.items():
             self.assertEqual(getattr(self.pastor, field), value)
         self.assertFalse(self.pastor.is_active)
 
-    def test_an_editor_chooses_the_kind_of_a_new_tag(self):
-        self.client.force_login(make_user(role="editor"))
+    def test_a_scheduler_chooses_the_kind_of_a_new_tag(self):
+        self.client.force_login(make_user(role="scheduler"))
         for name, team in (("Violin", True), ("Elder", False)):
             data = {"name": name, "description": "", "sort_order": 1, "is_active": "on"}
             if team:
@@ -234,7 +242,7 @@ class TagKindTests(TestCase):
     def test_the_page_shows_the_locked_choice_and_why(self):
         url = reverse("accounts:tags_update", kwargs={"pk": self.pastor.pk})
         reason = "Only an Administrator can change this after it is added."
-        self.client.force_login(make_user(role="editor"))
+        self.client.force_login(make_user(role="scheduler"))
         page = self.client.get(url)
         self.assertTrue(page.context["form"].fields["is_team_slot"].disabled)
         self.assertContains(page, reason)
@@ -245,7 +253,7 @@ class TagKindTests(TestCase):
 
     def test_the_lists_switch_never_changes_the_kind(self):
         url = reverse("accounts:tags_switch", kwargs={"pk": self.pastor.pk})
-        for user in (make_user(role="editor"), make_administrator()):
+        for user in (make_user(role="scheduler"), make_administrator()):
             self.client.force_login(user)
             self.client.post(url, {"field": "is_team_slot", "is_team_slot": "on"})
             self.pastor.refresh_from_db()

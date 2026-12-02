@@ -82,8 +82,8 @@ class SermonPdfViewTests(TestCase):
 
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(role="editor")
-        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="scheduler")
+        self.leader = make_user(role="scheduler")
         self.member = make_user(role="viewer")
         self.service = make_service()
         self.theme_url = reverse(
@@ -325,7 +325,7 @@ class ReadingTests(TestCase):
             title="Sunday message",
             document_text=" ".join(f"{filler(20)} {grace}" for _ in range(30)),
         )
-        leader = make_user(role="editor")
+        leader = make_user(role="scheduler")
         run = suggesting.request_run(self.service, leader, use_spotify=False)
         run = suggesting.claim_next_run() or run
         suggesting.execute(run, engine=KeywordEngine())

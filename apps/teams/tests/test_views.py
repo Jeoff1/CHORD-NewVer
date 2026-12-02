@@ -408,8 +408,8 @@ class RosterAndPartsTests(TeamsViewTestCase):
         self.assertRedirects(self.client.post(url, {"parts": [drums.pk]}), ROSTER)
         self.assertEqual(rostering.parts_of(self.member, first_church()), [drums])
 
-    def test_editors_keep_the_tags_list_schedulers_dont(self):
-        self.client.force_login(self.pastor)
+    def test_schedulers_keep_the_tags_list_editors_dont(self):
+        self.client.force_login(self.leader)
         self.assertContains(self.client.get(TAGS), "Acoustic guitar")
         response = self.client.post(
             reverse("accounts:tags_create"),
@@ -425,7 +425,7 @@ class RosterAndPartsTests(TeamsViewTestCase):
         self.assertIn(
             "Strings", [t.name for t in rostering.usable_parts(first_church())]
         )
-        for user in (self.leader, self.member):
+        for user in (self.pastor, self.member):
             self.client.force_login(user)
             self.assertEqual(self.client.get(TAGS).status_code, 403)
 
@@ -436,18 +436,21 @@ class RosterAndPartsTests(TeamsViewTestCase):
         page = self.client.get(MY_SCHEDULE)
         self.assertNotContains(page, f'href="{ROSTER}"')
         self.assertNotContains(page, "nav-tabs")
-        self.client.force_login(self.leader)
+        # Both see the roster; the Ministries are the Scheduler's (0019).
+        self.client.force_login(self.pastor)
         page = self.client.get(MY_SCHEDULE)
         self.assertContains(page, f'href="{ROSTER}"')
         self.assertNotContains(page, f'href="{TAGS}"')
-        self.client.force_login(self.pastor)
-        self.assertContains(self.client.get(MY_SCHEDULE), f'href="{TAGS}"')
+        self.client.force_login(self.leader)
+        page = self.client.get(MY_SCHEDULE)
+        self.assertContains(page, f'href="{ROSTER}"')
+        self.assertContains(page, f'href="{TAGS}"')
 
 
 class DefaultRoleTests(TestCase):
     def test_the_levels_get_the_teams_permissions(self):
-        # The Scheduler assigns the team and sets Praise Team tags; the
-        # Editor (the pastor) can too, as each level has the ones below it.
+        # The Scheduler and the Editor both assign the team and set Praise
+        # Team tags (decision 0019).
         for level in ("scheduler", "editor"):
             names = level_permission_names(level)
             self.assertIn("teams.add_assignment", names)

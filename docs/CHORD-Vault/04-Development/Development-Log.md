@@ -2,6 +2,24 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Scheduler and Editor as separate jobs (branch `scheduler-editor-roles`)
+
+- **Why:** the owner: the Scheduler creates and edits worship services, the
+  Editor edits lineups and chords, and the Administrator handles the church
+  page and bookings. Their answers are in [[Design-Decisions]], "Scheduler
+  and Editor".
+- **What changed:** `roles.py` lists each role's permissions in full instead
+  of adding to the role below; the new role `scheduler_editor`; the System
+  Roles page, the permission matrix and the role notes no longer speak of
+  levels below. [[0019-scheduler-and-editor-jobs]] added; `AGENTS.md`,
+  [[workflow-spec]], [[Glossary]] and the module notes updated. No migration:
+  `sync_levels` applies it after the next `migrate`.
+- **Checks:** `test_who_does_what` and rewritten role tests. 27 checks in
+  headless Edge on a throwaway database (dropped after): what each role may
+  open, a Scheduler making a service and a lineup, an Editor editing and
+  reopening it, one person with both, and 375 pages opened without errors.
+  The full `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-02: The MP3 and the YouTube video both show (branch `songs-not-on-spotify`)
 
 - **Why:** the owner added a YouTube link to a song with an MP3 and didn't

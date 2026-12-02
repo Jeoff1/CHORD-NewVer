@@ -286,8 +286,10 @@ class ReportTestCase(TestCase):
             service_at(now - 28 * DAY, is_cancelled=True), [accepted_song("Cancelled")]
         )
         confirmed_lineup(service_at(now + 7 * DAY), [accepted_song("Next Week")])
+        # The song usage report is the Editor's, attendance the Scheduler's.
         self.leader = make_user(role="editor")
-        self.pastor = make_user(role="editor")
+        self.pastor = make_user(role="scheduler_editor")
+        self.scheduler = make_user(role="scheduler")
         self.team_member = make_user(role="viewer")
         self.office = make_user(role="schedule_viewer")
 
@@ -370,7 +372,7 @@ class AttendanceReportTests(ReportTestCase):
 
     def test_the_headcounts_of_held_services(self):
         service_at(timezone.now() + 3 * DAY, attendance=999)  # not held yet
-        for user in (self.pastor, self.office):
+        for user in (self.pastor, self.scheduler):
             self.client.force_login(user)
             page = self.client.get(self.URL)
             self.assertContains(page, "120")
@@ -386,7 +388,7 @@ class AttendanceReportTests(ReportTestCase):
         from apps.worship.models import WorshipService
 
         WorshipService.objects.update(attendance=None)
-        self.client.force_login(self.office)
+        self.client.force_login(self.scheduler)
         self.assertEqual(self.client.get(self.URL).status_code, 404)
         reports_page = self.client.get(self.REPORTS)
         self.assertNotContains(reports_page, "Attendance</a>")
@@ -397,8 +399,8 @@ class AttendanceReportTests(ReportTestCase):
         self.assertNotContains(reports_page, "Attendance</a>")
 
     def test_who_may_see_it(self):
-        # Recording attendance comes with the Schedule Viewer level and up.
-        for user in (make_user(), self.team_member):
+        # Recording attendance is the Scheduler's (decision 0019).
+        for user in (make_user(), self.team_member, self.office, self.leader):
             self.client.force_login(user)
             self.assertEqual(self.client.get(self.URL).status_code, 403)
         self.client.force_login(self.team_member)

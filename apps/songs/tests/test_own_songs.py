@@ -120,7 +120,7 @@ class AddByHandTests(TestCase):
         self.assertEqual(Song.objects.for_church(self.church).count(), 1)
 
     def test_only_people_who_add_songs_may(self):
-        for role in ("scheduler", "viewer", None):
+        for role in ("schedule_viewer", "viewer", None):
             self.client.force_login(make_user(role=role))
             with self.subTest(role=role):
                 self.assertEqual(self.client.get(CREATE).status_code, 403)

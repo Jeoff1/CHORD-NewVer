@@ -744,7 +744,7 @@ def rundown_warnings(service, lineup, context):
 
 class ConfirmView(LineupMixin, TemplateView):
     """The Confirm step (Phase 9C): a rundown of what will be confirmed,
-    then someone with the final say confirms (the Editor level)."""
+    then someone with the final say confirms (a Scheduler or an Editor)."""
 
     template_name = "worship/lineup_confirm.html"
     permission_required = FINAL_SAY

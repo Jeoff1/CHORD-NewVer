@@ -1920,6 +1920,9 @@ refused first song leaves no lineup; Find on Spotify comes back.
 
 ## System Roles and Tags (owner, 2026-12-02; [[0016-system-roles-and-tags]])
 
+> **"Scheduler and Editor" below changes what each role holds**
+> ([[0019-scheduler-and-editor-jobs]]). Where they differ, it wins.
+
 How much a person can do and who they are in the church are separate
 (the owner's summary, 2 Dec 2026; questions answered the same day). Built
 on branch `system-roles-and-tags`, pushed as `system-roles-tags-update`.
@@ -2032,6 +2035,30 @@ label stays a label.
   Viewer with a "Check" entry, and a Team Profile part becomes a Praise
   Team tag kept by its assignment; a part named like a label is kept apart
   from it.
+
+---
+
+## Scheduler and Editor (owner, 2026-12-02; [[0019-scheduler-and-editor-jobs]])
+
+The owner's choices:
+
+- **Scheduler and Editor are separate jobs** for worship services only. One
+  person may have both ("Scheduler and Editor"), and many people may have
+  each. The Administrator gives them.
+- **Administrator alone:** the church page, bookings and their types, users
+  and roles.
+- **Scheduler:** creates and edits services, templates and themes; posts
+  announcements; records attendance; keeps the Ministries list.
+- **Editor:** corrects songs and keeps their settings; the song usage report.
+- **Both:** assign the Praise Team; create, edit, confirm and reopen lineups,
+  and see drafts; add songs (Spotify, by hand, MP3); chord sheets.
+- **An edit after confirming** is allowed and shows "Edited by <name>".
+- **Schedule Viewer** no longer records attendance. **Viewer** is unchanged.
+  It isn't the default member, so it keeps its name.
+
+Tests: `test_who_does_what` in `apps/accounts/tests/test_roles.py` checks the
+whole table. Lineups: `test_lineup_rules.py` and `test_lineup_views.py`.
+Bookings: `test_occasions.py`. Services: `test_schedule.py`.
 
 ---
 

@@ -114,7 +114,7 @@ class RegisterChurchTests(TestCase):
         self.assertEqual(self.client.session[SESSION_KEY], church.pk)
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
         # Its own defaults; nothing of the other church.
-        self.assertEqual(Role.objects.filter(church=church).count(), 5)
+        self.assertEqual(Role.objects.filter(church=church).count(), 6)
 
     def test_a_signed_in_person_gives_only_the_name(self):
         person = make_user()

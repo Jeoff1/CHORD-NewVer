@@ -9,8 +9,8 @@
 - Review: swap a song for a ranked alternative, lock a song in place,
   reorder, remove, add a song from the pool, and regenerate around locked
   songs. A lineup never holds two songs with the same title.
-- Since System Roles (decision 0016) the Editor level builds lineups
-  (``change_lineup``) and confirms them with the final say
+- The Scheduler and the Editor (decision 0019) both build lineups
+  (``change_lineup``) and confirm them with the final say
   (``finalize_lineup``); the rules check only the permissions, never a
   role name. The Pastor's Lock and Send back are retired: everyone who may
   change a lineup also has the final say.
@@ -20,7 +20,7 @@
   isn't an edit.
 - Reopening makes the lineup a draft again and lifts the mark.
 - **Who sees a confirmed lineup:** holders of ``view_all_lineups``
-  (Scheduler and up) see every one; other holders of ``view_lineup``
+  (Schedulers and Editors) see every one; other holders of ``view_lineup``
   (Viewers) see only those of services they are assigned to, Pending or
   Accepted. A church with Teams switched off assigns nobody, so there
   Viewers see every confirmed lineup.

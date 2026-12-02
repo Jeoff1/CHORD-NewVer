@@ -3,7 +3,7 @@
 A new church starts with neutral Tags that it renames, switches off or adds
 to: the voices and instruments that were the Team Parts (Praise Team ministries)
 and two labels. The Administrator gives labels on the user's page; people
-on the team choose their own Praise Team ministries, and a Scheduler can set them
+on the team choose their own Praise Team ministries, and a Scheduler or Editor can set them
 too (``apps/teams/rostering.py``).
 """
 

@@ -29,7 +29,8 @@ HOME = reverse("home")
 class DashboardScreenTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(role="editor", first_name="Pat")
+        # The pastor is an Administrator: bookings are theirs alone (0019).
+        self.pastor = make_user(role="administrator", first_name="Pat")
         self.leader = make_user(role="editor")
         self.member = make_user(role="viewer")
         self.church_member = make_user()
@@ -51,7 +52,7 @@ class DashboardScreenTests(TestCase):
         service = make_service(name="Sunday gathering")
         make_theme(service)
         make_lineup(service, [make_song()], confirmed=False)
-        for person in (self.pastor, self.leader):
+        for person in (self.pastor, self.leader, make_user(role="scheduler")):
             with self.subTest(person=person.username):
                 page = self.page(person)
                 self.assertContains(page, "Confirm the lineup for Sunday gathering")
@@ -63,7 +64,8 @@ class DashboardScreenTests(TestCase):
     def test_a_service_without_a_theme_is_for_people_who_post_themes(self):
         make_service(name="Midweek prayer")
         self.assertContains(self.page(self.pastor), "Post the theme for Midweek prayer")
-        self.assertNotContains(self.page(make_user(role="scheduler")), "Post the theme")
+        self.assertContains(self.page(make_user(role="scheduler")), "Post the theme")
+        self.assertNotContains(self.page(self.leader), "Post the theme")
 
     def test_booking_requests_are_for_approvers(self):
         # On screen the Occasions Module is "Bookings" (owner, 29 Nov 2026).
@@ -77,9 +79,8 @@ class DashboardScreenTests(TestCase):
         page = self.page(self.pastor)
         self.assertContains(page, "1 booking request is waiting")
         self.assertContains(page, ">Open requests</a>")
-        self.assertNotContains(
-            self.page(make_user(role="scheduler")), "booking request"
-        )
+        for role in ("scheduler", "editor", "scheduler_editor"):
+            self.assertNotContains(self.page(make_user(role=role)), "booking request")
 
     def test_chord_sheets_waiting_are_for_people_who_approve_them(self):
         ChordSheet.objects.create(

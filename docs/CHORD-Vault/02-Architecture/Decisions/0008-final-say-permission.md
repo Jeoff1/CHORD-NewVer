@@ -55,3 +55,9 @@ The mark became "Edited by <name> (<their label tags>)", such as "Edited
 by Ana Cruz (Pastor)", from the editor's Tags that aren't Praise Team
 tags; someone with none is named alone. It no longer uses the "pastor"
 Label.
+
+## Update (2026-12-02): Schedulers and Editors
+
+Since [[0019-scheduler-and-editor-jobs]] the Scheduler and the Editor both
+hold `worship.finalize_lineup` and `change_lineup` (and the Administrator).
+Either may change a lineup the other confirmed, and the mark names them.

@@ -32,8 +32,8 @@ def archive_url(announcement):
 class AnnouncementTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.leader = make_user(role="editor")
-        self.pastor = make_user(role="editor")
+        self.leader = make_user(role="scheduler")
+        self.pastor = make_user(role="scheduler")
         self.member = make_user(role="viewer")
         self.office = make_user(role="schedule_viewer")
         self.service = make_service()

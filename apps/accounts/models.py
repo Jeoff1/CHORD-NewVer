@@ -77,7 +77,8 @@ class User(AbstractUser):
 
 class Role(Group):
     """One of CHORD's fixed **System Roles** in one church (decision 0016):
-    Administrator, Editor, Scheduler, Schedule Viewer or Viewer.
+    Administrator, Scheduler and Editor, Scheduler, Editor, Schedule Viewer
+    or Viewer (decision 0019).
 
     Churches can't add, rename or delete them or change their permissions:
     ``roles.sync_levels`` keeps each church's rows matching ``roles.LEVELS``.
@@ -94,7 +95,7 @@ class Role(Group):
     title = models.CharField("Name", max_length=150)
     key = models.SlugField(max_length=50, null=True, blank=True, editable=False)
     description = models.CharField(max_length=250, blank=True)
-    # Place on the ladder: 0 for the Administrator, rising downwards.
+    # Place in the list: 0 for the Administrator, rising downwards.
     rank = models.PositiveSmallIntegerField(default=0, editable=False)
 
     class Meta:

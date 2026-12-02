@@ -581,8 +581,8 @@ class UserSetPasswordView(StaffMixin, FormPageMixin, FormView):
 
 
 class RoleListView(StaffMixin, TemplateView):
-    """The System Roles as a ranked ladder, highest first, with how many
-    people hold each, and a note that everyone in the church is a church
+    """The System Roles and their jobs (decision 0019), with how many people
+    hold each, and a note that everyone in the church is a church
     member. Nothing here is editable."""
 
     permission_required = "accounts.view_role"
@@ -613,7 +613,7 @@ class RoleListView(StaffMixin, TemplateView):
 
 class PermissionMatrixView(StaffMixin, TemplateView):
     """Every managed permission against the church member and each System
-    Role, highest first. Read-only: the levels are fixed (decision 0016)."""
+    Role. Read-only: the levels are fixed (decision 0016)."""
 
     permission_required = "accounts.view_role"
     template_name = "accounts/permission_matrix.html"

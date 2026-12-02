@@ -179,7 +179,7 @@ class UploadTests(RecordingTestCase):
         self.assertTrue(private_storage.exists(song.audio.name))
 
     def test_people_who_dont_add_songs_cant_upload(self):
-        for role in ("scheduler", "schedule_viewer", "viewer", None):
+        for role in ("schedule_viewer", "viewer", None):
             self.client.force_login(make_user(role=role))
             with self.subTest(role=role):
                 self.assertEqual(self.add(audio=mp3_upload()).status_code, 403)
@@ -235,20 +235,19 @@ class ListeningTests(RecordingTestCase):
         make_assignment(self.service, member)
         return member
 
-    def test_editors_and_administrators_always_may(self):
-        for user in (self.editor, make_administrator()):
+    def test_people_who_add_songs_always_may(self):
+        scheduler = make_user(role="scheduler")
+        for user in (self.editor, scheduler, make_administrator()):
             self.assertEqual(self.status(user), 200)
 
     def test_the_team_may_once_the_lineup_is_confirmed(self):
         member, elsewhere = self.assigned(), make_user(role="viewer")
-        scheduler = make_user(role="scheduler")
         lineup = self.lineup(confirmed=False)
-        for user in (member, elsewhere, scheduler):
+        for user in (member, elsewhere):
             self.assertEqual(self.status(user), 404)
         lineup.status = Lineup.Status.CONFIRMED
         lineup.save()
         self.assertEqual(self.status(member), 200)
-        self.assertEqual(self.status(scheduler), 200)
         # Not on that service's team.
         self.assertEqual(self.status(elsewhere), 404)
 
@@ -401,9 +400,9 @@ class PagesTests(RecordingTestCase):
         self.assertContains(page, 'controlslist="nodownload"')
         self.assertNotContains(page, " download")
 
-    def test_a_scheduler_without_the_lineup_gets_no_player_or_notice(self):
+    def test_someone_who_may_not_listen_gets_no_player_or_notice(self):
         Lineup.objects.update(status=Lineup.Status.DRAFT)
-        self.client.force_login(make_user(role="scheduler"))
+        self.client.force_login(make_user(perms=["songs.view_song"]))
         page = self.client.get(self.url("detail", self.song))
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, self.player)

@@ -138,7 +138,14 @@ class UserUpdateTests(TestCase):
         field = page.context["form"].fields["role"]
         self.assertEqual(
             [role.key for role in field.queryset],
-            ["administrator", "editor", "scheduler", "schedule_viewer", "viewer"],
+            [
+                "administrator",
+                "scheduler_editor",
+                "scheduler",
+                "editor",
+                "schedule_viewer",
+                "viewer",
+            ],
         )
         self.assertContains(page, "No role: a church member")
 

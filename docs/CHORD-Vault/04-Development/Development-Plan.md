@@ -662,6 +662,15 @@ default ([[0016-system-roles-and-tags]]; rules in [[Design-Decisions]],
   copy of the development database.
 - [ ] The owner's click-through, then merging into `master`.
 
+## Owner's change: Scheduler and Editor as separate jobs (2026-12-02)
+
+**Status: built (2026-12-02) on branch `scheduler-editor-roles`.** Rules in
+[[Design-Decisions]], "Scheduler and Editor"; [[0019-scheduler-and-editor-jobs]].
+
+- [x] The new permissions and the Scheduler and Editor role.
+- [x] Bookings for the Administrator alone.
+- [ ] The owner's click-through.
+
 ## Owner's change: songs not on Spotify (2026-12-02)
 
 **Status: built (2026-12-02) on branch `songs-not-on-spotify`.** Rules in

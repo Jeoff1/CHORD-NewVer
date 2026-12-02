@@ -8,6 +8,14 @@ development task.
 
 ## Current status
 
+**Scheduler and Editor are separate jobs (2 Dec 2026), branch
+`scheduler-editor-roles`:** the Scheduler creates and edits worship services;
+the Editor keeps songs; both build and confirm lineups, assign the team and
+add chord sheets. "Scheduler and Editor" is a role for both. Bookings, the
+church page and users are the Administrator's alone
+([[0019-scheduler-and-editor-jobs]]; [[Accounts]], [[Design-Decisions]],
+"Scheduler and Editor").
+
 **Songs not on Spotify (2 Dec 2026), branch `songs-not-on-spotify`:** people
 who add songs may type one in, from the Song Pool or straight into a lineup,
 with an MP3 of the church's own or a YouTube link. The MP3 is private and
@@ -18,11 +26,10 @@ notice shows on the Song Pool page. Such a song isn't in the Spotify playlist
 
 **System Roles and Tags (2 Dec 2026), branch `system-roles-tags-update`,
 merged with UI/UX v5:** how much a person can do is one of five fixed System Roles
-(Administrator, Editor, Scheduler, Schedule Viewer, Viewer) or none, and
+(six since [[0019-scheduler-and-editor-jobs]]) or none, and
 who they are in the church is Tags the church edits (Pastor, Vocals,
 Guitar); everyone in a church is a church member. Tags replaced Team Parts,
-Viewers see only the services they are assigned to, the Editor alone
-builds and confirms lineups (the Pastor's Lock and Send back are retired;
+Viewers see only the services they are assigned to (the Pastor's Lock and Send back are retired;
 the mark reads "Edited by <name> (<tags>)"), and existing churches move
 over by migration ([[0016-system-roles-and-tags]], which replaces
 [[0003-editable-roles]]; [[Accounts]], [[Teams]], [[Worship]],

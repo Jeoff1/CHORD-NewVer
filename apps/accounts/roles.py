@@ -8,10 +8,10 @@ the church edits and which give no access.
 - **Church member:** everyone with an active Membership in a church. It
   isn't a role and nobody assigns it: its permissions
   (``MEMBER_PERMISSIONS``) come with the Membership itself.
-- **System Roles** form a ladder. A person holds one or none, and each
-  level holds every permission of the levels below it, plus its own
-  (``LEVEL_PERMISSIONS``). The Administrator holds every managed
-  permission.
+- **System Roles** are jobs (decision 0019). A person holds one or none, and
+  each holds exactly what ``LEVEL_PERMISSIONS`` gives it: the Scheduler and
+  the Editor don't include each other, and "Scheduler and Editor" holds
+  both. The Administrator holds every managed permission.
 
 Each church has its own row for each level (decision 0014), whose
 permissions ``sync_levels`` sets to exactly what this file says after
@@ -25,36 +25,43 @@ from django.contrib.auth.models import Permission
 from django.db.models import Q
 
 ADMINISTRATOR = "administrator"
-EDITOR = "editor"
+SCHEDULER_EDITOR = "scheduler_editor"
 SCHEDULER = "scheduler"
+EDITOR = "editor"
 SCHEDULE_VIEWER = "schedule_viewer"
 VIEWER = "viewer"
 
-# key, title, description: the ladder, highest first. The Roles page shows
-# it in this order.
+# key, title, description, in the order the Roles page shows them.
 LEVELS = [
     (
         ADMINISTRATOR,
         "Administrator",
-        "Everything, including users, settings, Modules and the church itself.",
+        "Everything, including users and roles, bookings, the church page, "
+        "settings, Modules and the church itself.",
     ),
     (
-        EDITOR,
-        "Editor",
-        "Creates worship services and their themes, builds and confirms "
-        "lineups with the final say, keeps songs and chord sheets, handles "
-        "bookings, and keeps the church's Ministries.",
+        SCHEDULER_EDITOR,
+        "Scheduler and Editor",
+        "Everything a Scheduler and an Editor can do.",
     ),
     (
         SCHEDULER,
         "Scheduler",
-        "Assigns the team, handles availability and swaps, posts "
-        "announcements, records attendance, and adds chord sheets.",
+        "Creates and edits worship services and their themes, assigns the team, "
+        "builds and confirms lineups, adds songs and chord sheets, posts "
+        "announcements, records attendance and keeps the Ministries.",
+    ),
+    (
+        EDITOR,
+        "Editor",
+        "Builds, edits and confirms lineups, assigns the team, keeps songs and "
+        "their settings, and adds chord sheets.",
     ),
     (
         SCHEDULE_VIEWER,
         "Schedule Viewer",
-        "Sees the schedule and records each service's attendance.",
+        "Sees the schedule, and the confirmed lineups, song pages and chord "
+        "sheets of the services they are assigned to.",
     ),
     (
         VIEWER,
@@ -74,105 +81,98 @@ MEMBER_PERMISSIONS = (
     "occasions.request_occasion",
 )
 
-# "app_label.codename" permissions each level adds to the levels below it.
-# The Administrator isn't listed: it holds every managed permission.
+# On the team: the lineups and chord sheets of the services they are assigned
+# to (``lineups.visible_to``), only once confirmed; assignments, swaps,
+# blackout dates and their own Praise Team ministries.
+TEAM = [
+    "worship.view_lineup",
+    "songs.view_chordsheet",
+    "teams.view_assignment",
+]
+
+# What the Scheduler and the Editor share: planning a worship service.
+PLANNING = [
+    *TEAM,
+    # Building lineups, and the final say on them (decision 0008)
+    "worship.view_all_lineups",
+    "worship.add_lineup",
+    "worship.change_lineup",
+    "worship.finalize_lineup",
+    "worship.suggest_songs",
+    "worship.view_searchrun",
+    # Songs to choose from, and chord sheets, approved at once
+    "songs.view_song",
+    "songs.view_lyrics",
+    "songs.add_song",
+    "songs.add_chordsheet",
+    "songs.approve_chordsheet",
+    # The roster: assigning people and setting their Praise Team ministries
+    "teams.add_assignment",
+    "teams.delete_assignment",
+    "accounts.set_team_tags",
+]
+
+SCHEDULER_ONLY = [
+    # Worship services, templates, themes and the Bible books they use
+    "worship.add_worshipservice",
+    "worship.change_worshipservice",
+    "worship.change_theme",
+    "worship.view_servicetemplate",
+    "worship.add_servicetemplate",
+    "worship.change_servicetemplate",
+    "worship.view_sermonseries",
+    "worship.add_sermonseries",
+    "worship.change_sermonseries",
+    "worship.view_biblesettings",
+    "worship.change_biblesettings",
+    "worship.record_attendance",
+    "announcements.add_announcement",
+    # The church's list of Tags (giving label tags stays the
+    # Administrator's, on the user's page)
+    "accounts.view_tag",
+    "accounts.add_tag",
+    "accounts.change_tag",
+]
+
+EDITOR_ONLY = [
+    # Correcting songs, and the settings that choose them
+    "songs.change_song",
+    "songs.view_themetag",
+    "songs.add_themetag",
+    "songs.change_themetag",
+    "songs.view_trustedartist",
+    "songs.add_trustedartist",
+    "songs.change_trustedartist",
+    "songs.view_worshipchecksettings",
+    "songs.change_worshipchecksettings",
+    "worship.view_season",
+    "worship.add_season",
+    "worship.change_season",
+    "worship.view_suggestionsettings",
+    "worship.change_suggestionsettings",
+    "worship.view_song_usage",
+]
+
+# "app_label.codename" permissions each level holds. The Administrator isn't
+# listed: it holds every managed permission, and alone has the bookings, the
+# church page, users and the church's settings.
 LEVEL_PERMISSIONS = {
-    VIEWER: [
-        # Lineups and chord sheets of the services they are assigned to
-        # (``lineups.visible_to``), only once confirmed
-        "worship.view_lineup",
-        "songs.view_chordsheet",
-        # On the team: assignments, swaps, blackout dates and their own
-        # Praise Team ministries
-        "teams.view_assignment",
-    ],
-    SCHEDULE_VIEWER: [
-        "worship.record_attendance",
-    ],
-    SCHEDULER: [
-        # Every confirmed lineup, and the songs, to add their chord sheets;
-        # a Scheduler's sheet is approved at once
-        "worship.view_all_lineups",
-        "songs.view_song",
-        "songs.view_lyrics",
-        "songs.add_chordsheet",
-        "songs.approve_chordsheet",
-        # The roster: assigning people and setting their Praise Team ministries
-        "teams.add_assignment",
-        "teams.delete_assignment",
-        "accounts.set_team_tags",
-        "announcements.add_announcement",
-    ],
-    EDITOR: [
-        # Worship services, templates and themes
-        "worship.add_worshipservice",
-        "worship.change_worshipservice",
-        "worship.change_theme",
-        "worship.view_servicetemplate",
-        "worship.add_servicetemplate",
-        "worship.change_servicetemplate",
-        "worship.view_sermonseries",
-        "worship.add_sermonseries",
-        "worship.change_sermonseries",
-        "worship.view_biblesettings",
-        "worship.change_biblesettings",
-        # The song pool and its settings
-        "songs.add_song",
-        "songs.change_song",
-        "songs.view_themetag",
-        "songs.add_themetag",
-        "songs.change_themetag",
-        "songs.view_trustedartist",
-        "songs.add_trustedartist",
-        "songs.change_trustedartist",
-        "songs.view_worshipchecksettings",
-        "songs.change_worshipchecksettings",
-        # Suggestions and their settings
-        "worship.suggest_songs",
-        "worship.view_searchrun",
-        "worship.view_season",
-        "worship.add_season",
-        "worship.change_season",
-        "worship.view_suggestionsettings",
-        "worship.change_suggestionsettings",
-        # Lineups, and the final say on them (decision 0008)
-        "worship.add_lineup",
-        "worship.change_lineup",
-        "worship.finalize_lineup",
-        "worship.view_song_usage",
-        # Occasions: booking them, their types, and approving requests
-        "occasions.view_occasion",
-        "occasions.add_occasion",
-        "occasions.change_occasion",
-        "occasions.view_occasiontype",
-        "occasions.add_occasiontype",
-        "occasions.change_occasiontype",
-        "occasions.approve_occasion",
-        # The church's list of Tags (giving label tags stays the
-        # Administrator's, on the user's page)
-        "accounts.view_tag",
-        "accounts.add_tag",
-        "accounts.change_tag",
-    ],
+    SCHEDULER_EDITOR: [*PLANNING, *SCHEDULER_ONLY, *EDITOR_ONLY],
+    SCHEDULER: [*PLANNING, *SCHEDULER_ONLY],
+    EDITOR: [*PLANNING, *EDITOR_ONLY],
+    SCHEDULE_VIEWER: TEAM,
+    VIEWER: TEAM,
 }
 
 # Apps whose permissions appear in the permission matrix, besides the Modules.
 CORE_PERMISSION_APPS = ("church", "accounts", "audit")
 
 
-def level_rank(key):
-    """0 for the Administrator, rising down the ladder; levels first."""
-    return LEVEL_KEYS.index(key) if key in LEVEL_KEYS else len(LEVEL_KEYS)
-
-
 def level_permission_names(key):
     """The "app_label.codename" permissions the level ``key`` holds besides
-    those of a church member: its own and every lower level's. The
-    Administrator's are every managed permission (``sync_levels``)."""
-    names = []
-    for level in reversed(LEVEL_KEYS[level_rank(key) :]):
-        names.extend(LEVEL_PERMISSIONS.get(level, []))
-    return names
+    those of a church member. The Administrator's are every managed
+    permission (``sync_levels``)."""
+    return list(LEVEL_PERMISSIONS[key])
 
 
 def managed_permission_apps():

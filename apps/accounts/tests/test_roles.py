@@ -26,7 +26,7 @@ def held(key, church=None):
 
 
 class LevelsTests(TestCase):
-    def test_every_church_has_the_five_levels_in_order(self):
+    def test_every_church_has_the_six_levels_in_order(self):
         for church in (first_church(), make_church("Hope Chapel")):
             self.assertEqual(
                 list(
@@ -36,19 +36,25 @@ class LevelsTests(TestCase):
                 ),
                 [
                     ("administrator", "Administrator"),
-                    ("editor", "Editor"),
+                    ("scheduler_editor", "Scheduler and Editor"),
                     ("scheduler", "Scheduler"),
+                    ("editor", "Editor"),
                     ("schedule_viewer", "Schedule Viewer"),
                     ("viewer", "Viewer"),
                 ],
             )
 
-    def test_each_level_holds_everything_below_it(self):
-        ladder = [key for key, _, _ in roles.LEVELS]
-        for higher, lower in zip(ladder, ladder[1:], strict=False):
-            with self.subTest(higher=higher, lower=lower):
-                self.assertLessEqual(held(lower), held(higher))
-                self.assertNotEqual(held(lower), held(higher))
+    def test_scheduler_and_editor_are_separate_jobs(self):
+        scheduler, editor = held("scheduler"), held("editor")
+        self.assertTrue(scheduler - editor)
+        self.assertTrue(editor - scheduler)
+
+    def test_scheduler_and_editor_together_is_exactly_both(self):
+        self.assertEqual(held("scheduler_editor"), held("scheduler") | held("editor"))
+
+    def test_both_jobs_include_serving_on_the_team(self):
+        for key in ("scheduler", "editor", "schedule_viewer"):
+            self.assertLessEqual(held("viewer"), held(key), key)
 
     def test_the_administrator_has_every_managed_permission(self):
         self.assertEqual(
@@ -60,41 +66,67 @@ class LevelsTests(TestCase):
         )
 
     def test_each_level_holds_exactly_what_the_code_says(self):
-        for key in ("editor", "scheduler", "schedule_viewer", "viewer"):
+        for key in roles.LEVEL_PERMISSIONS:
             with self.subTest(key=key):
                 self.assertEqual(held(key), set(roles.level_permission_names(key)))
 
-    def test_the_brief_of_each_level(self):
-        editor, scheduler = held("editor"), held("scheduler")
-        # The Editor plans, confirms with the final say, handles occasions
-        # and keeps the Tags.
-        for name in (
-            "worship.add_worshipservice",
-            "worship.change_theme",
-            "worship.finalize_lineup",
-            "songs.change_song",
-            "occasions.approve_occasion",
-            "accounts.add_tag",
-        ):
-            self.assertIn(name, editor)
-            self.assertNotIn(name, scheduler)
-        # The Scheduler rosters, posts announcements, records attendance and
-        # adds chord sheets that are approved at once.
-        for name in (
-            "teams.add_assignment",
-            "accounts.set_team_tags",
-            "announcements.add_announcement",
-            "songs.add_chordsheet",
-            "songs.approve_chordsheet",
-            "worship.view_all_lineups",
-        ):
-            self.assertIn(name, scheduler)
-            self.assertNotIn(name, held("schedule_viewer"))
-        self.assertIn("worship.record_attendance", held("schedule_viewer"))
-        self.assertNotIn("worship.record_attendance", held("viewer"))
-        # Users, settings and Modules stay with the Administrator.
-        for name in ("accounts.change_user", "church.change_churchprofile"):
-            self.assertNotIn(name, editor)
+    def test_who_does_what(self):
+        """The table the owner approved (decision 0019)."""
+        scheduler, editor = {"scheduler"}, {"editor"}
+        both, nobody = scheduler | editor, set()
+        table = {
+            # Worship services are the Scheduler's.
+            "worship.add_worshipservice": scheduler,
+            "worship.change_worshipservice": scheduler,
+            "worship.change_theme": scheduler,
+            "worship.add_servicetemplate": scheduler,
+            "worship.record_attendance": scheduler,
+            "announcements.add_announcement": scheduler,
+            "accounts.add_tag": scheduler,
+            "accounts.change_tag": scheduler,
+            # Lineups, the team, new songs and chord sheets are both's.
+            "worship.add_lineup": both,
+            "worship.change_lineup": both,
+            "worship.finalize_lineup": both,
+            "worship.suggest_songs": both,
+            "teams.add_assignment": both,
+            "accounts.set_team_tags": both,
+            "songs.add_song": both,
+            "songs.add_chordsheet": both,
+            "songs.approve_chordsheet": both,
+            # Correcting songs and their settings are the Editor's.
+            "songs.change_song": editor,
+            "songs.change_themetag": editor,
+            "worship.change_suggestionsettings": editor,
+            "worship.add_season": editor,
+            # The Administrator's alone.
+            "occasions.view_occasion": nobody,
+            "occasions.add_occasion": nobody,
+            "occasions.change_occasion": nobody,
+            "occasions.approve_occasion": nobody,
+            "occasions.change_occasiontype": nobody,
+            "church.change_churchprofile": nobody,
+            "accounts.change_user": nobody,
+            "accounts.view_role": nobody,
+            "audit.view_auditevent": nobody,
+        }
+        for name, holders in table.items():
+            with self.subTest(name):
+                self.assertIn(name, held("administrator"))
+                for key in ("scheduler", "editor"):
+                    self.assertEqual(name in held(key), key in holders, key)
+                self.assertEqual(name in held("scheduler_editor"), bool(holders))
+                for key in ("schedule_viewer", "viewer"):
+                    self.assertNotIn(name, held(key), key)
+
+    def test_a_schedule_viewer_no_longer_records_attendance(self):
+        self.assertEqual(held("schedule_viewer"), held("viewer"))
+
+    def test_many_people_may_hold_the_same_role(self):
+        for key in ("scheduler", "editor"):
+            people = [make_user(role=key) for _ in range(3)]
+            role = Role.objects.get(church=first_church(), key=key)
+            self.assertEqual(role.memberships.count(), len(people))
 
     def test_managed_permissions_are_only_declared_chord_permissions(self):
         names = {
@@ -160,7 +192,9 @@ class BookingWordingTests(TestCase):
 
     def test_the_stored_notes_say_bookings(self):
         editor = Role.objects.get(church=first_church(), key="editor")
-        self.assertIn("handles bookings", editor.description)
+        self.assertNotIn("booking", editor.description)
+        administrator = Role.objects.get(church=first_church(), key="administrator")
+        self.assertIn("bookings", administrator.description)
 
 
 class ChurchMemberTests(TestCase):

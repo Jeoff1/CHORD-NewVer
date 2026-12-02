@@ -71,9 +71,9 @@ The church's own word for a common concept, such as "Sermon", "Homily" or
 _Avoid_: terminology preset
 
 **System Role**:
-One of five fixed levels of access, highest first: Administrator, Editor,
-Scheduler, Schedule Viewer, Viewer. Each holds everything the levels below
-it hold. A person holds one or none in each church; churches can't add,
+One of six fixed jobs: Administrator, Scheduler and Editor, Scheduler,
+Editor, Schedule Viewer, Viewer. The Scheduler and the Editor don't include
+each other ([[0019-scheduler-and-editor-jobs]]). A person holds one or none in each church; churches can't add,
 rename or delete them or change their permissions
 ([[0016-system-roles-and-tags]]). "Role" alone means this. Who a person is
 in the church is their Tags, not their role.
@@ -429,8 +429,8 @@ scopes and is never used for playback. See [[0011-church-spotify-account]].
 _Avoid_: shared account, team account
 
 **Final Say**:
-The permission `worship.finalize_lineup`, held by the Editor level (and the
-Administrator). Its holders, called "the pastor" in the rules, confirm and
+The permission `worship.finalize_lineup`, held by the Scheduler and the
+Editor (and the Administrator). Its holders, called "the pastor" in the rules, confirm and
 reopen a Lineup. See [[0008-final-say-permission]]. The Pastor's Lock and
 Send Back it once gave are retired ([[0016-system-roles-and-tags]]).
 _Avoid_: pastor override, veto, pastor's lock

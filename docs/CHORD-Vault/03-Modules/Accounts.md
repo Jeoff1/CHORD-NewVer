@@ -89,11 +89,11 @@ what each level may do. Part of the core; it can't be switched off. App:
   holds no permissions.
 - **System Roles** (`accounts.Role`, built on Django's Group;
   [[0016-system-roles-and-tags]], which replaced [[0003-editable-roles]]):
-  five fixed levels, each church having its own row for each
-  ([[0014-church-platform]]): Administrator, Editor, Scheduler, Schedule
-  Viewer, Viewer (`roles.LEVELS`, with `rank` 0 to 4). Each holds every
-  permission of the levels below it plus its own
-  (`roles.LEVEL_PERMISSIONS`, `level_permission_names`); the
+  six fixed levels, each church having its own row for each
+  ([[0014-church-platform]]): Administrator, Scheduler and Editor, Scheduler,
+  Editor, Schedule Viewer, Viewer (`roles.LEVELS`; `rank` is only their order).
+  Each holds exactly `roles.LEVEL_PERMISSIONS`
+  ([[0019-scheduler-and-editor-jobs]]); Scheduler and Editor holds both; the
   Administrator holds every managed permission. After every migrate, and
   for a new church, `roles.sync_levels` sets each row's title,
   description and permissions to exactly that, so a level can't drift.
@@ -116,10 +116,10 @@ what each level may do. Part of the core; it can't be switched off. App:
   tags) and Pastor and Worship Leader (labels) from `tags.seed`. The list
   is at **Members > Ministries** (`/accounts/tags/`, a `SettingList`; needs
   `accounts.view_tag`, adding and editing `add_tag` / `change_tag`:
-  Administrators and Editors; a tag's kind is chosen when it is added, and
+  Administrators and Schedulers; a tag's kind is chosen when it is added, and
   only holders of `accounts.change_user` change it afterwards,
   `SettingList.locked_fields`). An Administrator gives any tag on the
-  user's page; `accounts.set_team_tags` (Scheduler and up) sets someone's
+  user's page; `accounts.set_team_tags` (Schedulers and Editors) sets someone's
   Praise Team tags on the Team roster, and people on the team choose their
   own. `tags.label_tags(user, church)` names the labels for the lineup
   mark.
@@ -209,18 +209,18 @@ what each level may do. Part of the core; it can't be switched off. App:
     leave the team). If anything, it lists it and the editor chooses to end
     or keep it; the choice is recorded on the user in the audit trail.
 - **System Roles page** (`/accounts/roles/`, `accounts.view_role`:
-  Administrators): the levels as a ranked ladder of cards, highest first,
+  Administrators): the levels as cards,
   each with its description and how many active people hold it, then a
   Church member card ("Everyone in this church is a church member") with
   the count of people without a role. Nothing is editable.
   - the **permission matrix** (`/accounts/roles/permissions/`): every
-    managed permission against each level, highest first, and a Church
+    managed permission against each level, and a Church
     member column, grouped by app; read-only (ticks, no form; a POST is
     refused with 405).
 - Every change to users, roles and tags is in the audit trail. Passwords
   are recorded only as "(new password set)".
 - Tests: `apps/accounts/tests/` (sign in and its page, the old sign-up address and the account step, own account, password reset,
-  users, the System Roles and their syncing, the ladder and the read-only
+  users, the System Roles and their syncing, who does what and the read-only
   matrix, Tags, church members, role history, accounts in a batch and the
   first sign-in); leaving the team in `apps/teams/tests/test_leaving_team.py`;
   the move to System Roles in `apps/church/tests/test_platform_migration.py`.
@@ -259,8 +259,7 @@ From [[UI-UX-Master-Plan]] §14 (the sidebar's Members category):
   searchable dropdown, "Any ministry" first) under the status filter; rows open the user for people
   who may edit; an empty state.
 - **System Roles** (`accounts/role_list.html`): a page header with the
-  explanation, Permission matrix and Tags; the ladder of level cards (rank,
-  title, Full access pill on the Administrator, description, user count
+  explanation, Permission matrix and Tags; the level cards (title, Full access pill on the Administrator, description, user count
   chip), then the Church member card.
 - **Permission matrix** (`accounts/permission_matrix.html`): back link and
   page header; the header row and the permission column stay in view while

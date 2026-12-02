@@ -89,7 +89,8 @@ def _frame_length(header):
 
 def may_listen(user, song):
     """Whether ``user`` may play the song's MP3: people who add or edit songs
-    (Administrators and Editors), and anyone who sees a lineup it is in."""
+    (Administrators, Schedulers and Editors), and anyone who sees a lineup it
+    is in."""
     from apps.worship import lineups
     from apps.worship.models import LineupItem
 

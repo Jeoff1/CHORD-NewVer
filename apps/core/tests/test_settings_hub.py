@@ -74,16 +74,18 @@ class MenuTests(TestCase):
         )
 
     def test_only_pages_the_person_may_open_show(self):
-        editor = make_user(role="editor")
-        found = labels(menu_for(editor))
-        self.assertNotIn("General", found)
-        self.assertNotIn("Integrations", found)
-        self.assertIn("Service templates", found["Worship"])
-        self.assertIn("Trusted artists", found["Worship"])
-        self.assertEqual(found["Teams and bookings"], ["Booking types"])
+        # Song settings are the Editor's, service settings the Scheduler's,
+        # and booking types the Administrator's (decision 0019).
+        editor = labels(menu_for(make_user(role="editor")))
         scheduler = labels(menu_for(make_user(role="scheduler")))
-        self.assertNotIn("Worship", scheduler)
-        self.assertNotIn("Teams and bookings", scheduler)
+        for found in (editor, scheduler):
+            self.assertNotIn("General", found)
+            self.assertNotIn("Integrations", found)
+            self.assertNotIn("Teams and bookings", found)
+        self.assertIn("Trusted artists", editor["Worship"])
+        self.assertNotIn("Service templates", editor["Worship"])
+        self.assertIn("Service templates", scheduler["Worship"])
+        self.assertNotIn("Trusted artists", scheduler["Worship"])
 
     def test_everyone_has_their_own_appearance(self):
         # Phase 9A, A7: a church member's only settings page is their own.
@@ -124,7 +126,7 @@ class HubPageTests(TestCase):
             f'href="{reverse("church:settings", kwargs={"section": "details"})}" '
             'title="Settings"',
         )
-        self.client.force_login(make_user(role="editor"))
+        self.client.force_login(make_user(role="scheduler"))
         page = self.client.get(reverse("home"))
         self.assertContains(
             page, f'href="{reverse("worship:template_list")}" title="Settings"'

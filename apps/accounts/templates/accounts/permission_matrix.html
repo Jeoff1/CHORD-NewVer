@@ -6,7 +6,7 @@
   {# Read-only since System Roles (decision 0016): what a church member and each fixed level may do. #}
   {% url 'accounts:role_list' as roles_url %}{% include "includes/back_link.html" with url=roles_url label="Back to System Roles" %}
   {% load ui %}
-  {% page_header "Permission matrix" subtitle="What each System Role and a church member may do. The levels are fixed: each one has everything the levels to its right have, and the Administrator has every permission. Permissions of modules that are switched off apply again when the module is switched back on." %}{% endpage_header %}
+  {% page_header "Permission matrix" subtitle="What each System Role and a church member may do. The roles are fixed. The Administrator has every permission, and Scheduler and Editor has what both of those roles have. Permissions of modules that are switched off apply again when the module is switched back on." %}{% endpage_header %}
 
   <div class="card shadow-sm mb-3">
     <div class="table-responsive">

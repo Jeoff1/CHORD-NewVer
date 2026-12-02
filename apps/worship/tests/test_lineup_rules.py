@@ -469,10 +469,10 @@ class ReviewActionTests(LineupTestCase):
 
 
 class FinalSayTests(LineupTestCase):
-    """Design-Decisions, Phase 6, as System Roles left it (decision 0016):
-    the Editor level builds and confirms with the final say; the Pastor's
-    Lock and Send back are retired; the mark names the editor and their
-    label tags; reopening needs the final say."""
+    """Design-Decisions, Phase 6, as decision 0019 left it: the Scheduler and
+    the Editor both build and confirm with the final say; the Pastor's Lock
+    and Send back are retired; the mark names who edited and their label
+    tags; reopening needs the final say."""
 
     def setUp(self):
         super().setUp()
@@ -547,11 +547,12 @@ class FinalSayTests(LineupTestCase):
         self.assertEqual(lineup.status, Lineup.Status.DRAFT)
         self.assertTrue(lineup.is_being_revised)
         self.assertFalse(lineups.visible_to(lineup, self.team_member))
-        self.assertFalse(lineups.visible_to(lineup, self.scheduler))
+        # Planners see drafts.
+        self.assertTrue(lineups.visible_to(lineup, self.scheduler))
 
     def test_only_the_final_say_reopens(self):
         lineups.confirm(self.lineup, self.leader)
-        for user in (self.scheduler, self.team_member, self.office):
+        for user in (self.team_member, self.office):
             with self.assertRaisesMessage(LineupRefused, "final say"):
                 lineups.reopen(self.lineup, user)
         self.assertTrue(self.reload(self.lineup).is_confirmed)
@@ -560,8 +561,11 @@ class FinalSayTests(LineupTestCase):
         with self.assertRaisesMessage(LineupRefused, "isn't confirmed"):
             lineups.reopen(self.lineup, self.pastor)
 
-    def test_only_editors_change_or_confirm(self):
-        for user in (self.scheduler, self.team_member, self.office):
+    def test_only_schedulers_and_editors_change_or_confirm(self):
+        for user in (self.scheduler, self.leader):
+            self.assertTrue(lineups.may_change(self.lineup, user))
+            self.assertTrue(lineups.may_confirm(self.lineup, user))
+        for user in (self.team_member, self.office):
             self.assertFalse(lineups.may_change(self.lineup, user))
             self.assertFalse(lineups.may_confirm(self.lineup, user))
             with self.assertRaisesMessage(LineupRefused, "may not confirm"):
@@ -575,9 +579,9 @@ class FinalSayTests(LineupTestCase):
 
     def test_the_team_sees_only_a_confirmed_lineup(self):
         make_assignment(self.service, self.team_member)
-        for user in (self.team_member, self.office, self.scheduler):
+        for user in (self.team_member, self.office):
             self.assertFalse(lineups.visible_to(self.lineup, user))
-        for planner in (self.leader, self.pastor):
+        for planner in (self.leader, self.pastor, self.scheduler):
             self.assertTrue(lineups.visible_to(self.lineup, planner))
         lineup = lineups.confirm(self.lineup, self.leader)
         self.assertTrue(lineups.visible_to(lineup, self.team_member))
@@ -642,7 +646,7 @@ class FinalSayTests(LineupTestCase):
 
 
 class DefaultRoleTests(TestCase):
-    """The lineup permissions each System Role holds (decisions 0008, 0016)."""
+    """The lineup permissions each System Role holds (decisions 0008, 0019)."""
 
     def holds(self, key, codename):
         return (
@@ -654,8 +658,9 @@ class DefaultRoleTests(TestCase):
     def test_each_level(self):
         expected = {
             "administrator": {"view", "view_all", "add", "change", "finalize"},
+            "scheduler_editor": {"view", "view_all", "add", "change", "finalize"},
+            "scheduler": {"view", "view_all", "add", "change", "finalize"},
             "editor": {"view", "view_all", "add", "change", "finalize"},
-            "scheduler": {"view", "view_all"},
             "schedule_viewer": {"view"},
             "viewer": {"view"},
         }

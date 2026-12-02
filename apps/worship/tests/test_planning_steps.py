@@ -40,8 +40,8 @@ def current_step(page):
 class PlanningTestCase(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(role="editor")
-        self.leader = make_user(role="editor")
+        self.pastor = make_user(role="scheduler")
+        self.leader = make_user(role="scheduler")
         self.member = make_user(role="viewer")
         self.service = make_service(name="Sunday test")
 

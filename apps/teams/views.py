@@ -25,7 +25,7 @@ from .forms import AssignForm, BlackoutForm, PartsForm, SwapRequestForm
 from .models import Assignment, BlackoutDate, SwapRequest
 
 MY_SCHEDULE = reverse_lazy("teams:my_schedule")
-# People who assign the team see the roster (Scheduler and up).
+# People who assign the team see the roster (Schedulers and Editors).
 ROSTER_PERMISSION = "teams.add_assignment"
 NOTIFICATIONS = reverse_lazy("notifications:list")
 
@@ -425,7 +425,7 @@ class RosterView(TeamsPageMixin, PermissionRequiredMixin, ListView):
 
 
 class PersonPartsView(TeamsMixin, PermissionRequiredMixin, FormPageMixin, FormView):
-    """A Scheduler (or higher) sets someone's Praise Team ministries."""
+    """A Scheduler or Editor sets someone's Praise Team ministries."""
 
     permission_required = rostering.SET_TAGS_PERMISSION
     form_class = PartsForm

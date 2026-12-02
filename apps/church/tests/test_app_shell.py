@@ -106,7 +106,7 @@ class ShellTests(TestCase):
     def test_the_menu_follows_permissions(self):
         bookings = f'href="{reverse("occasions:list")}"'
         mine = f'href="{reverse("occasions:my_requests")}"'
-        page = self.menu(make_user(role="editor"))
+        page = self.menu(make_user(role="administrator"))
         # One Bookings group (the owner, 29 Nov 2026) with one link, All
         # Bookings (the owner, 1 Dec 2026): New Booking and Booking Requests
         # are a pop-up and a tab of its page.
@@ -130,7 +130,7 @@ class ShellTests(TestCase):
     def test_every_bookings_page_marks_the_one_link(self):
         # Requests and My requests are tabs of the Bookings page now, so the
         # menu has nothing else to offer people who request or approve.
-        for role in ("administrator", "editor"):
+        for role in ("administrator",):
             with self.subTest(role):
                 page = self.menu(make_user(role=role))
                 self.assertIn(f'href="{reverse("occasions:list")}"', page)
@@ -260,7 +260,7 @@ class NoModuleTabsTests(TestCase):
             starts_at=timezone.now() + datetime.timedelta(days=20),
             occasion_for="Ana and Ben",
         )
-        self.client.force_login(make_user(role="editor"))
+        self.client.force_login(make_user(role="administrator"))
         # On All Bookings, the menu's one Bookings link.
         self.assertContains(
             self.client.get(HOME),

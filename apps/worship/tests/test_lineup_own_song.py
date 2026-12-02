@@ -92,7 +92,7 @@ class OwnSongInLineupTests(TestCase):
 
     def test_only_people_who_change_lineups_and_add_songs_may(self):
         cases = (
-            make_user(role="scheduler"),
+            make_user(role="schedule_viewer"),
             make_user(role="viewer"),
             make_user(),
             make_user(perms=["worship.change_lineup", "worship.add_lineup"]),

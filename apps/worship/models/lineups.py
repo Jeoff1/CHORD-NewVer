@@ -24,8 +24,8 @@ class Lineup(TimeStampedModel):
     """The songs for one worship service: a draft, or confirmed.
 
     The final say is the permission ``finalize_lineup`` (decision 0008),
-    never a role name; since System Roles the Editor level holds it with
-    ``change_lineup`` (decision 0016).
+    never a role name; the Scheduler and the Editor hold it with
+    ``change_lineup`` (decision 0019).
     """
 
     class Status(models.TextChoices):

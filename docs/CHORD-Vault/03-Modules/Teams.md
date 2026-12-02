@@ -53,7 +53,7 @@ Phase 8, parts A and B, built 2026-11-23:
   ([[Accounts]]); `usable_parts` and `assignable_parts` are the church's
   active ones. Each person on the team chooses their own (**My Praise Team
   tags**, `/teams/my-tags/`); holders of `accounts.set_team_tags`
-  (Scheduler and up) set anyone's on the team from the **Roster**
+  (Schedulers and Editors) set anyone's on the team from the **Roster**
   (`/teams/roster/`, `teams.add_assignment`; `/teams/roster/<id>/`).
   `set_parts` changes only Praise Team tags, keeping the person's labels,
   and audits "Praise Team tags" on the user.
@@ -132,16 +132,16 @@ Phase 8, parts A and B, built 2026-11-23:
   Praise Team tags (on the user), Blackout Dates and Swap Requests, by
   name, part and service.
 
-Permissions (System Roles, fixed in `apps/accounts/roles.py`; each level
-holds those of the levels below):
+Permissions (System Roles, fixed in `apps/accounts/roles.py`;
+[[0019-scheduler-and-editor-jobs]]). Administrators hold them all:
 
-| Permission                  | Lowest level holding it |
+| Permission                  | Held by                 |
 | --------------------------- | ----------------------- |
-| `teams.view_assignment` (the team) | Viewer           |
-| `teams.add_assignment` (also the Roster) | Scheduler  |
-| `teams.delete_assignment`   | Scheduler               |
-| `accounts.set_team_tags`    | Scheduler               |
-| `accounts.add_tag` / `change_tag` (the Tags list) | Editor |
+| `teams.view_assignment` (the team) | Every role       |
+| `teams.add_assignment` (also the Roster) | Scheduler, Editor |
+| `teams.delete_assignment`   | Scheduler, Editor       |
+| `accounts.set_team_tags`    | Scheduler, Editor       |
+| `accounts.add_tag` / `change_tag` (the Tags list) | Scheduler |
 
 Replies, swaps, a person's own Praise Team tags and Blackout Dates need
 only `teams.view_assignment`. The Administrator holds every permission.
@@ -194,8 +194,8 @@ Assigning someone on the Praise Team step saves in place.
 
 - The church's **Tags**, those marked Praise Team tags (names, order,
   switched on or off).
-- Who holds which System Role: Viewer and up are the team, Scheduler and up
-  assign.
+- Who holds which System Role: every role is on the team, Schedulers and
+  Editors assign.
 - The church's **time zone** (Church Profile), which sets the days a
   Blackout Date covers.
 - The **worship service**, **lineup** and **pastor** Labels in messages.

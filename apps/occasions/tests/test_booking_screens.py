@@ -14,7 +14,7 @@ from apps.core.testing import (
 class BookingScreenTests(TestCase):
     def setUp(self):
         complete_setup()
-        self.pastor = make_user(role="editor")
+        self.pastor = make_user(role="administrator")
         self.client.force_login(self.pastor)
 
     def test_the_list_has_a_segmented_filter_and_booking_rows(self):
