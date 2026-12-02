@@ -47,7 +47,7 @@
           remove.type = "button";
           remove.className = "chord-pick__remove";
           remove.setAttribute("aria-label", "Remove " + nameOf(option));
-          remove.textContent = "×";
+          remove.innerHTML = '<svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>';
           remove.addEventListener("click", function () {
             var place = chosen.indexOf(option);
             var input = control(option);
@@ -77,12 +77,14 @@
     if (search) {
       search.closest("[data-pick-search]").hidden = false;
       search.addEventListener("input", filter);
+      /* The clear button empties the box itself (components.js). */
+      search.parentNode.addEventListener("click", function (event) { if (event.target !== search) window.setTimeout(filter, 0); });
     }
 
     details.addEventListener("toggle", function () {
       if (!details.open || !search) return;
       search.value = "";
-      filter();
+      search.dispatchEvent(new Event("input"));
       search.focus();
       pick.querySelector(".chord-pick__panel").scrollIntoView({ block: "nearest" });
     });

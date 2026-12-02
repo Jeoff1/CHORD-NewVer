@@ -198,6 +198,13 @@ Personal files (member photos, uploaded documents) use
   takes `advisory_lock(SEARCH_WORKER)` (`apps/core/locks.py`) and refuses
   to run when `LockHeld` is raised.
 
+## Styles and scripts
+
+`{% static %}` adds `?v=<when the file last changed>`
+(`apps/core/static_files.py`), so a changed file is always fetched: no
+browser shows a new page with an old stylesheet. Never write a static
+address by hand.
+
 ## Long lists to pick from
 
 A list a church may grow (ministries, people) is never a column of

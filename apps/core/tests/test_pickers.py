@@ -46,7 +46,7 @@ class WidgetTests(SimpleTestCase):
         self.assertIn('placeholder="Search letters"', html)
         # The groups are named, and the chosen one shows without opening.
         self.assertIn('role="group" aria-label="Band"', html)
-        self.assertRegex(html, r"(?s)data-pick-chosen.*?Beta.*?<details")
+        self.assertRegex(html, r"(?s)</details>.*?data-pick-chosen.*?Beta")
 
     def test_the_posted_data_is_that_of_plain_checkboxes(self):
         form = self.Form({"many": ["a", "c"], "one": "y"})

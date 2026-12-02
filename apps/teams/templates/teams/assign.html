@@ -33,7 +33,7 @@
           <div class="card-body">
             <div class="chord-card-head"><h2 id="parts-title" class="card-title">Choose a part</h2></div>
             {# One dropdown however many parts there are (owner, 2 Dec 2026; static/js/pick.js). #}
-            <nav aria-labelledby="parts-title" class="chord-pick" data-pick>
+            <nav aria-labelledby="parts-title" class="chord-pick mb-3" data-pick>
               <details class="chord-pick__box">
                 <summary class="form-select chord-pick__toggle"><span data-pick-label>{% if part %}{{ part }}{% else %}Choose a part{% endif %}</span></summary>
                 <div class="chord-pick__panel">
@@ -46,7 +46,7 @@
             </nav>
 
             {% if part %}
-              <h3 class="h5 mt-3">{{ part }}</h3>
+              <h3 class="visually-hidden">{{ part }}</h3>
               {% if form.fields.person.choices %}
                 <form method="post" novalidate>
                   {% csrf_token %}

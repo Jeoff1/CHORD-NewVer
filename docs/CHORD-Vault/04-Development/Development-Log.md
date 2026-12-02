@@ -2,6 +2,24 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Dropdown design, and no more old styles (branch `system-roles-tags-update`)
+
+- **Why:** the owner's screenshot showed the ministries dropdown without its
+  styles and asked for a design like the others. The server sent the new
+  stylesheet; the browser had kept an old one (the development server sends
+  no caching rules).
+- **What changed:** `VersionedStaticFilesStorage` adds the time a file last
+  changed to its address, so nobody has to force a reload. The dropdown now
+  uses the select's own arrow (it turns), the lists' search box, and the
+  menus' hover and chosen colours; the chosen ministries sit under the box,
+  so it doesn't move while picking; one-choice lists show a tick instead of
+  round buttons; "Ministries:" and "Person:" end like the other labels; the
+  Assign page doesn't repeat the part's name. No migration.
+- **Checks:** `test_static_files.py`, `test_pickers.py`; the 35 checks in
+  headless Edge on a throwaway copy with 69 ministries, and the pages looked
+  at in light, dark and phone size. The full `scripts/check.ps1` runs in the
+  pre-commit hook.
+
 ## 2026-12-02: Edit user keeps the signed-in person (branch `system-roles-tags-update`)
 
 - **Why:** on Edit user the view's record was named `user` in the template,

@@ -1,5 +1,9 @@
-{# The search box of a searchable dropdown (static/js/pick.js shows it: without JavaScript it would do nothing). It has no name, so it is never posted. #}
+{# The search box of a searchable dropdown, like the lists' own (includes/list_toolbar.html). static/js/pick.js shows it: without JavaScript it would do nothing. It has no name, so it is never posted. #}
 <div class="chord-pick__search" data-pick-search hidden>
-  <input type="search" class="form-control" placeholder="{{ search }}" aria-label="{{ search }}" autocomplete="off">
+  <div class="chord-search" data-chord-search>
+    <svg class="chord-icon" aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path></svg>
+    <input type="search" class="form-control" placeholder="{{ search }}" aria-label="{{ search }}" autocomplete="off">
+    <button type="button" class="chord-search__clear" data-search-clear aria-label="Clear the search" hidden><svg class="chord-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </div>
 </div>
 <p class="chord-pick__none" data-pick-none role="status" hidden>Nothing matches.</p>

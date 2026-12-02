@@ -1,6 +1,5 @@
 {# A searchable dropdown of checkboxes or radio buttons (apps/core/widgets.py, PickMany and PickOne; static/js/pick.js). Without JavaScript it still opens and posts; only the search and the chips' remove buttons need it. #}
 <div class="chord-pick" data-pick{% if pick.many %} data-pick-many{% endif %} data-pick-placeholder="{{ pick.placeholder }}">
-  {% if pick.many %}<ul class="chord-pick__chosen" data-pick-chosen>{% for label in pick.chosen %}<li class="chord-chip">{{ label }}</li>{% endfor %}</ul>{% endif %}
   <details class="chord-pick__box">
     <summary class="form-select chord-pick__toggle"><span data-pick-label>{% if pick.many or not pick.chosen %}{{ pick.placeholder }}{% else %}{{ pick.chosen.0 }}{% endif %}</span></summary>
     <div class="chord-pick__panel">
@@ -15,4 +14,5 @@
       </div>
     </div>
   </details>
+  {% if pick.many %}<ul class="chord-pick__chosen" data-pick-chosen>{% for label in pick.chosen %}<li class="chord-chip">{{ label }}</li>{% endfor %}</ul>{% endif %}
 </div>
