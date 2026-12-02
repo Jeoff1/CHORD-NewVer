@@ -9,6 +9,7 @@ members' records.
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts import roles
 from apps.accounts.models import Role
@@ -67,24 +68,20 @@ class ChurchMemberPagesTests(TestCase):
         self.assertNotContains(response, f'href="{reverse("members:list")}"')
         self.assertNotContains(response, f'href="{reverse("teams:my_schedule")}"')
 
-    def test_schedule_and_calendar(self):
-        for name in ("worship:home", "worship:calendar"):
-            with self.subTest(name):
-                response = self.client.get(reverse(name))
-                self.assertEqual(response.status_code, 200)
-        self.assertContains(self.client.get(reverse("worship:home")), "Hope that holds")
+    def test_the_calendar_shows_the_services_with_no_link(self):
+        month = timezone.localtime(self.service.starts_at).strftime("%Y-%m")
+        page = self.client.get(reverse("worship:calendar"), {"month": month})
+        self.assertContains(page, self.service.name)
+        self.assertContains(page, "Hope that holds")
+        self.assertNotContains(page, str(self.service.public_id))
+        self.assertNotContains(page, "Planning notes for the team only.")
 
-    def test_service_page_shows_theme_title_but_no_lineup_or_notes(self):
+    def test_a_service_doesnt_open(self):
+        # They see what is scheduled but open none (the owner, 3 Dec 2026).
         response = self.client.get(
             reverse("worship:service", kwargs={"public_id": self.service.public_id})
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Hope that holds")
-        self.assertNotContains(response, "Planning notes for the team only.")
-        self.assertNotContains(response, "Morning Hymn")
-        self.assertNotIn("lineup", response.context)
-        self.assertFalse(response.context["can_suggest"])
-        self.assertNotIn("show_team", response.context)
+        self.assertEqual(response.status_code, 404)
 
     def test_announcements_to_everyone(self):
         Announcement.objects.create(

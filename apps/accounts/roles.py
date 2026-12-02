@@ -59,15 +59,15 @@ LEVELS = [
     (
         VIEWER,
         "Viewer",
-        "Serves on the Praise Team, such as an instrumentalist: sees only the "
-        "services they are assigned to, with their confirmed lineups and chord "
-        "sheets, and marks their own availability.",
+        "Serves on the Praise Team, such as an instrumentalist: sees the calendar, "
+        "opens only the services they are assigned to, with their confirmed "
+        "lineups and chord sheets, and marks their own availability.",
     ),
 ]
 LEVEL_KEYS = [key for key, _, _ in LEVELS]
 LEVEL_TITLES = {key: title for key, title, _ in LEVELS}
 
-# What every church member may do, with or without a role: see the schedule
+# What every church member may do, with or without a role: see the calendar
 # with each service's theme title, and request an occasion. Announcements
 # to everyone and their own account need no permission.
 MEMBER_PERMISSIONS = (

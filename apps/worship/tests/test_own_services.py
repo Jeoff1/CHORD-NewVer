@@ -1,6 +1,7 @@
-"""A Viewer sees only the services they are assigned to (the owner, 3 Dec
-2026; decision 0019): in the list, the calendar, the dashboard, My schedule,
-on service pages and in booking messages. Everyone else sees every one."""
+"""Who sees and opens which services (the owner, 3 Dec 2026; decision 0019).
+The calendar shows everyone every service. A Viewer lists and opens only the
+services they are assigned to; a church member with no role opens none.
+Planners open every one."""
 
 import datetime
 
@@ -11,7 +12,6 @@ from django.utils import timezone
 from apps.church import dashboard
 from apps.core.testing import (
     complete_setup,
-    first_church,
     make_assignment,
     make_lineup,
     make_service,
@@ -20,10 +20,9 @@ from apps.core.testing import (
     make_theme,
     make_user,
 )
-from apps.occasions import rules
 from apps.teams import rostering
 
-EVERYONE_ELSE = (None, "scheduler", "editor", "scheduler_editor", "administrator")
+PLANNERS = ("scheduler", "editor", "scheduler_editor", "administrator")
 
 
 class OwnServicesTestCase(TestCase):
@@ -72,13 +71,16 @@ class ViewerTests(OwnServicesTestCase):
         self.assertNotContains(self.page("worship:home", q="Elses"), "Someone Elses")
         self.assertNotContains(self.page("worship:home", q="Hidden"), "Someone Elses")
 
-    def test_the_calendar_shows_only_their_own(self):
-        for service in (self.mine, self.other):
-            month = timezone.localtime(service.starts_at).strftime("%Y-%m")
-            page = self.page("worship:calendar", month=month)
-            self.assertNotContains(page, "Someone Elses")
-            if service == self.mine:
-                self.assertContains(page, "Mine Today")
+    def test_the_calendar_shows_every_service_and_links_only_their_own(self):
+        for service, opens in ((self.mine, True), (self.other, False)):
+            with self.subTest(service=service.name):
+                month = timezone.localtime(service.starts_at).strftime("%Y-%m")
+                page = self.page("worship:calendar", month=month)
+                self.assertContains(page, service.name)
+                link = reverse(
+                    "worship:service", kwargs={"public_id": service.public_id}
+                )
+                self.assertEqual(f'href="{link}"' in page.content.decode(), opens)
 
     def test_the_dashboard_shows_and_counts_only_their_own(self):
         page = self.page("home")
@@ -137,17 +139,45 @@ class ViewerTests(OwnServicesTestCase):
             self.page("worship:home"), "You aren&#x27;t assigned to any coming"
         )
 
-    def test_a_booking_message_names_only_their_own(self):
-        self.viewer.current_church = first_church()
-        for service, named in ((self.mine, True), (self.other, False)):
-            found = rules.clashes(first_church(), service.starts_at, service.ends_at)
-            message = rules.clash_message(found, self.viewer)
-            self.assertEqual(service.name in message, named, service.name)
+
+class ChurchMemberTests(OwnServicesTestCase):
+    """No role: sees what is scheduled, opens none of it."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(make_user())
+
+    def test_the_calendar_shows_every_service_with_no_link(self):
+        for service in (self.mine, self.other):
+            month = timezone.localtime(service.starts_at).strftime("%Y-%m")
+            page = self.page("worship:calendar", month=month)
+            self.assertContains(page, service.name)
+            self.assertNotContains(page, str(service.public_id))
+
+    def test_the_dashboard_names_them_with_no_link(self):
+        page = self.page("home")
+        for service in (self.mine, self.other):
+            self.assertContains(page, service.name)
+            self.assertNotContains(page, str(service.public_id))
+
+    def test_no_service_opens(self):
+        for service in (self.mine, self.other, self.past_other):
+            self.assertEqual(self.service_page(service).status_code, 404)
+
+    def test_the_list_leads_to_the_calendar_and_the_sidebar_has_only_that(self):
+        self.assertRedirects(self.page("worship:home"), reverse("worship:calendar"))
+        page = self.page("home")
+        self.assertNotContains(page, f'href="{reverse("worship:home")}"')
+        self.assertContains(page, f'href="{reverse("worship:calendar")}"')
+
+    def test_nor_with_teams_off(self):
+        complete_setup(disabled_modules=["teams"])
+        self.assertEqual(self.service_page(self.other).status_code, 404)
 
 
 class OthersTests(OwnServicesTestCase):
-    def test_everyone_else_still_sees_every_service(self):
-        for role in EVERYONE_ELSE:
+    def test_planners_see_and_open_every_service(self):
+        for role in PLANNERS:
             with self.subTest(role=role):
                 self.client.force_login(make_user(role=role))
                 page = self.page("worship:home")

@@ -194,8 +194,8 @@ Assigning someone on the Praise Team step saves in place.
 
 - The church's **Tags**, those marked Praise Team tags (names, order,
   switched on or off).
-- A Viewer sees only the services they are assigned to, so My schedule links
-  a service only when they may open it (`lineups.sees_schedule_of`).
+- A Viewer opens only the services they are assigned to, so My schedule links
+  a service only when they may open it (`lineups.may_open_service`).
 - Who holds which System Role: every role is on the team, Schedulers and
   Editors assign.
 - The church's **time zone** (Church Profile), which sets the days a

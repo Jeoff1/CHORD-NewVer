@@ -2,6 +2,7 @@
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.core.testing import (
     complete_setup,
@@ -54,9 +55,11 @@ class ScheduleScreenTests(TestCase):
         self.assertNotContains(page, ">Draft")
         self.assertContains(page, "None yet")
 
-    def test_a_church_member_sees_no_lineup_or_team_column(self):
+    def test_a_church_member_sees_the_calendar_without_the_planning(self):
+        # They are led there from the list (the owner, 3 Dec 2026).
         self.client.force_login(make_user())
-        page = self.client.get(SCHEDULE)
+        month = timezone.localtime(self.service.starts_at).strftime("%Y-%m")
+        page = self.client.get(CALENDAR, {"month": month})
         self.assertContains(page, "Sunday gathering")
         self.assertNotContains(page, "accepted")
         self.assertNotContains(page, "chord-pill--warning")

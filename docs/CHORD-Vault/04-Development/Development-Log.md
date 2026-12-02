@@ -2,6 +2,22 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: Everyone sees the calendar (branch `scheduler-editor-roles`)
+
+- **Why:** the owner: Viewers and default members still see the calendar of
+  scheduled services; they just can't open one they aren't assigned to. This
+  changes the entry below.
+- **What changed:** the calendar shows every service and links only those the
+  person may open. A church member with no role opens none: the services list
+  leads them to the calendar, the sidebar shows only the Calendar, and the
+  dashboard names services without links. Booking messages name services to
+  the church's people again. `sees_schedule_of` is now `may_open_service`. No
+  migration.
+- **Checks:** `test_own_services.py` and the updated schedule tests; 11 checks
+  in headless Edge on a throwaway database (dropped after), with 39 pages
+  opened as a Viewer and a church member. The full `scripts/check.ps1` runs in
+  the pre-commit hook.
+
 ## 2026-12-03: A Viewer sees only their own services (branch `scheduler-editor-roles`)
 
 - **Why:** the owner: "a viewer only sees the services they are assigned to."

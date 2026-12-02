@@ -90,7 +90,7 @@
               <ul class="chord-events">
                 {% for row in coming_up %}
                   <li>
-                    <a class="chord-event chord-event--{% if row.is_occasion %}booking{% else %}service{% endif %}{% if row.is_cancelled %} is-cancelled{% endif %}" href="{{ row.url }}">
+                    <{% if row.url %}a href="{{ row.url }}"{% else %}div{% endif %} class="chord-event chord-event--{% if row.is_occasion %}booking{% else %}service{% endif %}{% if row.is_cancelled %} is-cancelled{% endif %}">
                       <span class="chord-event__when">
                         <span class="chord-event__weekday">{{ row.starts_at|date:"D" }}</span>
                         <span class="chord-event__day">{{ row.starts_at|date:"j" }}</span>
@@ -114,8 +114,8 @@
                           {% endif %}
                         </span>
                       </span>
-                      <span class="chord-event__chevron">{% include "includes/icons/chevron-right.html" with size=18 %}</span>
-                    </a>
+                      {% if row.url %}<span class="chord-event__chevron">{% include "includes/icons/chevron-right.html" with size=18 %}</span>{% endif %}
+                    </{% if row.url %}a{% else %}div{% endif %}>
                   </li>
                 {% endfor %}
               </ul>

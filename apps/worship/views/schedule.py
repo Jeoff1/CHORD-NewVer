@@ -54,6 +54,13 @@ class ServiceListView(ChurchScopedMixin, WorshipMixin, FilteredListView):
     search_fields = ("name", "theme__title", "theme__scripture")
     WHEN = {"upcoming": "Upcoming", "past": "Past"}
 
+    def get(self, request, *args, **kwargs):
+        # Someone who opens no services has nothing to list: the calendar
+        # shows them what is scheduled.
+        if not lineups.opens_services(request.user, request.church):
+            return redirect("worship:calendar")
+        return super().get(request, *args, **kwargs)
+
     def get_when(self):
         when = self.request.GET.get("when", "upcoming")
         return when if when in self.WHEN else "upcoming"
@@ -135,13 +142,19 @@ class CalendarView(WorshipMixin, TemplateView):
         year, month = self.get_month()
         church = self.request.church
         start, end = scheduling.month_bounds(year, month, church)
-        services = lineups.seen_services(
-            WorshipService.objects.for_church(church)
-            .filter(starts_at__gte=start, starts_at__lt=end)
-            .select_related("theme", "template"),
-            self.request.user,
-            church,
+        # Everyone sees every service here, but opens only their own ones
+        # (the owner, 3 Dec 2026).
+        found = WorshipService.objects.for_church(church).filter(
+            starts_at__gte=start, starts_at__lt=end
         )
+        services = list(found.select_related("theme", "template"))
+        openable = set(
+            lineups.seen_services(found, self.request.user, church).values_list(
+                "pk", flat=True
+            )
+        )
+        for service in services:
+            service.may_open = service.pk in openable
         context.update(
             month=datetime.date(year, month, 1),
             weeks=scheduling.month_grid(

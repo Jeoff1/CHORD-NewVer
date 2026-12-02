@@ -23,6 +23,17 @@ from .modules import is_enabled
 VIEW_BOOKINGS = "occasions.view_occasion"
 REQUEST_BOOKING = "occasions.request_occasion"
 APPROVE_REQUESTS = "occasions.approve_occasion"
+# Any of these opens some worship service (apps/worship/lineups.py): on the
+# team, or planning or running services.
+OPENS_SERVICES = (
+    "worship.view_lineup",
+    "worship.add_worshipservice",
+    "worship.change_worshipservice",
+    "worship.change_theme",
+    "worship.record_attendance",
+    "worship.suggest_songs",
+    "teams.add_assignment",
+)
 
 # The sidebar's remembered state, written by sidebar.js and read here so the
 # page arrives drawn the way the person left it (no jump on load):
@@ -193,9 +204,11 @@ def build(request, settings_menu=None):
     songs = NavCategory("songs", "Songs", "music-note")
     if on["worship"]:
         planning.links = _kept(
+            # Not for a church member with no role: they open no services, and
+            # see what is scheduled on the Calendar (owner, 3 Dec 2026).
             _link(
                 user,
-                "worship.view_worshipservice",
+                OPENS_SERVICES,
                 labels.get("worship_service", plural=True),
                 "worship:home",
                 prefixes=("worship:",),

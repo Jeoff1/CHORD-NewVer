@@ -24,7 +24,7 @@ def role_field(help_text=None):
         queryset=Role.objects.none(),
         required=False,
         widget=NotedSelect(
-            empty_note="Sees the schedule and announcements, and can request bookings."
+            empty_note="Sees the calendar and announcements, and can request bookings."
         ),
         empty_label=NO_ROLE,
         label="System Role",

@@ -62,6 +62,7 @@ SEES_EVERY_SERVICE = (
     "worship.change_worshipservice",
     "worship.change_theme",
     "worship.record_attendance",
+    "worship.suggest_songs",
     "teams.add_assignment",
 )
 ADDED_FROM_POOL = "Added from the song pool."
@@ -103,20 +104,19 @@ def serves_at(user, service):
 
 
 def sees_only_own(user, church):
-    """Whether ``user`` sees only the services they are assigned to (a
-    Viewer; the owner, 3 Dec 2026): someone on the team who plans nothing.
-    A church member with no role still sees the whole schedule. With Teams
-    switched off nobody is assigned, so everyone sees every service."""
-    return (
-        user.has_perm(VIEW)
-        and is_enabled("teams", church)
-        and not any(user.has_perm(name) for name in SEES_EVERY_SERVICE)
-    )
+    """Whether ``user`` opens only the services they are assigned to (the
+    owner, 3 Dec 2026): anyone who plans nothing. The calendar still shows
+    them every service. A Viewer is on the team; a church member with no
+    role isn't, so they open none. With Teams switched off nobody is
+    assigned, so a Viewer opens every service."""
+    if any(user.has_perm(name) for name in SEES_EVERY_SERVICE):
+        return False
+    return is_enabled("teams", church) if user.has_perm(VIEW) else True
 
 
 def seen_services(services, user, church):
     """``services`` (a queryset of ``church``'s) without those ``user`` may
-    not see."""
+    not open."""
     if not sees_only_own(user, church):
         return services
     own = WorshipService.objects.filter(
@@ -125,9 +125,16 @@ def seen_services(services, user, church):
     return services.filter(pk__in=own.values("pk"))
 
 
-def sees_schedule_of(user, service):
-    """Whether ``service`` is on the schedule ``user`` sees."""
-    return not sees_only_own(user, service.church) or serves_at(user, service)
+def opens_services(user, church):
+    """Whether ``user`` has services to list: a church member with no role
+    sees them on the calendar only."""
+    return user.has_perm(VIEW) or not sees_only_own(user, church)
+
+
+def may_open_service(user, service):
+    """Whether ``user`` may open ``service``'s page."""
+    services = WorshipService.objects.filter(pk=service.pk)
+    return seen_services(services, user, service.church).exists()
 
 
 def sees_service(user, service):

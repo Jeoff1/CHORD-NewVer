@@ -1935,7 +1935,7 @@ on branch `system-roles-and-tags`, pushed as `system-roles-tags-update`.
 ### Church member, System Roles, Tags
 
 - **Church member:** everyone with an active Membership, with no role and
-  nobody assigning it. They see the schedule with theme titles,
+  nobody assigning it. They see the calendar with theme titles,
   announcements and their own account, and may request occasions
   (`roles.MEMBER_PERMISSIONS`, held through the Membership). They never
   see lineups, song pages or chord sheets. Visitors who join by
@@ -2054,11 +2054,13 @@ The owner's choices:
   and see drafts; add songs (Spotify, by hand, MP3) and correct them; chord
   sheets.
 - **An edit after confirming** is allowed and shows "Edited by <name>".
-- **Viewer** is someone on the Praise Team, such as an instrumentalist. They
-  see **only** the services they are assigned to (Pending or Accepted): in the
-  list, calendar, dashboard, service pages and booking messages. A swap they
-  can take is named on My schedule but opens only once taken. A default member
-  (no role) isn't on the team and sees the whole schedule.
+- **Viewer** is someone on the Praise Team, such as an instrumentalist.
+- **Calendar (3 Dec 2026):** Viewers and default members (no role) see every
+  scheduled service on it. A Viewer opens only the services they are assigned
+  to (Pending or Accepted), and only those are in their services list and
+  dashboard. A default member opens none: the services list leads to the
+  Calendar, and the dashboard names services without links. A swap a Viewer can
+  take is named on My schedule but opens only once taken.
 - **Schedule Viewer** is merged into Viewer (3 Dec 2026).
 
 Tests: `test_who_does_what` in `apps/accounts/tests/test_roles.py` checks the

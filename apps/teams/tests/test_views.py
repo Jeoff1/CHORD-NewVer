@@ -368,7 +368,8 @@ class ServicePageTeamTests(TeamsViewTestCase):
 
     def test_people_without_the_permission_dont_see_the_team(self):
         make_assignment(self.service, self.member, self.bass)
-        self.client.force_login(self.office)
+        # Opens the service, but isn't given the team.
+        self.client.force_login(make_user(perms=["worship.change_theme"]))
         self.assertNotContains(self.client.get(service_page(self.service)), 'id="team"')
 
     def test_a_past_service_shows_its_team_without_changes(self):

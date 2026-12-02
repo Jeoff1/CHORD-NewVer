@@ -10,6 +10,7 @@ from apps.core.testing import (
     complete_setup,
     first_church,
     make_administrator,
+    make_assignment,
     make_service,
     make_theme,
     make_user,
@@ -54,16 +55,22 @@ class WorshipTestCase(TestCase):
     def setUp(self):
         complete_setup()
 
+    def login_assigned(self, service):
+        """Sign in as a Viewer on ``service``'s team, who may open it."""
+        viewer = make_user(role="viewer")
+        make_assignment(service, viewer)
+        self.client.force_login(viewer)
+
 
 class ScheduleListTests(WorshipTestCase):
     def names(self, **params):
         response = self.client.get(HOME, params)
         return [service.name for service in response.context["object_list"]]
 
-    def test_every_church_member_sees_it(self):
-        # Church members see the schedule with no role (decision 0016).
+    def test_a_church_member_is_shown_the_calendar_instead(self):
+        # They open no services (the owner, 3 Dec 2026; test_own_services.py).
         self.client.force_login(make_user())
-        self.assertEqual(self.client.get(HOME).status_code, 200)
+        self.assertRedirects(self.client.get(HOME), reverse("worship:calendar"))
 
     def test_switched_off_module_is_404_and_keeps_its_data(self):
         service = make_service()
@@ -78,14 +85,14 @@ class ScheduleListTests(WorshipTestCase):
         make_service(
             name="Last week", starts_at=timezone.now() - datetime.timedelta(days=7)
         )
-        self.client.force_login(make_user(perms=VIEWER))
+        self.client.force_login(make_user(perms=SCHEDULER))
         self.assertEqual(self.names(), ["Next week"])
         self.assertEqual(self.names(when="past"), ["Last week"])
 
     def test_search_finds_a_theme(self):
         make_theme(make_service(name="First"), title="Grace that forgives")
         make_service(name="Second")
-        self.client.force_login(make_user(perms=VIEWER))
+        self.client.force_login(make_user(perms=SCHEDULER))
         self.assertEqual(self.names(q="forgives"), ["First"])
 
     def test_page_uses_the_church_word_for_worship_service(self):
@@ -98,7 +105,7 @@ class ScheduleListTests(WorshipTestCase):
         self.assertContains(response, "Add mass")
 
     def test_worship_opens_from_the_navigation(self):
-        self.client.force_login(make_user(perms=VIEWER))
+        self.client.force_login(make_user(perms=SCHEDULER))
         self.assertContains(self.client.get(reverse("home")), f'href="{HOME}"')
 
 
@@ -151,7 +158,7 @@ class ServiceTests(WorshipTestCase):
         self.client.force_login(make_user(perms=VIEWER))
         url = reverse("worship:service_create")
         self.assertEqual(self.client.get(url).status_code, 403)
-        self.assertNotContains(self.client.get(HOME), url)
+        self.assertNotContains(self.client.get(reverse("worship:calendar")), url)
 
     def test_same_template_and_time_is_rejected(self):
         self.client.force_login(make_user(perms=SCHEDULER))
@@ -183,14 +190,14 @@ class ServiceTests(WorshipTestCase):
 
     def test_edit_needs_permission(self):
         service = make_service()
-        self.client.force_login(make_user(perms=VIEWER))
+        self.login_assigned(service)
         url = service_url(service, "service_update")
         self.assertEqual(self.client.get(url).status_code, 403)
         self.assertNotContains(self.client.get(service_url(service)), url)
 
-    def test_every_church_member_sees_the_detail(self):
+    def test_a_church_member_doesnt_open_a_service(self):
         self.client.force_login(make_user())
-        self.assertEqual(self.client.get(service_url(make_service())).status_code, 200)
+        self.assertEqual(self.client.get(service_url(make_service())).status_code, 404)
 
 
 class ThemeTests(WorshipTestCase):
@@ -257,13 +264,13 @@ class ThemeTests(WorshipTestCase):
         )
 
     def test_needs_permission(self):
-        self.client.force_login(make_user(perms=VIEWER))
+        self.login_assigned(self.service)
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertNotContains(self.client.get(service_url(self.service)), self.url)
 
     def test_notes_are_for_people_who_plan(self):
         make_theme(self.service, title="Grace", notes="Private outline")
-        self.client.force_login(make_user(perms=VIEWER))
+        self.login_assigned(self.service)
         response = self.client.get(service_url(self.service))
         self.assertContains(response, "Grace")
         self.assertNotContains(response, "Private outline")
@@ -295,14 +302,14 @@ class AttendanceTests(WorshipTestCase):
         self.assertEqual(AuditEvent.objects.get().changes["Headcount"], ["", "142"])
 
     def test_needs_permission(self):
-        self.client.force_login(make_user(perms=VIEWER))
+        self.login_assigned(self.service)
         self.assertEqual(self.client.post(self.url, {"attendance": 5}).status_code, 403)
         self.assertNotContains(self.client.get(service_url(self.service)), "Headcount")
 
     def test_viewer_sees_a_recorded_headcount(self):
         self.service.attendance = 1
         self.service.save()
-        self.client.force_login(make_user(perms=VIEWER))
+        self.login_assigned(self.service)
         self.assertContains(self.client.get(service_url(self.service)), "1 person")
 
     def test_rejects_text(self):

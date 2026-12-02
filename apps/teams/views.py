@@ -16,7 +16,7 @@ from apps.church.modules import ModuleRequiredMixin, is_enabled
 from apps.church.scoping import get_in_church
 from apps.core.people import display_name
 from apps.core.views import FormPageMixin
-from apps.worship.lineups import sees_schedule_of
+from apps.worship.lineups import may_open_service
 from apps.worship.models import WorshipService
 from apps.worship.planning import TEAM, planning_context, plans
 from apps.worship.views.base import service_url
@@ -84,14 +84,14 @@ class MyScheduleView(TeamsPageMixin, TemplateView):
                     rostering.roster_closed(assignment.service),
                     rostering.open_swap(assignment),
                     # A Viewer who declined no longer sees the service.
-                    sees_schedule_of(user, assignment.service),
+                    may_open_service(user, assignment.service),
                 )
                 for assignment in rostering.upcoming_assignments(user, church)
             ],
             parts=rostering.parts_of(user, church),
             blackouts=rostering.upcoming_blackouts(user, church),
             open_swaps=[
-                (swap, sees_schedule_of(user, swap.service))
+                (swap, may_open_service(user, swap.service))
                 for swap in rostering.swaps_open_to(user, church)
             ],
         )
@@ -204,7 +204,7 @@ class ReplyView(TeamsMixin, View):
                 f"You {assignment.get_reply_display().lower()} {assignment.part} "
                 f"at {assignment.service}.",
             )
-        if request.POST.get("back") == "service" and sees_schedule_of(
+        if request.POST.get("back") == "service" and may_open_service(
             request.user, assignment.service
         ):
             return redirect(service_url(assignment.service))

@@ -113,7 +113,7 @@ class PickerPagesTests(TestCase):
         )
         role = self.field(page, "role")
         self.assertEqual(role.count("data-note="), 6)
-        self.assertIn('data-note="Sees the schedule and announcements', role)
+        self.assertIn('data-note="Sees the calendar and announcements', role)
         note = re.search(r"data-select-note[^>]*>([^<]*)<", role)[1]
         self.assertIn("Serves on the Praise Team", note)  # the chosen one's, at once
 

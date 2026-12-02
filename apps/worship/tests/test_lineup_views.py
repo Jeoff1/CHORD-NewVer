@@ -211,8 +211,10 @@ class VisibilityTests(LineupViewTestCase):
                 self.client.get(url(self.service, "service")).status_code, 404
             )
         self.login(make_user())
-        self.assertEqual(self.client.get(url(self.service, "lineup")).status_code, 403)
-        self.assertNotContains(self.client.get(url(self.service, "service")), "Song A")
+        self.assertIn(
+            self.client.get(url(self.service, "lineup")).status_code, (403, 404)
+        )
+        self.assertEqual(self.client.get(url(self.service, "service")).status_code, 404)
 
     def test_an_unassigned_viewer_gets_no_revising_note(self):
         lineup = self.make_lineup()
@@ -621,7 +623,6 @@ class PlanningNotesTests(LineupViewTestCase):
             (self.leader, True),
             (self.pastor, True),
             (self.team_member, False),
-            (make_user(), False),
         ):
             self.login(user)
             page = self.client.get(url(self.service, "service"))

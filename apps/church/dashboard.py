@@ -48,7 +48,8 @@ class Attention:
 
 @dataclass
 class ComingUp:
-    """One coming service or occasion. ``lineup`` is a status pill key, or
+    """One coming service or occasion. ``url`` is "" for one the person may
+    not open. ``lineup`` is a status pill key, or
     None where the person may not see lineups; ``team`` is text, or None
     where they may not see teams."""
 

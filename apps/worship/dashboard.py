@@ -114,15 +114,18 @@ def coming_up(request):
         and user.has_perm("worship.view_worshipservice")
     ):
         return []
-    services = lineups.seen_services(
+    services = (
         WorshipService.objects.for_church(request.church)
         .filter(starts_at__gte=timezone.now())
         .select_related("theme", "lineup", "template")
-        .order_by("starts_at"),
-        user,
-        request.church,
+        .order_by("starts_at")
     )
     show_lineup = user.has_perm("worship.view_lineup")
+    # The team's own services; a church member with no role sees what is
+    # scheduled, as on the calendar, but opens none of it.
+    opens = lineups.opens_services(user, request.church)
+    if opens:
+        services = lineups.seen_services(services, user, request.church)
     plans = can_plan(user)
     show_team = is_enabled("teams", request.church) and user.has_perm(
         "teams.view_assignment"
@@ -161,7 +164,9 @@ def coming_up(request):
             ComingUp(
                 starts_at=service.starts_at,
                 title=service.name,
-                url=reverse("worship:service", kwargs={"public_id": service.public_id}),
+                url=reverse("worship:service", kwargs={"public_id": service.public_id})
+                if opens
+                else "",
                 is_cancelled=service.is_cancelled,
                 theme=theme.title if theme else "",
                 passage=theme.scripture if theme else "",
@@ -173,16 +178,16 @@ def coming_up(request):
 
 
 def _upcoming(request):
-    """The services in the dashboard's window that still take place, of those
-    the person sees."""
+    """The services in the dashboard's window that still take place: the
+    person's own, or for someone who opens none, all of them, as on the
+    calendar."""
     start, end = stat_window()
-    return lineups.seen_services(
-        WorshipService.objects.for_church(request.church).filter(
-            is_cancelled=False, starts_at__gte=start, starts_at__lt=end
-        ),
-        request.user,
-        request.church,
+    services = WorshipService.objects.for_church(request.church).filter(
+        is_cancelled=False, starts_at__gte=start, starts_at__lt=end
     )
+    if not lineups.opens_services(request.user, request.church):
+        return services
+    return lineups.seen_services(services, request.user, request.church)
 
 
 def stats(request):
@@ -202,7 +207,11 @@ def stats(request):
                 value=total,
                 period=window_label(),
                 icon="calendar",
-                url=reverse("worship:home"),
+                url=reverse(
+                    "worship:home"
+                    if lineups.opens_services(user, request.church)
+                    else "worship:calendar"
+                ),
                 order=10,
             )
         )

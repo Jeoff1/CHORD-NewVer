@@ -117,7 +117,9 @@ class SongListTests(SongsTestCase):
         self.client.force_login(
             make_user(perms=VIEWER + ["worship.view_worshipservice"])
         )
-        self.assertContains(self.client.get(reverse("worship:home")), f'href="{LIST}"')
+        self.assertContains(
+            self.client.get(reverse("worship:calendar")), f'href="{LIST}"'
+        )
 
 
 class SongDetailTests(SongsTestCase):

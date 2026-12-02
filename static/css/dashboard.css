@@ -239,7 +239,7 @@
   text-decoration: none;
   transition: border-color .15s ease, background-color .15s ease;
 }
-.chord-event:hover { border-color: #E5C690; color: var(--bs-body-color); }
+a.chord-event:hover { border-color: #E5C690; color: var(--bs-body-color); }
 .chord-event:focus-visible { outline: 3px solid #E5C690; outline-offset: 2px; }
 .chord-event--booking { background: linear-gradient(90deg, rgba(229, 198, 144, .16), transparent 55%), var(--chord-raised); }
 .chord-event__when {

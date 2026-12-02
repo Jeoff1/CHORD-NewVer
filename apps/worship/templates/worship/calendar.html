@@ -41,12 +41,13 @@
                     "+N more" (the script at the end).{% endcomment %}
                   <div class="chord-cal__events" data-cal-events>
                   {% for service in day.services %}
-                    <a href="{% url 'worship:service' public_id=service.public_id %}"
+                    {# Someone who isn't assigned sees the service but can't open it (owner, 3 Dec 2026). #}
+                    <{% if service.may_open %}a href="{% url 'worship:service' public_id=service.public_id %}"{% else %}span{% endif %}
                        class="chord-cal__event chord-cal__event--service{% if service.is_cancelled %} is-cancelled{% endif %}"
                        title="{{ service.starts_at|date:'g:i A' }} {{ service.name }}{% if service.posted_theme %}: {{ service.posted_theme.title }}{% endif %}"
                        data-time="{{ service.starts_at|date:'Hi' }}" style="order: {{ service.starts_at|date:'Hi' }}">
                       <span class="chord-cal__time">{{ service.starts_at|date:"g:i A" }}</span> {{ service.name }}
-                    </a>
+                    </{% if service.may_open %}a{% else %}span{% endif %}>
                   {% endfor %}
                   {% for booking in day.bookings %}
                     {% comment %}Other Modules' bookings, such as Occasions (Phase 9A, A5). Without a link, only "Booked" shows.{% endcomment %}
