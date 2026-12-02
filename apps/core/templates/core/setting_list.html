@@ -4,8 +4,9 @@
 
 {% block content %}
   {% load ui %}
+  {# A list outside Settings (Ministries) opens Add and Edit in a pop-up (UI/UX v5); the Settings modal shows its own forms. #}
   {% page_header title level=config.heading_level %}
-    {% if create_url %}<a href="{{ create_url }}" class="btn btn-primary">Add {{ config.item_name|lower }}</a>{% endif %}
+    {% if create_url %}<a href="{{ create_url }}" class="btn btn-primary"{% if not settings_menu.current %} data-form-modal data-modal-size="sm"{% endif %}>Add {{ config.item_name|lower }}</a>{% endif %}
   {% endpage_header %}
   {% if config.intro %}<p class="text-body-secondary">{{ config.intro }}</p>{% endif %}
   {% if config.searchable %}{% include "includes/list_toolbar.html" with placeholder="Search by name or description" %}{% endif %}
@@ -31,7 +32,7 @@
                   {% else %}{{ cell }}{% endif %}
                 </td>
               {% endfor %}
-              <td class="text-end">{% if edit_url %}<a href="{{ edit_url }}" class="btn btn-sm btn-outline-primary">Edit</a>{% endif %}</td>
+              <td class="text-end">{% if edit_url %}<a href="{{ edit_url }}" class="btn btn-sm btn-outline-primary"{% if not settings_menu.current %} data-form-modal data-modal-size="sm"{% endif %}>Edit</a>{% endif %}</td>
             </tr>
           {% empty %}
             <tr><td colspan="{{ config.columns|length|add:1 }}" >{% if q and config.searchable %}{% include "includes/empty_state.html" with icon="search" title="Nothing matches." text="Change the search or clear it." %}{% else %}{% include "includes/empty_state.html" with title="Nothing here yet." %}{% endif %}</td></tr>

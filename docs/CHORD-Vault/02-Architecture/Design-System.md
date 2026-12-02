@@ -389,6 +389,8 @@ Add and Edit forms that open over the page ([[Glossary]], "Form Pop-up";
   behind on closing; `data-modal-once` asks before closing.
 - **Not for:** registration, the permission matrix, the song page, the chord
   editor, or anything inside the Settings modal (it shows its forms itself).
+  A Church-edited List outside Settings (Ministries) does use them:
+  `setting_list.html` decides by `settings_menu.current`.
 
 ## One page, many sections (UI/UX v5, 2 Dec 2026)
 

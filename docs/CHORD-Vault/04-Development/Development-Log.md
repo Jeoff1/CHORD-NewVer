@@ -2,6 +2,17 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Ministries open in pop-ups (branch `merge-roles-and-ui-v5`)
+
+- **Why:** the owner asked for Add ministry to match the other Add buttons.
+- **What changed:** Add ministry and Edit ministry open as Form Pop-ups
+  (`setting_list.html`). Lists in Settings are unchanged. No view, model,
+  permission or migration changed.
+- **Checks:** two new tests in `test_ui_v5.py`; 15 checks in headless Edge on a
+  throwaway database (dropped after): adding, editing, errors, the Active
+  switch, the Editor's locked field, a phone width. The full
+  `scripts/check.ps1` runs in the pre-commit hook.
+
 ## 2026-12-02: System Roles and Tags merged with UI/UX v5 (branch `merge-roles-and-ui-v5`)
 
 - **Why:** the owner asked to merge `system-roles-tags-update` and

@@ -12,6 +12,7 @@ from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.accounts.models import Tag
 from apps.core.testing import (
     complete_setup,
     make_administrator,
@@ -231,6 +232,27 @@ class RemainingPopUpTests(TestCase):
             with self.subTest(script=name):
                 code = Path(finders.find(name)).read_text(encoding="utf-8")
                 self.assertIn('new CustomEvent("htmx:afterSwap"', code)
+
+    def test_ministries_open_in_a_pop_up(self):
+        vocals = Tag.objects.get(name="Vocals")
+        page = self.client.get(reverse("accounts:tags_list")).content.decode()
+        for target in (
+            reverse("accounts:tags_create"),
+            reverse("accounts:tags_update", kwargs={"pk": vocals.pk}),
+        ):
+            with self.subTest(target=target):
+                link = page.split(f'href="{target}"', 1)[1].split(">", 1)[0]
+                self.assertIn("data-form-modal", link)
+                form_page = self.client.get(target)
+                self.assertContains(form_page, "data-modal-form")
+                self.assertContains(form_page, "data-modal-title")
+
+    def test_lists_in_settings_keep_their_own_forms(self):
+        # The Settings modal shows them itself (settings_modal.js).
+        page = self.client.get(reverse("songs:theme_tags_list"))
+        target = reverse("songs:theme_tags_create")
+        link = page.content.decode().split(f'href="{target}"', 1)[1].split(">", 1)[0]
+        self.assertNotIn("data-form-modal", link)
 
     def test_a_user_page_shows_whole_in_a_pop_up(self):
         url = reverse("accounts:user_update", kwargs={"pk": self.admin.pk})
