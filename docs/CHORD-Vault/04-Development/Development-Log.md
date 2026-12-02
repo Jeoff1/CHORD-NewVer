@@ -2,6 +2,20 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-02: Click-through of the merged site (branch `merge-roles-and-ui-v5`)
+
+- **Why:** the owner asked for the screens to be clicked through after the
+  merge. No code changed.
+- **Checks:** 225 checks in headless Edge on a throwaway database (dropped
+  after), all passed: planning a service from theme to confirm, bookings,
+  the church page, calendar, reports, songs, announcements, Settings,
+  notifications, audit log, Add church, My Schedule, Users, what each System
+  Role, a church member and a guest may open, light mode and a phone width.
+  440 pages opened as the five System Roles, a church member and a guest (at
+  most 120 each), with no errors.
+- **Not tried:** real Spotify, real email, the address map, finding songs on
+  Spotify, and adding users from a CSV file.
+
 ## 2026-12-02: Ministries open in pop-ups (branch `merge-roles-and-ui-v5`)
 
 - **Why:** the owner asked for Add ministry to match the other Add buttons.
@@ -30,8 +44,9 @@ Newest entries first. Template: `Templates/Development-Log-Entry`.
   - `test_ui_v5.py` used the old `roles=` and the removed Add role page.
 - **Checks:** headless Edge on a throwaway database (dropped after): 69
   checks of Users, pop-ups, assigning, planning steps, the roster, My
-  Schedule and a phone width; 304 pages opened as each System Role, a church
-  member and a guest, with no errors. The full `scripts/check.ps1` runs in
+  Schedule and a phone width; 304 pages opened as an Administrator, Editor,
+  Scheduler, Viewer, church member and guest, with no errors. (Schedule
+  Viewer was missed; the entry above covers it.) The full `scripts/check.ps1` runs in
   the pre-commit hook. Not tried: real Spotify and real email.
 
 ## 2026-12-02: Dropdown design, and no more old styles (branch `system-roles-tags-update`)
