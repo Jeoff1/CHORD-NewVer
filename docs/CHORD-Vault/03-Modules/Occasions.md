@@ -48,7 +48,7 @@ Built in Phase 9A, A5 (2026-11-24):
   already booked"
 - **Occasion** (`Occasion`): its type, date and time, length (the type's
   usual length unless changed), **For** (who it is for, as text),
-  **Officiant** (a user), **Venue**, notes and **Cancelled**. No theme,
+  **Officiant** (someone with a System Role in the church), **Venue**, notes and **Cancelled**. No theme,
   lineup or team. Public UUID in URLs. Every change is in the audit trail.
 - **Occasion Request** (`OccasionRequest`): who asked, the type, the
   preferred date and time, For, a note for the approvers, and its status:
@@ -65,11 +65,15 @@ Built in Phase 9A, A5 (2026-11-24):
     when it overlaps an occasion ([[Worship]], "Booked time"), under the
     same lock.
   - a request needs an active type and a time that hasn't passed;
-    approving may move the time and set the officiant (one of the
-    church's active people) and venue, and
+    approving may move the time and set the officiant and venue, and
     copies the request's note onto the Occasion; declining needs a
     reason; only the requester withdraws, while Pending; a decided request
     can't be decided again;
+  - **who can be the officiant** (3 Dec 2026, `forms.officiants`): the
+    church's active people with a System Role there. A church member with
+    no role can't be chosen when approving, in New booking or in Edit
+    booking, and is refused if sent anyway. The field stays optional. An
+    officiant who later loses their role stays on their booking;
   - the requester gets a **Notification** (core, [[Accounts]]) when it is
     approved or declined, linking to My requests at every church; the
     church's approvers get one when a request arrives (Phase 9B).

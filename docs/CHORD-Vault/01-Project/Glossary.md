@@ -197,7 +197,8 @@ _Avoid_: service type, event type
 **Occasion**:
 A special service that is not a Worship Service, such as a wedding, a
 baptism or a funeral, of one Occasion Type. It records who it is for, the
-officiant and the venue, and books time on the calendar; it has no theme,
+officiant (someone with a System Role) and the venue, and books time on
+the calendar; it has no theme,
 lineup or team ([[0013-occasions-module]]; Phase 9A).
 _Avoid_: requested service, sacrament, rite, event
 
@@ -493,11 +494,10 @@ The one background process (`manage.py run_worker`) that carries out
 Search Runs and fetches and analyses songs between them.
 _Avoid_: job queue, Celery, background task
 
-**Season**:
-A church-edited time of the year, such as a time of preparation before a
-festival, with the Theme Tags that suit it. Songs with those tags rank
-higher for Worship Services in it. None are defined at first.
-_Avoid_: liturgical season, church year (not every church keeps one)
+**Season** (retired, 3 Dec 2026):
+A time of the year with the Theme Tags that suit it, which used to raise
+songs in the ranking. No screen, permission or ranking uses it; its table
+stays.
 
 **Suggestion Settings**:
 The church's one set of choices for finding and ranking songs: search

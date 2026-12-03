@@ -238,7 +238,7 @@ Goal: from a posted theme to ranked songs (pipeline stages 2 to 9).
   pages per phrase, market, the four ranking weights, and the repeat
   window.
 - [x] **Season**: church-defined date ranges linked to Theme Tags; none by
-  default.
+  default. (Retired by the owner, 3 Dec 2026, with its part of the ranking.)
 - [x] **Search Run**: phrases used, pages read, songs found, run time,
   progress and status.
 - [x] The pipeline: search phrases, Spotify search with the unfiltered
@@ -696,7 +696,7 @@ Goal: pipeline stage 11.
 - [ ] A page showing both sets of weights and what they were trained on.
 - [ ] Training features are only lyrics-based scores (embedding
   similarity, `worship_model_score`, tag scores), the church's own data
-  (team knows it, usage, season, slot) and feedback labels. Never the
+  (team knows it, usage, slot) and feedback labels. Never the
   Spotify artist, title, album, track ID or length, the Trusted Artist
   bonus, or any score that includes it.
 

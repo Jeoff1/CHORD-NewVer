@@ -319,7 +319,6 @@ def make_search_run(service, songs, *, placed=None):
             score=round(1 - rank / 100, 4),
             relevance=1.0,
             familiarity=0,
-            season=0,
             recency=0,
             slot=slot,
             reasons=[f"Reason for {song.title}."],

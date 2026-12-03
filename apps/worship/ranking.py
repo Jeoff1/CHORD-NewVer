@@ -1,6 +1,6 @@
 """Ranking songs for a theme (pipeline stage 7).
 
-    score = w1·relevance + w2·familiarity + w3·season − w4·recency
+    score = w1·relevance + w2·familiarity − w3·recency
 
 Each part runs from 0 to 1:
 
@@ -11,8 +11,6 @@ Each part runs from 0 to 1:
   whatever else is in the pool (smoke test, 2026-11-18);
 - **familiarity**: 0.6 when the team knows the song, plus up to 0.4 for how
   often it has been used (five times or more counts fully);
-- **season**: 1 when the service falls in one of the church's Seasons and
-  the song has one of that Season's Theme Tags;
 - **recency**: 1 for a song used on the service's day, falling evenly to 0
   at the end of the repeat window.
 
@@ -45,7 +43,6 @@ class Ranked:
     score: float
     relevance: float
     familiarity: float
-    season: float
     recency: float
     match: float  # the raw cosine
     reasons: list = field(default_factory=list)
@@ -115,19 +112,17 @@ def rank(
     day,
     weights,
     theme_tags=(),
-    seasons=(),
     usage=None,
     window_weeks=0,
     similarity_range=(0.0, 1.0),
 ):
     """Score and sort ``songs`` (each with an embedding) for one theme.
 
-    ``theme_tags`` are the Theme Tag IDs the theme is about; ``seasons`` the
-    church's Seasons that contain ``day``; ``usage`` maps song IDs to Usage;
-    ``similarity_range`` is the engine's (see ``relevance``).
+    ``theme_tags`` are the Theme Tag IDs the theme is about; ``usage`` maps
+    song IDs to Usage; ``similarity_range`` is the engine's (see
+    ``relevance``).
     """
     usage = usage or {}
-    season_tags = {tag.pk: season for season in seasons for tag in season.tags.all()}
     theme_tags = set(theme_tags)
     ranked = []
     for song in songs:
@@ -139,13 +134,11 @@ def rank(
         parts = {
             "relevance": relevance(match, similarity_range),
             "familiarity": familiarity(song, used),
-            "season": 1.0 if season_tags.keys() & tags.keys() else 0.0,
             "recency": recency(used, day, window_weeks),
         }
         score = (
             weights["relevance"] * parts["relevance"]
             + weights["familiarity"] * parts["familiarity"]
-            + weights["season"] * parts["season"]
             - weights["recency"] * parts["recency"]
         )
         reasons = [match_label(parts["relevance"])]
@@ -158,9 +151,6 @@ def rank(
             reasons.append(
                 f"Used {used.times} time{'s' if used.times != 1 else ''} before."
             )
-        if parts["season"]:
-            names = sorted({season_tags[pk].name for pk in season_tags.keys() & tags})
-            reasons.append(f"Suits the season: {_listing(names)}.")
         if parts["recency"]:
             last = used.last_used
             reasons.append(f"Held back: sung on {last:%b} {last.day}.")

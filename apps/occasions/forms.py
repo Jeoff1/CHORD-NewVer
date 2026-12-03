@@ -20,17 +20,22 @@ def form_steps(form):
     ]
 
 
+OFFICIANT_HELP = "Who leads it. Only people with a System Role can be chosen."
+
+
 def officiants(church, current=None):
-    """The church's active people (an active account with an active
-    Membership there), plus the one already chosen."""
-    members = Q(
+    """The church's active people with a System Role there, plus the one
+    already chosen. A church member with no role can't be an officiant (the
+    owner, 3 Dec 2026)."""
+    people = Q(
         is_active=True,
         memberships__church=church,
         memberships__is_active=True,
+        memberships__role__isnull=False,
     )
     return (
         get_user_model()
-        .objects.filter(members | Q(pk=current))
+        .objects.filter(people | Q(pk=current))
         .distinct()
         .order_by("first_name", "last_name", "username")
     )
@@ -71,6 +76,7 @@ class OccasionForm(ChurchFormMixin, forms.ModelForm):
         self.fields["officiant"].queryset = officiants(
             self.church, self.instance.officiant_id
         )
+        self.fields["officiant"].help_text = OFFICIANT_HELP
         if not self.instance.pk:
             del self.fields["is_cancelled"]
 
@@ -132,7 +138,9 @@ class ApproveForm(ChurchFormMixin, forms.Form):
     """What approving sets on the new Occasion; the time may change."""
 
     starts_at = moment_field(label="Date and start time")
-    officiant = forms.ModelChoiceField(queryset=None, required=False)
+    officiant = forms.ModelChoiceField(
+        queryset=None, required=False, help_text=OFFICIANT_HELP
+    )
     venue = forms.CharField(max_length=200, required=False)
 
     def __init__(self, *args, **kwargs):

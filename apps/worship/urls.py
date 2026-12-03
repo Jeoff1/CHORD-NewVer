@@ -1,50 +1,10 @@
 from django.urls import path
 
-from apps.core.setting_lists import SettingList, setting_list_urls
-
 from . import schedule_reports
-from .forms import SeasonForm
-from .models import Season
 from .views import bibles, lineups, reports, schedule, suggestions
 
 app_name = "worship"
 
-
-def _season_dates(season):
-    dates = f"{season.starts_on:%b} {season.starts_on.day} to "
-    dates += f"{season.ends_on:%b} {season.ends_on.day}"
-    if season.repeats_yearly:
-        return f"{dates}, every year"
-    return f"{dates}, {season.ends_on.year}"
-
-
-SEASONS_LIST = SettingList(
-    model=Season,
-    url_prefix="seasons",
-    title="Seasons",
-    item_name="Season",
-    intro="Times of the church's year, each with the theme tags that suit it. "
-    "Songs with those tags rank higher for services in the season. With no "
-    "seasons, season fit plays no part in suggestions.",
-    module="worship",
-    fields=[
-        "name",
-        "starts_on",
-        "ends_on",
-        "repeats_yearly",
-        "tags",
-        "description",
-        "sort_order",
-        "is_active",
-    ],
-    form_class=SeasonForm,
-    columns=[
-        ("Name", "name"),
-        ("Dates", _season_dates),
-        ("Theme tags", lambda season: ", ".join(t.name for t in season.tags.all())),
-        ("Active", "is_active"),
-    ],
-)
 
 urlpatterns = [
     # The schedule
@@ -244,5 +204,4 @@ urlpatterns = [
         suggestions.SuggestionSettingsView.as_view(),
         name="suggestion_settings",
     ),
-    *setting_list_urls(SEASONS_LIST, route_prefix="settings/"),
 ]

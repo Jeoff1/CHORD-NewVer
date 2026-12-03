@@ -67,7 +67,6 @@ class MenuTests(TestCase):
             groups,
             [
                 ("Worship services", "Service templates"),
-                ("Worship services", "Seasons"),
                 ("Worship services", "Bible"),
                 ("Songs and suggestions", "Theme tags"),
                 ("Songs and suggestions", "Trusted artists"),

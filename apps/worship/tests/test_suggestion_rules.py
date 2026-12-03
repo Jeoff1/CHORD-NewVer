@@ -1,5 +1,5 @@
-"""The rules behind song suggestions: search phrases, ranking, sequencing
-and seasons. They are plain functions, tested without views."""
+"""The rules behind song suggestions: search phrases, ranking and
+sequencing. They are plain functions, tested without views."""
 
 import datetime
 
@@ -17,8 +17,8 @@ from apps.worship.phrases import candidates, search_phrases
 from apps.worship.ranking import Usage
 
 DAY = datetime.date(2026, 12, 6)
-WEIGHTS = {"relevance": 1.0, "familiarity": 0.3, "season": 0.2, "recency": 0.4}
-ONLY_RELEVANCE = {"relevance": 1.0, "familiarity": 0, "season": 0, "recency": 0}
+WEIGHTS = {"relevance": 1.0, "familiarity": 0.3, "recency": 0.4}
+ONLY_RELEVANCE = {"relevance": 1.0, "familiarity": 0, "recency": 0}
 
 
 class PhraseTests(SimpleTestCase):
@@ -174,27 +174,17 @@ class RankingTests(TestCase):
         )
         self.assertEqual([r.song for r in ranked], [fresh, used])
 
-    def test_season_fit_and_shared_theme_tags(self):
+    def test_shared_theme_tags(self):
         grace = ThemeTag.objects.get(name="Grace")
         hope = ThemeTag.objects.get(name="Hope")
-        season = Season.objects.create(
-            church=first_church(),
-            name="Harvest time",
-            starts_on=datetime.date(2026, 11, 1),
-            ends_on=datetime.date(2026, 12, 31),
-        )
-        season.tags.set([hope])
-        fitting = self.song([1.0, 0.0], tags=[hope, grace])
+        song = self.song([1.0, 0.0], tags=[hope, grace])
         [item] = ranking.rank(
-            [fitting],
+            [song],
             theme_vector=[1.0, 0.0],
             day=DAY,
             weights=WEIGHTS,
             theme_tags=[grace.pk],
-            seasons=[season],
         )
-        self.assertEqual(item.season, 1.0)
-        self.assertIn("Suits the season: Harvest time.", item.reasons)
         self.assertIn("About Grace, like the theme.", item.reasons)
 
     def test_the_weights_decide(self):
@@ -233,7 +223,7 @@ def item(title="Song", feel="", score=1.0, artist="Band", embedding=None, **fiel
     """A ranked song, as ranking and grouping see it."""
     song = Song(title=title, feel=feel, artist=artist, embedding=embedding, **fields)
     return ranking.Ranked(
-        song, score, relevance=score, familiarity=0, season=0, recency=0, match=0
+        song, score, relevance=score, familiarity=0, recency=0, match=0
     )
 
 

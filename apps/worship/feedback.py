@@ -116,7 +116,6 @@ def record(lineup):
                 match=suggestion.match,
                 worship_model_score=song.worship_model_score,
                 familiarity=suggestion.familiarity,
-                season=suggestion.season,
                 recency=suggestion.recency,
                 team_knows=song.team_knows,
                 slot_feel=slot_feel,

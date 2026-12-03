@@ -40,7 +40,8 @@ worship workflow, in its smallest useful form:
 - Church members (everyone in a church, with no role needed; System Roles
   and Tags, decision 0016), batch accounts, user history and printable
   member reports (Phase 9A)
-- Themes (sermon series removed from the screens on 2026-11-28)
+- Themes (sermon series removed from the screens on 2026-11-28, seasons on
+  2026-12-03)
 - Team roster: assignments, availability and swap requests
 - Member directory: retired on 2026-11-28 (`settings.RETIRED_MODULES`;
   its code, data and tests stay). A church's people are its Users, under
@@ -71,15 +72,14 @@ Every feature follows this:
   on or off; a switched-off Module is hidden, and its data stays intact.
 - **Church practice is data the church enters.** Anything that differs
   between churches (which kinds of service it holds, their song slots,
-  theme tags, seasons, ministries, search genres, ranking weights) is a
+  theme tags, ministries, search genres, ranking weights) is a
   model or setting the church edits, with neutral defaults. Wording is the
   exception: see Labels below.
 - **Code branches only on settings.** Write `if template.repeats_weekly`,
   never a check on denomination, tradition or church name. When a feature
   seems to need "if church X does Y", add a setting for Y.
-- **Optional steps disappear when unused.** A church that defines no
-  seasons gets no season scoring; one that never records a headcount sees
-  no attendance report.
+- **Optional steps disappear when unused.** A church that never records a
+  headcount sees no attendance report.
 - **Use the Labels in UI text** for concepts whose wording differs
   between churches (member, worship service, sermon, lineup, team). Since
   2026-11-28 churches no longer edit them: every church sees CHORD's

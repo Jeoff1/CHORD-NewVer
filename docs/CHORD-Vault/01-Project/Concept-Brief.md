@@ -103,7 +103,7 @@ Pipeline stages:
    separately, and the artist name never reaches the model.
 7. **Ranking**: every accepted song in the pool, not only this run's
    finds, is ranked. Theme and lyrics are compared as embeddings, combined
-   with familiarity, season and recent use.
+   with familiarity and recent use.
 8. **Sequencing**: top songs placed in the service template's slots by
    feel.
 9. **Explanation**: each pick says why it was chosen.
@@ -119,7 +119,7 @@ Pipeline stages:
 Starting score, with hand-tuned weights:
 
 ```
-score = w1·relevance + w2·familiarity + w3·season − w4·recency
+score = w1·relevance + w2·familiarity − w3·recency
 ```
 
 ## Playback, chord sheets and keys

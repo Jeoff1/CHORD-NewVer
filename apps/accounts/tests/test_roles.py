@@ -97,7 +97,6 @@ class LevelsTests(TestCase):
             # Song settings are the Editor's.
             "songs.change_themetag": editor,
             "worship.change_suggestionsettings": editor,
-            "worship.add_season": editor,
             # The Administrator's alone.
             "occasions.view_occasion": nobody,
             "occasions.add_occasion": nobody,

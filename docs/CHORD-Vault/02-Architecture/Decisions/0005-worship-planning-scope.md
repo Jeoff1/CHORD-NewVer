@@ -34,9 +34,9 @@ finished and polished before any supporting module (`AGENTS.md`).
 - **Default roles now:** Administrator, Office Staff, Pastoral Staff,
   Worship Leader, Team Member.
 - **Kept:** [[0001-configure-behavior-not-identity]] still governs every
-  feature. Service templates, song slots, theme tags, seasons, team parts,
-  search genres and ranking weights are church settings with neutral
-  defaults.
+  feature. Service templates, song slots, theme tags, team parts, search
+  genres and ranking weights are church settings with neutral defaults.
+  (Seasons were one too until 3 Dec 2026, when the owner retired them.)
 
 ## Where CHORD departs from the brief's suggested stack
 

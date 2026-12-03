@@ -578,7 +578,7 @@ Decided by the owner on 2026-11-24:
 - **Signing in is enough** to request: no Member record is needed.
 
 The rules:
-- An Occasion records its type, date and time, length, who it is for, the officiant (a user), the venue, notes, and whether it is cancelled.
+- An Occasion records its type, date and time, length, who it is for, the officiant (a user with a System Role since 3 Dec 2026), the venue, notes, and whether it is cancelled.
 - **Occasion Request:** a signed-in person with `occasions.request_occasion` asks for an active type, a date and time that hasn't passed, who it is for, and a note. It is **Pending**, then **Approved** or **Declined** (with a reason); the requester may withdraw it while Pending.
 - **Approving is a permission**, `occasions.approve_occasion` (Pastoral Staff by default, and the Administrator). Approving books the Occasion; the approver may change the date and time first.
 - **Booked times:** every worship service books its template's usual length, and every Occasion its own length. Adding, moving, requesting or approving an Occasion that overlaps a booking that isn't cancelled is refused, naming the clash only for people who may see it.
@@ -1147,7 +1147,7 @@ naming of 27 Nov.
   stays; the rest of the public pages say booking ("Request booking",
   "takes booking requests").
 - **Worship services in Settings:** the Settings hub's Worship group for
-  service templates, seasons and the Bible is called "Worship services"
+  service templates and the Bible is called "Worship services"
   (was "Services").
 - **Labels only:** the code, routes, models and data keep the name
   Occasions. Migrations `occasions.0006` and `church.0006` change only
@@ -1192,6 +1192,33 @@ naming of 27 Nov.
 - Tests: `test_my_requests_admin.py`, `test_officials.py`,
   `test_public_calendar.py`, `test_premade_templates.py`,
   `test_dashboard_screen.py`, `test_role_management.py`.
+
+#### Officiants need a System Role (the owner, 3 Dec 2026)
+
+- **Who can be chosen:** the church's active people with a System Role
+  there. A church member with no role can't be, whatever their Ministries
+  (which are only labels): a pastor with no role is given one first, such as
+  Viewer. A role in another church doesn't count.
+- **Where:** accepting a request, New booking and Edit booking. The server
+  refuses it too. The field stays optional.
+- An officiant who later loses their role stays on their booking until
+  someone changes it. No model change or migration.
+- Tests: `test_occasions.py`.
+
+#### Seasons retired (the owner, 3 Dec 2026)
+
+- **Gone from the interface:** Settings > Worship > Seasons and its pages
+  (404), Season weight in Suggestion settings, the rows in the permission
+  matrix, the "Suits the season" reason and the landing page's wording.
+- **Gone from the ranking:** the score is
+  `w1·relevance + w2·familiarity − w3·recency`, and season isn't a feature
+  for Phase 9. No church had a season, so every season score was 0 and no
+  ranking changes. This replaces the season parts of Phase 5.
+- **Kept:** the `Season` model and table, `weight_season`, and the `season`
+  columns (always 0), so it can be brought back; the unused form and list
+  page were removed, as with sermon series. `worship 0021` removes only the
+  permissions and sets the columns' default; no data changes.
+- Tests: `test_suggestion_views.py` (`SeasonsRetiredTests`).
 
 #### Members who only ask for bookings (UI/UX owner, 3 Dec 2026)
 
@@ -2272,7 +2299,7 @@ playing part of it, the pages and the notice, chord sheets as usual).
 
 ### Keep Spotify data out of training
 
-- Training features may include only: lyrics-based scores (embedding similarity, raw model worship score, tag scores), the church's own data (team knows, usage, season, slot), and feedback labels (kept, swapped, removed).
+- Training features may include only: lyrics-based scores (embedding similarity, raw model worship score, tag scores), the church's own data (team knows, usage, slot), and feedback labels (kept, swapped, removed).
 - Never use as a training feature: the Spotify artist name, title, album, track ID, length, the Trusted Artist bonus, or any score that includes the bonus. Use `worship_model_score`, not the adjusted score. The same holds for the rule for artists not on the Trusted Artists list, which version of a song was kept, and the genre-filter record on a Search Run.
 
 Test: the feature list used for training contains none of the forbidden fields.

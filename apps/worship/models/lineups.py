@@ -227,7 +227,6 @@ class SuggestionFeedback(models.Model):
         "relevance",
         "match",
         "familiarity",
-        "season",
         "recency",
         "worship_model_score",
         "team_knows",
@@ -251,7 +250,7 @@ class SuggestionFeedback(models.Model):
     )
     # ... and the church's own data.
     familiarity = models.FloatField()
-    season = models.FloatField()
+    season = models.FloatField(default=0)  # retired, like Season: always 0
     recency = models.FloatField()
     team_knows = models.BooleanField()
     slot_feel = models.CharField(

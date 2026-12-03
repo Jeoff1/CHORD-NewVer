@@ -4,12 +4,13 @@ them (Design-Decisions, Phase 5)."""
 
 import datetime
 
-from django.test import TestCase, override_settings
-from django.urls import reverse
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 from apps.accounts.models import Role
 from apps.audit.models import AuditEvent
+from apps.core.settings_menu import SettingsMenu
 from apps.core.testing import (
     complete_setup,
     first_church,
@@ -21,13 +22,18 @@ from apps.core.testing import (
     make_user,
 )
 from apps.songs.models import Song, SpotifyLimit, ThemeTag
-from apps.worship.models import SearchRun, Season, Suggestion, SuggestionSettings
+from apps.worship.forms import SuggestionSettingsForm
+from apps.worship.models import (
+    SearchRun,
+    Season,
+    Suggestion,
+    SuggestionFeedback,
+    SuggestionSettings,
+)
 
 Status = SearchRun.Status
 SPOTIFY_KEYS = {"SPOTIFY_CLIENT_ID": "id", "SPOTIFY_CLIENT_SECRET": "secret"}
 SETTINGS = reverse("worship:suggestion_settings")
-SEASONS = reverse("worship:seasons_list")
-NEW_SEASON = reverse("worship:seasons_create")
 
 
 def url(service, name):
@@ -54,7 +60,6 @@ def finished_run(service, **fields):
             score=1.0 / rank,
             relevance=1.0,
             familiarity=0,
-            season=0,
             recency=0,
             slot=slot,
             reasons=[f"Its lyrics match the theme closely (song {rank})."],
@@ -77,7 +82,6 @@ class SuggestionViewTestCase(TestCase):
                 "worship.change_theme",
                 "worship.suggest_songs",
                 "worship.view_searchrun",
-                "worship.view_season",
                 "worship.view_lineup",
                 "worship.add_lineup",
                 "worship.change_lineup",
@@ -269,7 +273,6 @@ class SuggestTests(SuggestionViewTestCase):
         for page in ("suggest", "suggestions"):
             self.assertEqual(self.client.get(url(self.service, page)).status_code, 404)
         self.assertEqual(self.client.get(SETTINGS).status_code, 404)
-        self.assertEqual(self.client.get(SEASONS).status_code, 404)
 
 
 class SuggestionSettingsTests(SuggestionViewTestCase):
@@ -281,7 +284,6 @@ class SuggestionSettingsTests(SuggestionViewTestCase):
             "market": "ph",
             "weight_relevance": 1.0,
             "weight_familiarity": 0.5,
-            "weight_season": 0.2,
             "weight_recency": 0.4,
             "weight_feel": 0.2,
             "repeat_window_weeks": 6,
@@ -297,7 +299,6 @@ class SuggestionSettingsTests(SuggestionViewTestCase):
             {
                 "relevance": 1.0,
                 "familiarity": 0.2,
-                "season": 0.15,
                 "recency": 0.3,
                 "feel": 0.15,
             },
@@ -320,7 +321,7 @@ class SuggestionSettingsTests(SuggestionViewTestCase):
 
     def test_bad_values_are_refused(self):
         self.client.force_login(self.leader)
-        response = self.client.post(SETTINGS, self.data(market="P1", weight_season=11))
+        response = self.client.post(SETTINGS, self.data(market="P1", weight_recency=11))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "two-letter country code")
         self.assertEqual(SuggestionSettings.load(first_church()).market, "")
@@ -330,74 +331,64 @@ class SuggestionSettingsTests(SuggestionViewTestCase):
             self.client.force_login(user)
             self.assertEqual(self.client.get(SETTINGS).status_code, 403)
 
-    def test_the_settings_hub_links_the_new_pages(self):
-        self.client.force_login(self.leader)
-        response = self.client.get(SETTINGS)
-        self.assertContains(response, SEASONS)
 
+class SeasonsRetiredTests(SuggestionViewTestCase):
+    """Seasons are gone from the interface and the ranking (the owner, 3 Dec
+    2026); the model and its table stay."""
 
-class SeasonTests(SuggestionViewTestCase):
-    def data(self, **overrides):
-        data = {
-            "name": "Harvest time",
-            "starts_on": "2026-11-01",
-            "ends_on": "2026-11-30",
-            "tags": [ThemeTag.objects.get(name="Thanksgiving").pk],
-            "description": "",
-            "sort_order": 0,
-            "is_active": "on",
-        }
-        data.update(overrides)
-        return data
-
-    def test_none_are_defined_at_first(self):
-        self.assertFalse(Season.objects.exists())
-
-    def test_the_worship_leader_adds_a_season_with_its_tags(self):
-        self.client.force_login(self.leader)
-        response = self.client.post(NEW_SEASON, self.data())
-        self.assertRedirects(response, SEASONS)
-        season = Season.objects.get()
-        self.assertEqual([tag.name for tag in season.tags.all()], ["Thanksgiving"])
-        self.assertTrue(
-            AuditEvent.objects.filter(action=AuditEvent.Action.CREATED).exists()
+    def setUp(self):
+        super().setUp()
+        thanksgiving = ThemeTag.objects.get(name="Thanksgiving")
+        today = self.service.local_date
+        self.season = Season.objects.create(
+            church=first_church(), name="Harvest time", starts_on=today, ends_on=today
         )
-        listing = self.client.get(SEASONS)
-        self.assertContains(listing, "Nov 1 to Nov 30, 2026")
-        self.assertContains(listing, "Thanksgiving")
+        self.season.tags.set([thanksgiving])
 
-    def test_a_dated_season_must_end_after_it_starts(self):
-        self.client.force_login(self.leader)
-        response = self.client.post(NEW_SEASON, self.data(ends_on="2026-10-01"))
-        self.assertContains(response, "must end on or after its start")
-        self.assertFalse(Season.objects.exists())
+    def test_no_page_mentions_seasons(self):
+        finished_run(self.service)
+        admin = make_administrator()
+        self.client.force_login(admin)
+        request = RequestFactory().get("/")
+        request.user, request.church = admin, admin.current_church
+        pages = [
+            page.url
+            for category in SettingsMenu(request).categories
+            for page in category.pages
+        ]
+        self.assertIn(SETTINGS, pages)
+        pages += [
+            reverse("landing"),
+            reverse("accounts:permission_matrix"),
+            reverse("audit:log"),
+            url(self.service, "lineup"),
+        ]
+        for page in pages:
+            with self.subTest(page):
+                response = self.client.get(page, follow=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("season", response.content.decode().lower())
+                self.assertNotContains(response, "Harvest time")
 
-    def test_a_yearly_season_may_run_over_the_new_year(self):
-        self.client.force_login(self.leader)
-        self.client.post(
-            NEW_SEASON,
-            self.data(
-                starts_on="2026-12-01", ends_on="2026-01-06", repeats_yearly="on"
-            ),
-        )
-        season = Season.objects.get()
-        self.assertTrue(season.repeats_yearly)
-        self.assertContains(self.client.get(SEASONS), "every year")
+    def test_the_old_address_is_gone(self):
+        self.client.force_login(make_administrator())
+        for page in ("", "new/", f"{self.season.pk}/"):
+            response = self.client.get(f"/worship/settings/seasons/{page}")
+            self.assertEqual(response.status_code, 404, page)
+        with self.assertRaises(NoReverseMatch):
+            reverse("worship:seasons_list")
 
-    def test_a_season_needs_a_tag(self):
-        self.client.force_login(self.leader)
-        response = self.client.post(NEW_SEASON, self.data(tags=[]))
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(Season.objects.exists())
+    def test_nobody_holds_a_permission_for_them(self):
+        for key in ("administrator", "scheduler_editor", "editor"):
+            user = make_user(role=key)
+            for action in ("view", "add", "change"):
+                self.assertFalse(user.has_perm(f"worship.{action}_season"), key)
 
-    def test_editors_keep_seasons_and_the_team_does_not_see_them(self):
-        self.client.force_login(self.leader)
-        self.assertEqual(self.client.get(SEASONS).status_code, 200)
-        self.assertEqual(self.client.get(NEW_SEASON).status_code, 200)
-        self.client.force_login(make_user(role="scheduler"))
-        self.assertEqual(self.client.get(SEASONS).status_code, 403)
-        self.client.force_login(self.team_member)
-        self.assertEqual(self.client.get(SEASONS).status_code, 403)
+    def test_the_weight_is_not_a_setting_and_not_in_the_ranking(self):
+        self.assertNotIn("weight_season", SuggestionSettingsForm().fields)
+        options = SuggestionSettings.load(first_church())
+        self.assertNotIn("season", options.weights())
+        self.assertNotIn("season", SuggestionFeedback.FEATURES)
 
 
 class DefaultRoleTests(TestCase):
@@ -417,10 +408,9 @@ class DefaultRoleTests(TestCase):
             self.assertNotIn("worship.suggest_songs", granted, key)
             self.assertNotIn("worship.view_searchrun", granted, key)
 
-    def test_the_editor_owns_the_suggestion_settings_and_seasons(self):
+    def test_the_editor_owns_the_suggestion_settings(self):
         granted = self.permissions("editor")
         self.assertIn("worship.change_suggestionsettings", granted)
-        self.assertIn("worship.add_season", granted)
         self.assertNotIn(
             "worship.change_suggestionsettings", self.permissions("scheduler")
         )

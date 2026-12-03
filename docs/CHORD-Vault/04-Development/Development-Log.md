@@ -2,6 +2,20 @@
 
 Newest entries first. Template: `Templates/Development-Log-Entry`.
 
+## 2026-12-03: Officiants need a System Role; Seasons retired (branch `last-minute-officiant-seasons`)
+
+- **Why:** the owner asked for both. Their answers are in [[Design-Decisions]],
+  "Officiants need a System Role" and "Seasons retired".
+- **What changed:** `occasions.forms.officiants` lists only people with a System
+  Role, on the accept form, New booking and Edit booking. Seasons left Settings,
+  Suggestion settings, the permissions, the ranking and the landing page; the
+  table stays (`worship 0021`: permissions and column defaults only). `AGENTS.md`,
+  `README.md`, [[workflow-spec]], [[Concept-Brief]], [[Glossary]],
+  [[0005-worship-planning-scope]], [[Worship]] and [[Occasions]] updated.
+- **Checks:** the full `scripts/check.ps1` passed (2,029 tests, 97% coverage). A test
+  opens every Settings page, the landing page, the permission matrix, the audit
+  log and the lineup page, and none mentions seasons. Not checked in a browser.
+
 ## 2026-12-03: UI/UX v6 merged (branch `merge-joy-ui-ux-v6`)
 
 - **Why:** the owner asked to check and merge `joy-ui-ux-v6`.

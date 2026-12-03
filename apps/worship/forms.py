@@ -1,14 +1,12 @@
 import re
 
 from django import forms
-from django.db.models import Q
 from django.forms import inlineformset_factory
 
 from apps.church.scoping import ChurchFormMixin
 from apps.core.storage import PrivateFileInput
 from apps.core.widgets import MomentField
 from apps.songs.forms import OwnSongForm
-from apps.songs.models import ThemeTag
 
 from . import bible, editions, sermons
 from .bible import files as bible_files
@@ -17,7 +15,6 @@ from .models import (
     Bible,
     BibleSettings,
     LineupItem,
-    Season,
     ServiceTemplate,
     SuggestionSettings,
     TemplateSlot,
@@ -410,7 +407,6 @@ class SuggestionSettingsForm(forms.ModelForm):
             "market",
             "weight_relevance",
             "weight_familiarity",
-            "weight_season",
             "weight_recency",
             "weight_feel",
             "repeat_window_weeks",
@@ -426,48 +422,6 @@ class SuggestionSettingsForm(forms.ModelForm):
     def clean_search_genres(self):
         genres = [g.strip() for g in self.cleaned_data["search_genres"].split(",")]
         return ", ".join(g for g in genres if g)
-
-
-class SeasonForm(ChurchFormMixin, forms.ModelForm):
-    class Meta:
-        model = Season
-        fields = [
-            "name",
-            "starts_on",
-            "ends_on",
-            "repeats_yearly",
-            "tags",
-            "description",
-            "sort_order",
-            "is_active",
-        ]
-        widgets = {
-            "starts_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-            "ends_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-            "tags": forms.CheckboxSelectMultiple,
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        current = (
-            list(self.instance.tags.values_list("pk", flat=True))
-            if self.instance.pk
-            else []
-        )
-        self.fields["tags"].queryset = ThemeTag.objects.for_church(self.church).filter(
-            Q(is_active=True) | Q(pk__in=current)
-        )
-
-    def clean(self):
-        cleaned = super().clean()
-        starts, ends = cleaned.get("starts_on"), cleaned.get("ends_on")
-        if starts and ends and ends < starts and not cleaned.get("repeats_yearly"):
-            self.add_error(
-                "ends_on",
-                "The season must end on or after its start. A yearly season may "
-                "run over the new year.",
-            )
-        return cleaned
 
 
 class LineupOwnSongForm(OwnSongForm):

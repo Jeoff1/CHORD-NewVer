@@ -7,11 +7,13 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts import roles
+from apps.accounts.models import Membership, Role
 from apps.audit.models import AuditEvent
 from apps.church.modules import MODULES_BY_CODE
 from apps.core.testing import (
     complete_setup,
     first_church,
+    make_church,
     make_occasion,
     make_occasion_type,
     make_service,
@@ -19,6 +21,7 @@ from apps.core.testing import (
 )
 from apps.notifications.models import Notification
 from apps.occasions import rules
+from apps.occasions.forms import OFFICIANT_HELP
 from apps.occasions.models import Occasion, OccasionRequest, OccasionType
 from apps.worship.forms import MOMENT_FORMAT
 from apps.worship.scheduling import church_time_zone
@@ -436,6 +439,76 @@ class RequestPageTests(OccasionTestCase):
             ),
         )
         self.assertContains(self.client.get(response["Location"]), "Requested")
+
+    def test_only_people_with_a_role_can_be_the_officiant(self):
+        """The accept form, New booking and Edit booking (3 Dec 2026)."""
+        elsewhere = make_church("Zebulon Chapel")
+        # A role in another church doesn't count in this one.
+        Membership.objects.create(
+            user=self.member,
+            church=elsewhere,
+            role=Role.objects.get(church=elsewhere, key=roles.SCHEDULER),
+        )
+        record = self.ask()
+        occasion = make_occasion(self.wedding, starts_at=soon(days=20))
+        addresses = {
+            "accept": self.decide_url(record),
+            "new": reverse("occasions:create"),
+            "edit": reverse(
+                "occasions:update", kwargs={"public_id": occasion.public_id}
+            ),
+        }
+        self.client.force_login(self.pastor)
+        for name, address in addresses.items():
+            with self.subTest(name):
+                page = self.client.get(address)
+                form = page.context.get("approve_form") or page.context["form"]
+                people = set(form.fields["officiant"].queryset)
+                self.assertEqual(people, {self.pastor, self.team})
+                self.assertContains(page, OFFICIANT_HELP)
+                refused = self.client.post(
+                    address,
+                    {
+                        "action": "approve",
+                        "occasion_type": self.wedding.pk,
+                        "starts_at": form_moment(soon(days=25)),
+                        "occasion_for": "Ana and Ben",
+                        "officiant": self.member.pk,
+                    },
+                )
+                self.assertContains(refused, "Select a valid choice")
+        record.refresh_from_db()
+        self.assertTrue(record.is_pending)
+        self.assertFalse(Occasion.objects.filter(officiant=self.member).exists())
+        # Still optional, and anyone with a role may be chosen.
+        self.client.post(
+            addresses["accept"],
+            {
+                "action": "approve",
+                "starts_at": form_moment(record.starts_at),
+                "officiant": self.team.pk,
+            },
+        )
+        record.refresh_from_db()
+        self.assertEqual(record.occasion.officiant, self.team)
+
+    def test_an_officiant_who_lost_their_role_stays_on_their_booking(self):
+        occasion = make_occasion(self.wedding, starts_at=soon(), officiant=self.member)
+        self.client.force_login(self.pastor)
+        self.client.post(
+            reverse("occasions:update", kwargs={"public_id": occasion.public_id}),
+            {
+                "occasion_type": self.wedding.pk,
+                "starts_at": form_moment(soon()),
+                "length_minutes": 120,
+                "occasion_for": "Ana and Ben",
+                "officiant": self.member.pk,
+                "venue": "The hall",
+            },
+        )
+        occasion.refresh_from_db()
+        self.assertEqual(occasion.officiant, self.member)
+        self.assertEqual(occasion.venue, "The hall")
 
     def test_a_clashing_approval_shows_the_refusal(self):
         record = self.ask(starts_at=soon(hour=10))

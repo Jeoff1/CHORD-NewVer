@@ -37,7 +37,6 @@ SETTINGS_AUDIT_FIELDS = {
     "Market": "market",
     "Theme match weight": "weight_relevance",
     "Familiarity weight": "weight_familiarity",
-    "Season weight": "weight_season",
     "Recent use weight": "weight_recency",
     "Feel mismatch weight": "weight_feel",
     "Repeat window (weeks)": "repeat_window_weeks",
@@ -193,8 +192,8 @@ class SuggestionSettingsView(WorshipMixin, FormPageMixin, UpdateView):
     page_title = "Suggestion settings"
     intro = (
         "How songs are found on Spotify and ranked for a service's theme. "
-        "Ranking adds the weighted theme match, familiarity and season fit, "
-        "and takes away for recent use."
+        "Ranking adds the weighted theme match and familiarity, and takes "
+        "away for recent use."
     )
     success_url = reverse_lazy("worship:suggestion_settings")
 

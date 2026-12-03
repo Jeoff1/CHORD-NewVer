@@ -6,7 +6,7 @@ lineup, and the team sees the confirmed songs with their keys.
 
 CHORD works for any Christian church and never asks for a denomination:
 what differs between churches (kinds of service, song slots, theme tags,
-seasons, wording) is set by each church.
+wording) is set by each church.
 
 ## What it does
 

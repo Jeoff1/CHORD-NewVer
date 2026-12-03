@@ -146,14 +146,14 @@ Spotify safeguards in `apps/songs`):
 
 - **Suggestion Settings** (`models/suggestions.py`, one row per church): search
   genres (default "worship"), phrases per theme (4), pages per phrase (2),
-  market, the four ranking weights (theme match 1.0, familiarity 0.2,
-  season 0.15, recent use 0.3; recalibrated on 2026-11-18 for the fixed
+  market, the three ranking weights (theme match 1.0, familiarity 0.2,
+  recent use 0.3; recalibrated on 2026-11-18 for the fixed
   relevance scale), the feel mismatch weight (0.15), the repeat window
   (4 weeks) and how many ranked songs a run keeps (20). Edited at
   Settings → Suggestion settings; changes are audited.
-- **Season**: a church-edited list with dates (once, or every year, which
-  may run over the new year) and the Theme Tags that suit it. None at
-  first, so season fit plays no part until the church adds one.
+- **Season** (retired, 3 Dec 2026): no page, permission or ranking uses it.
+  Kept in the database only: the `Season` model, the `weight_season` setting,
+  and the `season` columns of suggestions and feedback (always 0).
 - **Search Run**: one search for a service's songs: status, progress and
   stage, phrases, pages read, songs found, added, analysed and ranked, the
   weights used, Spotify requests and every 429 met, whether Spotify was
@@ -174,7 +174,7 @@ Spotify safeguards in `apps/songs`):
   5. lyrics from LRCLIB for songs new to the pool;
   6. analysis of every pool song not yet analysed by the current engine;
   7. ranking of every accepted song in the pool (`ranking.py`):
-     `w1·relevance + w2·familiarity + w3·season − w4·recency`. Relevance is
+     `w1·relevance + w2·familiarity − w3·recency`. Relevance is
      the cosine of theme and lyrics embeddings on a fixed scale: the
      engine's `similarity_range` (0.20 to 0.60 for all-MiniLM-L6-v2) maps
      to 0 to 1, clipped. Its label is fixed too: "closely" from a cosine of
@@ -252,13 +252,12 @@ Spotify safeguards in `apps/songs`):
     the song is analysed again), or mark it "Not a worship song" (it
     counts as Reviewed and leaves the lineup). Both are audited, and the
     lineup is placed again at once (HTMX);
-  - settings: Seasons and Suggestion settings, as tabs beside the other
-    worship settings.
+  - settings: Suggestion settings, beside the other worship settings.
 - Team members never see suggestions: the panel and its URLs need
   `worship.suggest_songs`, which the Scheduler and the Editor (and the
   Administrator) hold.
 - Tests: `apps/worship/tests/` (`test_suggestion_rules.py`: phrases,
-  ranking, labels, versions, placement, seasons;
+  ranking, labels, versions, placement;
   `test_suggesting.py`, `test_suggestion_views.py`).
 
 Built in Phase 6, part A (2026-11-19), **lineups** ([[Design-Decisions]],
@@ -344,7 +343,7 @@ Built in Phase 6, part B (2026-11-19), **feedback, usage and reports**:
   run and its rank, and only the
   features Phase 9 may train on (`SuggestionFeedback.FEATURES`):
   - relevance, the raw match, and the model's worship score (lyrics);
-  - familiarity, season, recency, "the team knows it", and the slot's
+  - familiarity, recency, "the team knows it", and the slot's
     feel (the church's data).
 
   No Spotify field, no Trusted Artist bonus or score with it, no version
@@ -833,7 +832,6 @@ in pop-ups. Saving the theme or confirming stays on the step.
 | `songs.*_themetag`, `*_trustedartist`        | The song settings lists                  |
 | `worship.suggest_songs`                      | The suggestions panel; asking for suggestions |
 | `worship.view_searchrun`                     | "About this search" in the panel         |
-| `worship.*_season`                           | The Seasons list                         |
 | `worship.change_suggestionsettings`          | Suggestion settings                      |
 | `songs.change_worshipchecksettings`          | Worship check settings                   |
 | `worship.suggest_songs` and `songs.change_song` | One-click corrections in the panel    |
@@ -863,7 +861,7 @@ System Roles ([[Accounts]], [[0016-system-roles-and-tags]],
   never suggestions, drafts or full lyrics. Other services' pages are 404.
 - **Scheduler** schedules services, posts themes, manages templates and
   series, and records headcounts.
-- **Editor** keeps theme tags, trusted artists, the worship check, seasons and
+- **Editor** keeps theme tags, trusted artists, the worship check and
   suggestion settings, and sees the song usage report.
 - **Both** see every lineup, drafts too, the songs and full lyrics; ask for
   suggestions, add songs and correct them (also in one click from the
@@ -877,7 +875,6 @@ System Roles ([[Accounts]], [[0016-system-roles-and-tags]],
 - Theme Tags and Trusted Artists
 - Worship Check Settings: pass mark, the rule for artists not on the
   Trusted Artists list (off by default), the stricter pass mark
-- Seasons
 - Suggestion Settings: search genres, phrases per theme, pages per
   phrase, market, ranking weights, feel mismatch weight, repeat window,
   ranked songs kept

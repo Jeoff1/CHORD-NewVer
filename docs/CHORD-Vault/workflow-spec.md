@@ -139,8 +139,8 @@ SONG SELECTION (core module)
 7. Every accepted song in the pool is ranked, not only the songs this run
    found: embedding similarity between theme and lyrics on a fixed scale
    (labelled closely, fairly well, a little, or doesn't match well), plus
-   familiarity (past usage from confirmed lineups), season fit, and a penalty
-   for recent use. Versions of one song are grouped and one is kept (the team
+   familiarity (past usage from confirmed lineups), and a penalty for recent
+   use. Versions of one song are grouped and one is kept (the team
    knows it, then reviewed, then a Trusted Artist, then the best scored); the
    pool keeps every version.
 8. Top songs are placed in service slots (opener, praise, worship, response),
@@ -194,7 +194,7 @@ SONG SELECTION (core module)
     replaced by regenerating, and songs added from the pool, leave no
     feedback; confirming again replaces it. Training uses only lyrics-based
     scores (embedding similarity, the raw model worship score, tag scores),
-    the church's own data (team knows it, usage, season, slot) and feedback
+    the church's own data (team knows it, usage, slot) and feedback
     labels.
 
 CHORDS AND PLAYBACK
@@ -348,7 +348,8 @@ OCCASIONS (Occasions module; Phase 9A, built 2026-11-24; [[0013-occasions-module
   ... come as examples, switched off), each with a usual length.
 - The pastor adds an occasion directly: its type, date and time, length,
   who it is for, the officiant, the venue and notes. It can be edited or
-  cancelled.
+  cancelled. Only someone with a System Role can be the officiant (3 Dec
+  2026).
 - A church member requests one (type, date and start time, who it is for,
   a note). Signing in is enough; no member record is needed. The request
   is Pending, then Approved or Declined (with a reason); the requester may

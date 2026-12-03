@@ -1,5 +1,5 @@
-"""Song suggestions: the church's settings for them, its seasons, and each
-search run with the songs it ranked."""
+"""Song suggestions: the church's settings for them, and each search run
+with the songs it ranked. Seasons are retired: kept here, used by nothing."""
 
 import datetime
 
@@ -63,6 +63,7 @@ class SuggestionSettings(models.Model):
     weight_familiarity = _weight(
         "Familiarity weight", 0.2, "How much songs the team knows are preferred."
     )
+    # Seasons are retired (see ``Season``): kept, on no form, used by nothing.
     weight_season = _weight(
         "Season weight", 0.15, "How much songs that fit the current season count."
     )
@@ -110,7 +111,6 @@ class SuggestionSettings(models.Model):
         return {
             "relevance": self.weight_relevance,
             "familiarity": self.weight_familiarity,
-            "season": self.weight_season,
             "recency": self.weight_recency,
             "feel": self.weight_feel,
         }
@@ -118,7 +118,11 @@ class SuggestionSettings(models.Model):
 
 class Season(ChurchChoiceItem):
     """A time of the church's year, such as a time of preparation before a
-    festival, with the Theme Tags that suit it. None are defined at first."""
+    festival, with the Theme Tags that suit it.
+
+    Retired (the owner, 3 Dec 2026): no page, permission or ranking uses it.
+    The model and its table stay, so a church's seasons would still be there
+    if it came back."""
 
     starts_on = models.DateField("Starts")
     ends_on = models.DateField("Ends")
@@ -136,7 +140,7 @@ class Season(ChurchChoiceItem):
     )
 
     class Meta(ChurchChoiceItem.Meta):
-        pass
+        default_permissions = ()
 
     def contains(self, day):
         if not self.repeats_yearly:
@@ -266,7 +270,7 @@ class Suggestion(models.Model):
     score = models.FloatField()
     relevance = models.FloatField()
     familiarity = models.FloatField()
-    season = models.FloatField()
+    season = models.FloatField(default=0)  # retired, like Season: always 0
     recency = models.FloatField()
     match = models.FloatField(
         null=True, blank=True, help_text="The raw similarity of theme and lyrics."

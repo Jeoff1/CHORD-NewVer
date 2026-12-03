@@ -8,6 +8,11 @@ development task.
 
 ## Current status
 
+**Officiants and Seasons (3 Dec 2026), branch
+`last-minute-officiant-seasons`:** only people with a System Role can be a
+booking's officiant. Seasons are gone from the interface and the song ranking;
+their table stays ([[Occasions]], [[Worship]], [[Design-Decisions]]).
+
 **Schedule reports (3 Dec 2026), branch `schedule-reports`:** four reports on
 the Reports page, each a printable monthly calendar or a list: the worship
 service schedule, what is coming up, the team's schedule and each service's

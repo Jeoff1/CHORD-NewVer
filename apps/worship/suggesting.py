@@ -53,7 +53,7 @@ from apps.songs.pool import add_from_spotify, fetch_lyrics
 from apps.songs.spotify import SpotifyClient, SpotifyError, SpotifyPaused
 
 from . import ranking, reading, scheduling, sequencing, versions
-from .models import SearchRun, Season, Suggestion, SuggestionSettings
+from .models import SearchRun, Suggestion, SuggestionSettings
 from .phrases import search_phrases
 
 logger = logging.getLogger(__name__)
@@ -158,7 +158,7 @@ class _Progress:
 def execute(run, *, spotify=None, lyrics_client=None, engine=None):
     """Carry out a claimed run to the end; it finishes done or failed.
     Everything it reads and adds belongs to the service's church: its
-    Suggestion Settings, Theme Tags, songs and seasons. Times in its
+    Suggestion Settings, Theme Tags and songs. Times in its
     messages are in that church's time zone."""
     church = run.service.church
     with timezone.override(scheduling.church_time_zone(church)):
@@ -374,20 +374,12 @@ def _rank(run, theme_vector, options, engine):
         .exclude(embedding=[])
         .prefetch_related("tags")
     )
-    seasons = [
-        season
-        for season in Season.objects.for_church(service.church)
-        .active()
-        .prefetch_related("tags")
-        if season.contains(day)
-    ]
     ranked = ranking.rank(
         songs,
         theme_vector=theme_vector,
         day=day,
         weights=run.weights,
         theme_tags=run.theme_tags,
-        seasons=seasons,
         usage=ranking.song_usage(service),
         window_weeks=options.repeat_window_weeks,
         similarity_range=getattr(engine, "similarity_range", (0.0, 1.0)),
@@ -411,7 +403,6 @@ def _rank(run, theme_vector, options, engine):
                 score=item.score,
                 relevance=item.relevance,
                 familiarity=item.familiarity,
-                season=item.season,
                 recency=item.recency,
                 match=item.match,
                 slot=placement.slot if placement else None,
