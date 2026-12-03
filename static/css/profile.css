@@ -296,3 +296,75 @@
 /* View as Visitor hides every editing tool until Exit preview (the rule was missing; UI/UX v5). */
 .pf-previewing .pf-edit { display: none !important; }
 .pf-previewing .pf-logo--editable { pointer-events: none; }
+
+/* Four sections (UI/UX v6): the tabs wrap when they don't fit, two by two on a phone, so none is cut off. */
+.pf-tabs { flex-wrap: wrap; max-width: 100%; border-radius: 26px; }
+.pf-tab { gap: .4rem; padding: 0 .75rem; }
+@media (max-width: 759.98px) {
+  .pf-layout { grid-template-columns: minmax(0, 1fr); }
+  .pf-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-tab { justify-content: center; padding: 0 .4rem; white-space: normal; line-height: 1.15; }
+}
+/* The page's links take the text's colour; these sit on a filled shape. */
+.chord-profile a.pf-btn--primary { color: #E5C690; }
+[data-bs-theme="dark"] .chord-profile a.pf-btn--primary { color: #060F00; }
+
+/* Small round tools: the calendar's arrows and a manager's tools on an official. */
+.pf-tool { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--lp-border); border-radius: 50%; background: transparent; color: var(--lp-text); cursor: pointer; transition: background-color .18s ease, border-color .18s ease; }
+.pf-tool:hover:not(:disabled):not(.is-off) { border-color: var(--lp-gold); background: var(--lp-tint); color: var(--lp-heading); }
+.pf-tool:focus-visible { outline: 3px solid var(--lp-gold); outline-offset: 2px; }
+.pf-tool:disabled, .pf-tool.is-off { opacity: .35; cursor: default; }
+.pf-tool--danger { color: var(--chord-danger-text); }
+
+/* Church Officials (UI/UX v6): equal cards with initials. */
+.pf-officials { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 1.1rem; }
+.pf-official { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: start; gap: .8rem 1rem; padding: 1.2rem; border-radius: 20px; background: var(--lp-surface); box-shadow: var(--lp-card-shadow); }
+.pf-official__mark { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--lp-green); color: var(--lp-gold); font-family: var(--lp-display); font-size: 1.25rem; font-weight: 800; box-shadow: 0 0 0 5px var(--lp-ring); }
+.pf-official__text { min-width: 0; overflow-wrap: anywhere; }
+.pf-official h3 { font-size: 1.15rem; font-weight: 800; line-height: 1.25; color: var(--lp-heading) !important; }
+.pf-official p { margin-top: .1rem; color: var(--lp-muted); }
+.pf-official.is-hidden { background: transparent; border: 1px dashed var(--lp-border); box-shadow: none; }
+.pf-official.is-hidden .pf-official__mark { opacity: .55; }
+.pf-official__hidden { display: inline-flex; align-items: center; gap: .35rem; margin-top: .25rem; font-size: .85rem; font-weight: 600; color: var(--lp-accent-text); }
+.pf-official__tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; padding-top: .8rem; border-top: 1px solid var(--lp-border); }
+.pf-official__tools form { margin: 0; }
+.pf-empty--after { margin-top: 1.1rem; }
+
+/* The public calendar (UI/UX v6). */
+.pf-cal { padding: 1.1rem 1.2rem 1.3rem; border-radius: 20px; background: var(--lp-surface); box-shadow: var(--lp-card-shadow); }
+.pf-cal__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .6rem; }
+.pf-cal__title { font-size: 1.2rem; font-weight: 800; color: var(--lp-heading) !important; }
+.pf-cal__grid { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-variant-numeric: tabular-nums; }
+.pf-cal__grid th { padding: .35rem 0; font-size: .78rem; font-weight: 700; letter-spacing: .04em; color: var(--lp-muted); }
+.pf-cal__grid td { height: 48px; padding: 2px; color: var(--lp-muted); }
+.pf-cal__grid td > * { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.pf-cal__grid .is-today > * { box-shadow: inset 0 0 0 2px var(--lp-gold); color: var(--lp-heading); font-weight: 700; }
+.pf-cal__day { background: #173630; font-weight: 800; text-decoration: none; transition: transform .15s ease; }
+.chord-profile .pf-cal__grid a.pf-cal__day { color: #E5C690; }
+.pf-cal__day:hover { transform: scale(1.08); }
+.pf-cal__day:focus-visible { outline: 3px solid var(--lp-gold); outline-offset: 2px; }
+[data-bs-theme=dark] .pf-cal__day { background: #2E6B55; }
+[data-bs-theme=dark] .chord-profile .pf-cal__grid a.pf-cal__day { color: #F4F1F0; }
+.chord-profile .pf-cal__grid a.pf-cal__day[aria-current] { background: #E5C690; color: #173630; }
+.pf-cal__listhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; margin: 1.3rem 0 .7rem; }
+.pf-cal__listhead h3 { font-size: 1.1rem; font-weight: 800; color: var(--lp-heading) !important; }
+.pf-cal__list { display: grid; gap: .7rem; }
+.pf-cal__event { border-radius: 16px; background: var(--lp-surface); box-shadow: var(--lp-card-shadow); }
+.pf-cal__event summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .9rem; min-height: 64px; padding: .6rem 1rem .6rem .7rem; border-radius: 16px; cursor: pointer; list-style: none; }
+.pf-cal__event summary::-webkit-details-marker { display: none; }
+.pf-cal__event summary:focus-visible { outline: 3px solid var(--lp-gold); outline-offset: 2px; }
+.pf-cal__event summary > .chord-icon { color: var(--lp-muted); transition: transform .18s ease; }
+.pf-cal__event[open] summary > .chord-icon { transform: rotate(180deg); }
+.pf-cal__name { display: grid; overflow-wrap: anywhere; }
+.pf-cal__name strong { color: var(--lp-heading); }
+.pf-cal__name span { font-size: .92rem; color: var(--lp-muted); }
+.pf-cal__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: .8rem 1.2rem; margin: 0; padding: .9rem 1.1rem 1.1rem; border-top: 1px solid var(--lp-border); }
+.pf-cal__facts dt { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--lp-muted); }
+.pf-cal__facts dd { margin: 0; color: var(--lp-text); }
+.pf-cal__none { margin-top: 1.1rem !important; }
+@media (max-width: 479.98px) {
+  .pf-cal { padding: .9rem .6rem 1rem; }
+  .pf-cal__grid td { height: 44px; padding: 1px; }
+  .pf-cal__grid td > * { width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) { .pf-cal__day:hover { transform: none; } }

@@ -25,6 +25,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Role, Tag
 from apps.announcements.models import Announcement
+from apps.church.models import ChurchOfficial
 from apps.core.testing import (
     complete_setup,
     first_church,
@@ -54,6 +55,11 @@ OBJECT_URLS = {
     "accounts:user_remove": lambda o: {"pk": o["admin"].pk},
     "accounts:user_welcome": lambda o: {"pk": o["admin"].pk},
     "accounts:user_admin_access": lambda o: {"pk": o["admin"].pk},
+    "church:official_update": lambda o: {"pk": o["official"].pk},
+    "church:official_action": lambda o: {
+        "pk": o["official"].pk,
+        "action": "hide",
+    },
     "church:switch": lambda o: {"slug": o["church"].slug},
     "accounts:tags_update": lambda o: {"pk": o["person_tag"].pk},
     "accounts:tags_switch": lambda o: {"pk": o["person_tag"].pk},
@@ -247,6 +253,9 @@ def build(church, marker):
         ),
         "church": church,
         "admin": admin,
+        "official": ChurchOfficial.objects.create(
+            church=church, name=f"{marker} Person", position="Elder"
+        ),
         "person_tag": Tag.objects.for_church(church).filter(is_team_slot=False).first(),
         "notification": Notification.objects.create(
             recipient=admin, church=church, text=f"{marker} note"

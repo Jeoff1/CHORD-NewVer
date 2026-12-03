@@ -671,6 +671,15 @@ message twice, so a refresh or a later sign-in doesn't bring it back.
 
 ## The app sidebar and dashboard (redesign, 27 Nov 2026)
 
+**Since 3 Dec 2026 (UI/UX v6)** the dashboard opens with a green welcome
+banner in both modes (`.chord-dash__hello`: greeting, gold line, date and
+summary, the church illustration at the right, below the text on a phone),
+then "Overview" and the figures: the icon first, the first card green and
+the second gold. The church page has up to four tabs, which wrap (two by two
+on a phone): Announcements, Available services, Calendar (`.pf-cal`: marked
+days green, the chosen day gold, today ringed) and Church Officials
+(`.pf-official`: initials on green). Premade templates: `.chord-premade`.
+
 Every signed-in page with a church: `templates/base.html` with
 `includes/app_sidebar.html` and `includes/app_header.html`,
 `static/css/sidebar.css` and `apps/church/static/church/sidebar.js`; the
@@ -689,7 +698,9 @@ top bar.
   (below). Links in `#E6E2E1`, sub-links in
   `#A9BDB7`; the current page gold with a 4 px gold bar at the left edge.
   Categories open with a chevron (Bootstrap collapse); Management has two
-  nested groups. Settings and Sign Out sit at the foot.
+  nested groups. Settings and Sign Out sit at the foot. A main link may
+  carry a count (`.chord-sb__count`; Requests, 3 Dec 2026): the gold badge at
+  its right, or on the icon's corner when the menu is icons only.
 - **The Church Menu** (owner, 1 Dec 2026; `includes/app_sidebar.html`,
   `.chord-sb__switch-*` in `sidebar.css`): the panel gains a chevron that
   turns when open, and the gold border and tint of the link panel on hover

@@ -9,6 +9,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.views import View
 from django.views.generic import (
     CreateView,
@@ -22,14 +23,20 @@ from django.views.generic import (
 from apps.audit.models import AuditEvent
 from apps.audit.services import diff, record_change, snapshot
 from apps.church.modules import is_enabled
-from apps.church.scoping import ChurchFormKwargsMixin, ChurchScopedMixin
+from apps.church.navigation import is_ordinary_member
+from apps.church.scoping import (
+    ChurchFormKwargsMixin,
+    ChurchScopedMixin,
+    get_in_church,
+)
 from apps.core.locks import BOOKINGS, wait_for_transaction_lock
 from apps.core.storage import private_file_response
 from apps.core.views import FilteredListView, FormPageMixin
 from apps.teams.views import service_team_context
 
-from .. import bible, bookings, editions, lineups, scheduling
+from .. import bible, bookings, defaults, editions, lineups, scheduling
 from ..forms import (
+    PREMADE_PREFIX,
     AttendanceForm,
     ScheduleAheadForm,
     ServiceForm,
@@ -168,6 +175,9 @@ class CalendarView(WorshipMixin, TemplateView):
             previous_month="{}-{:02d}".format(*scheduling.shift_month(year, month, -1)),
             next_month="{}-{:02d}".format(*scheduling.shift_month(year, month, 1)),
             weekday_names=["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+            # An ordinary member's marks the days with something on (UI/UX
+            # owner, 3 Dec 2026); they open no service.
+            read_only=is_ordinary_member(self.request.user),
             can_schedule_ahead=can_schedule_ahead(self.request),
         )
         return context
@@ -268,6 +278,45 @@ class ServiceCreateView(ServiceFormMixin, CreateView):
 
     def get_page_title(self):
         return f"Add {self.worship_service_label()}"
+
+    def may_use_premade(self):
+        return self.request.user.has_perm("worship.add_servicetemplate")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["offer_premade"] = self.may_use_premade()
+        return kwargs
+
+    def post(self, request, *args, **kwargs):
+        """A premade template chosen becomes the church's own, and the
+        service uses it; nothing is kept when the service isn't saved."""
+        choice = request.POST.get("template", "")
+        if not (choice.startswith(PREMADE_PREFIX) and self.may_use_premade()):
+            return super().post(request, *args, **kwargs)
+        with transaction.atomic():
+            template = defaults.make_from_premade(
+                request.church, choice.removeprefix(PREMADE_PREFIX), request.user
+            )
+            data = request.POST.copy()
+            data["template"] = str(template.pk) if template else ""
+            request.POST = data
+            response = super().post(request, *args, **kwargs)
+            if response.status_code != 302:
+                # Not saved: show the form again with the premade choice.
+                transaction.set_rollback(True)
+                form = response.context_data["form"]
+                form.data = data.copy()
+                form.data["template"] = choice
+                form.fields["template"].widget.premade = [
+                    each
+                    for each in defaults.PREMADE
+                    if PREMADE_PREFIX + each.key == choice
+                ] + [
+                    each
+                    for each in form.fields["template"].widget.premade
+                    if PREMADE_PREFIX + each.key != choice
+                ]
+        return response
 
     def record_saved(self):
         record_change(
@@ -546,6 +595,13 @@ class ScheduleAheadView(ChurchFormKwargsMixin, WorshipMixin, FormPageMixin, Form
 # --- Service templates -------------------------------------------------------
 
 
+def as_pk(value):
+    """``value`` as a primary key, or 404."""
+    if not value.isdecimal():
+        raise Http404("No such template.")
+    return int(value)
+
+
 class TemplateListView(WorshipMixin, ListView):
     permission_required = "worship.view_servicetemplate"
     template_name = "worship/template_list.html"
@@ -554,6 +610,12 @@ class TemplateListView(WorshipMixin, ListView):
         return ServiceTemplate.objects.for_church(self.request.church).prefetch_related(
             "slots"
         )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.user.has_perm("worship.add_servicetemplate"):
+            context["premade"] = defaults.available_premade(self.request.church)
+        return context
 
 
 class TemplateFormMixin(ChurchScopedMixin, ChurchFormKwargsMixin, WorshipMixin):
@@ -619,11 +681,76 @@ class TemplateFormMixin(ChurchScopedMixin, ChurchFormKwargsMixin, WorshipMixin):
 
 
 class TemplateCreateView(TemplateFormMixin, CreateView):
+    """Add a template: empty, or filled in from a premade one (``?premade=``)
+    or from another of the church's (``?copy=``, Duplicate). Saving makes a
+    new template with its own slots, so the first never changes."""
+
     permission_required = "worship.add_servicetemplate"
     is_edit = False
 
+    @cached_property
+    def source(self):
+        """(initial values, slots) the form starts from, or None."""
+        church, query = self.request.church, self.request.GET
+        if "copy" in query:
+            original = get_in_church(ServiceTemplate, church, pk=as_pk(query["copy"]))
+            # No usual day and time: two templates never share one.
+            initial = {
+                "name": self.free_name(original.name),
+                "description": original.description,
+                "length_minutes": original.length_minutes,
+                "sort_order": original.sort_order,
+            }
+            slots = [(slot.name, slot.feel) for slot in original.slots.all()]
+            return initial, slots
+        for premade in defaults.PREMADE:
+            if premade.key == query.get("premade"):
+                initial = {
+                    "name": self.free_name(premade.name, premade.name),
+                    "description": premade.description,
+                    "length_minutes": premade.length_minutes,
+                }
+                return initial, premade.slots
+        return None
+
+    def free_name(self, name, wanted=None):
+        """``wanted``, else "<name> (copy)", "(copy 2)" and on, not yet used."""
+        used = {
+            each.lower()
+            for each in ServiceTemplate.objects.for_church(
+                self.request.church
+            ).values_list("name", flat=True)
+        }
+        limit = ServiceTemplate._meta.get_field("name").max_length
+        candidate, n = wanted, 1
+        while candidate is None or candidate.lower() in used:
+            ending = " (copy)" if n == 1 else f" (copy {n})"
+            candidate, n = name[: limit - len(ending)] + ending, n + 1
+        return candidate
+
+    def get_initial(self):
+        initial = super().get_initial()
+        if self.source:
+            initial.update(self.source[0])
+        return initial
+
+    def get_slot_formset(self):
+        if self.request.method == "POST" or not self.source:
+            return super().get_slot_formset()
+        slots = [
+            {"name": name, "feel": feel, "position": n * 10}
+            for n, (name, feel) in enumerate(self.source[1], start=1)
+        ]
+        formset = SlotFormSet(instance=self.object, prefix="slots", initial=slots)
+        formset.extra = len(slots) + 1
+        return formset
+
     def get_page_title(self):
-        return "Add service template"
+        return (
+            "Duplicate service template"
+            if "copy" in self.request.GET
+            else ("Add service template")
+        )
 
 
 class TemplateUpdateView(TemplateFormMixin, UpdateView):

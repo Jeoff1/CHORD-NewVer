@@ -415,6 +415,7 @@ form label.chord-pick__option, .chord-pick__option { position: relative; display
 .chord-matrix thead th { position: sticky; top: 0; z-index: 2; }
 .chord-matrix tbody th[scope="row"], .chord-matrix thead th:first-child { position: sticky; left: 0; z-index: 1; min-width: 16rem; background: var(--bs-body-bg); }
 .chord-matrix thead th:first-child { z-index: 3; background: var(--bs-tertiary-bg); }
+@media (max-width: 767.98px) { .chord-matrix tbody th[scope="row"], .chord-matrix thead th:first-child { min-width: 9rem; max-width: 9rem; } }
 .chord-matrix td { text-align: center; }
 .chord-matrix .form-check-input { width: 1.3em; height: 1.3em; margin: 0; cursor: pointer; }
 .chord-matrix .form-check-input:disabled { cursor: not-allowed; }
@@ -566,3 +567,16 @@ form.form-switch[hx-post].is-saving .form-check-input { cursor: progress; }
 .chord-form-modal [data-modal-panel] .card { box-shadow: none !important; background: transparent; }
 .chord-form-modal [data-modal-panel].row > div > .card:first-of-type, .chord-form-modal [data-modal-panel] .card.border-danger { border: 0 !important; }
 .chord-form-modal [data-modal-panel].row > div > .card:first-of-type > .card-body, .chord-form-modal [data-modal-panel] .card.border-danger > .card-body { padding: 0 !important; }
+
+/* Premade service templates (UI/UX v6): cards that open the Add form filled in. */
+.chord-premade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.chord-premade li { display: flex; }
+.chord-premade__card { display: flex; flex: 1; flex-direction: column; gap: .2rem; padding: .9rem 1rem; border: 1px solid var(--bs-border-color); border-radius: 14px; background: var(--chord-raised); color: var(--bs-body-color); text-decoration: none; transition: border-color .15s ease; }
+.chord-premade__card:hover { border-color: #E5C690; color: var(--bs-body-color); }
+.chord-premade__card:focus-visible { outline: 3px solid #E5C690; outline-offset: 2px; }
+.chord-premade__name { font-weight: 700; color: var(--chord-heading); }
+.chord-premade__text { flex: 1; font-size: .9rem; color: var(--bs-secondary-color); }
+.chord-premade__meta { font-size: .85rem; font-weight: 600; }
+
+/* A member's read-only calendar marks the days with something on (UI/UX v6). */
+.chord-cal__day.has-events { background: rgba(229, 198, 144, .16); }

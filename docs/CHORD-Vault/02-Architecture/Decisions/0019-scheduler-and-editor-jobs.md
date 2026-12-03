@@ -37,7 +37,9 @@ who holds the final say in [[0008-final-say-permission]].
     (Pending or Accepted). Declining or giving away a place takes it away.
     With Teams switched off nobody is assigned, so they open every one.
   - A **church member with no role** opens none, and has the Calendar instead
-    of the services list.
+    of the services list. While Bookings is on they open it from the
+    dashboard, not the sidebar (the owner, 3 Dec 2026, agreeing to the UI/UX
+    owner's shorter menu).
   - People who plan open every one.
 - **Schedule Viewer** is merged into Viewer (the owner, 3 Dec 2026). Without
   attendance the two were the same.

@@ -17,13 +17,18 @@
   {% label "worship_service" plural=True as services_word %}
   {% label "lineup" as lineup_word %}
   <div class="chord-dash">
+    {% comment %}The welcome banner (UI/UX owner, 3 Dec 2026): the greeting, one line for what the person may do (by permission, never a role name), and an illustration of CHORD's own (static/images/dashboard/welcome.svg).{% endcomment %}
     <header class="chord-dash__hello">
+      <div class="chord-dash__hellotext">
       <h1 class="chord-dash__title">{{ greeting }}, {{ first_name }}</h1>
+      <p class="chord-dash__lead">{% if perms.church.change_churchprofile %}Here is what is happening in your church today.{% elif perms.worship.change_lineup %}Ready to plan the next {% label "worship_service" as service_word %}{{ service_word|lower }}?{% elif perms.teams.add_assignment %}Let's get the {% label "team" as team_word %}{{ team_word|lower }} ready to serve.{% elif perms.worship.record_attendance %}See the schedule and keep attendance up to date.{% elif perms.teams.view_assignment %}See where you are serving next.{% elif applicant %}Follow your requests and see what is coming up at your church.{% else %}See what is coming up at your church.{% endif %}</p>
       <p class="chord-dash__summary">
         <span class="chord-dash__date">{{ today|date:"l, F j" }}</span>
         {% if attention %}You have {{ attention|length }} thing{{ attention|length|pluralize }} to act on.{% else %}Nothing needs you right now.{% endif %}
         {% if overview.next_up %}Next: {{ overview.next_up.title }}, {{ overview.next_up.starts_at|date:"l, F j" }} at {{ overview.next_up.starts_at|date:"g:i A" }}.{% endif %}
       </p>
+      </div>
+      <img class="chord-dash__art" src="{% static 'images/dashboard/welcome.svg' %}" alt="" width="320" height="200">
     </header>
 
     {% if not church.setup_completed %}
@@ -34,7 +39,8 @@
     {% endif %}
 
     {% if overview.primary %}
-      <section class="chord-dash__overview" aria-label="Overview">
+      <section class="chord-dash__overview" aria-labelledby="overview-title">
+        <h2 id="overview-title" class="chord-dash__heading">Overview</h2>
         <div class="chord-kpis">
           {% for stat in overview.primary %}
             <a class="chord-kpi" href="{{ stat.url }}">

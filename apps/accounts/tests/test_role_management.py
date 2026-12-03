@@ -71,6 +71,44 @@ class RolesPageTests(TestCase):
             self.assertEqual(self.client.get(ROLES).status_code, 403, key)
             self.assertEqual(self.client.get(MATRIX).status_code, 403, key)
 
+    def test_nobody_else_sees_a_link_to_it(self):
+        # In Settings, for administrators only (3 Dec 2026): never in the
+        # sidebar too, so each page links to it once, in the Settings modal.
+        home, profile = reverse("home"), reverse("accounts:profile")
+        content = self.client.get(home).content.decode()
+        sidebar, settings = content.split("data-settings-modal", 1)
+        self.assertNotIn(f'href="{ROLES}"', sidebar)
+        self.assertNotIn("System Roles", sidebar)
+        self.assertEqual(settings.count(f'href="{ROLES}"'), 1)
+        for key in ("scheduler_editor", "editor", "scheduler", "viewer", None):
+            self.client.force_login(make_user(role=key))
+            for url in (home, profile):
+                with self.subTest(role=key, url=url):
+                    page = self.client.get(url)
+                    self.assertNotContains(page, f'href="{ROLES}"')
+                    self.assertNotContains(page, f'href="{MATRIX}"')
+                    self.assertNotContains(page, "System Roles")
+
+    def test_both_pages_are_in_the_settings_hub(self):
+        for url in (ROLES, MATRIX):
+            with self.subTest(url):
+                page = self.client.get(url)
+                current = page.context["settings_menu"].current
+                self.assertEqual(current.label, "System Roles")
+                self.assertEqual(current.category_title, "Members")
+                self.assertContains(page, "data-settings-content")
+                self.assertContains(page, "chord-settings-menu")
+                self.assertContains(page, '<h1 class="h3 mb-3">Settings</h1>')
+
+    def test_a_visitor_signs_in_first(self):
+        self.client.logout()
+        for url in (ROLES, MATRIX):
+            self.assertRedirects(
+                self.client.get(url),
+                f"{reverse('accounts:login')}?next={url}",
+                fetch_redirect_response=False,
+            )
+
 
 class PermissionMatrixTests(TestCase):
     def setUp(self):

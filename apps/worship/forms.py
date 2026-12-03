@@ -12,6 +12,7 @@ from apps.songs.models import ThemeTag
 
 from . import bible, editions, sermons
 from .bible import files as bible_files
+from .defaults import available_premade
 from .models import (
     Bible,
     BibleSettings,
@@ -26,6 +27,8 @@ from .models import (
 from .scheduling import MAX_WEEKS_AHEAD, church_time_zone, suggested_start
 
 MOMENT_FORMAT = "%Y-%m-%dT%H:%M"
+# Starts the value of a premade template in the template choice.
+PREMADE_PREFIX = "premade:"
 
 
 def moment_field(**kwargs):
@@ -44,6 +47,28 @@ class TemplateSelect(forms.Select):
     date when the template changes (worship/service_form.js)."""
 
     next_starts = {}
+    # Premade templates, as a group of their own for people who may add
+    # templates: choosing one makes the church's own (3 Dec 2026).
+    premade = ()
+
+    def optgroups(self, name, value, attrs=None):
+        groups = super().optgroups(name, value, attrs)
+        if self.premade:
+            index = len(groups)
+            options = [
+                self.create_option(
+                    name,
+                    f"{PREMADE_PREFIX}{each.key}",
+                    each.name,
+                    f"{PREMADE_PREFIX}{each.key}" in value,
+                    index,
+                    subindex=n,
+                    attrs=attrs,
+                )
+                for n, each in enumerate(self.premade)
+            ]
+            groups.append(("Premade templates", options, index))
+        return groups
 
     def create_option(self, name, value, *args, **kwargs):
         option = super().create_option(name, value, *args, **kwargs)
@@ -76,9 +101,11 @@ class ServiceForm(ChurchFormMixin, forms.ModelForm):
             "is_cancelled": "A cancelled service stays on the schedule, crossed out.",
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, offer_premade=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["name"].required = False
+        if offer_premade:
+            self.fields["template"].widget.premade = available_premade(self.church)
         self.fields["template"].queryset = ServiceTemplate.objects.for_church(
             self.church
         ).usable(self.instance.template_id)

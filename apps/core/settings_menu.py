@@ -18,8 +18,9 @@ from django.urls import reverse
 
 CATEGORIES = (
     ("general", "General"),
-    # Users, roles and the Audit log left the hub for the sidebar's Members
-    # category (28 Nov 2026): they are records to manage, not settings.
+    # Users and the Audit log left the hub for the sidebar's Members category
+    # (28 Nov 2026): they are records to manage, not settings. System Roles
+    # are fixed and only seen, so they are here (3 Dec 2026).
     ("members", "Members"),
     ("worship", "Worship"),
     ("teams_occasions", "Teams and bookings"),

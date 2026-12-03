@@ -912,6 +912,9 @@ updated `test_members_screen.py`, `apps/teams/tests/test_views.py` and
 
 #### Users, roles and the Audit log move under Members (the owner, 28 Nov 2026)
 
+> **Changed on 2026-12-03:** System Roles are in Settings again ("SE
+> consultation, second round").
+
 - **Design change:** Users, Roles and Permissions and the Audit Log left
   the Settings hub (its "People and access" category is gone) and are
   links of their own in the sidebar's Members category, after the
@@ -1067,7 +1070,8 @@ Wedding (no account made).
 Anyone who may approve booking requests (`occasions.approve_occasion`:
 every administrator, and any role the church gives that power, such as the
 pastoral staff by default) manages the incoming requests and books
-directly, so they don't get Request a Booking or My Requests. People who
+directly, so they don't get Request a Booking or My Requests (administrators
+have My Requests since 3 Dec 2026, above). People who
 may request without approving do. A permission, not a role name
 (`AGENTS.md`); the pages, routes and permissions are unchanged, so the
 pages still open by their address. Since 1 Dec 2026 ("Bookings as one
@@ -1151,6 +1155,65 @@ naming of 27 Nov.
   permission names; reversible. Tests: `test_app_shell.py`,
   `test_settings_hub.py`, `test_booking_wording.py` and the screens' tests.
 
+#### SE consultation, second round (UI/UX owner, 3 Dec 2026)
+
+- **Administrators have My Requests**, apart from All Bookings, each with its
+  own count. This changes "Request links only for people who request"
+  (28 Nov) for administrators only: people who approve and also hold
+  `church.change_churchprofile`. The other roles are unchanged. Administrators may
+  still approve their own requests, for now.
+- **Church Officials** on the church page: display only
+  ([[0022-church-officials-are-display-only]]; migration `church 0007`), for
+  people who may edit the church page (`church.change_church_page`), Temporary
+  Admin access included.
+  Photos wait for the lead developer.
+- **Public calendar** on the church page, following the church's existing
+  "Show upcoming services" setting (off by default). It shows what that
+  setting already published: date, time and kind. Read-only; no migration.
+- **Read-only calendars** (later on 3 Dec): the public one also marks
+  approved bookings, only as "Booked" and the time, as decision 0013 has
+  everyone else read them; an ordinary member's Calendar page shows names,
+  times and theme titles without links, opened from the dashboard, never the
+  sidebar. People with more permissions keep theirs. The owner kept the theme
+  titles and agreed to the shorter menu when merging (3 Dec 2026).
+- **Dashboard:** a welcome banner and clearer figures; nothing removed.
+- **System Roles** move from the sidebar to Settings > Members (not in
+  both), with the permission matrix, changing "Users, roles and the Audit
+  log move under Members" (28 Nov) for System Roles only. Still for
+  administrators only (`accounts.view_role`): hidden from everyone else and
+  403 by address; the tests cover every level. Nothing else about them
+  changed.
+- **Service templates:** premade ones and Duplicate, for people who may add
+  templates. Duplicates leave the usual day and time blank.
+- **The "abc" test** (`test_storage.py`): it checked that a private folder
+  named "abc" isn't shown, but a static file's `?v=` code is hexadecimal and
+  came to hold "abc". The folder in the test is now "qxz", which such a code
+  can't hold. The check is as strict as before; no app code changed.
+- Tests: `test_my_requests_admin.py`, `test_officials.py`,
+  `test_public_calendar.py`, `test_premade_templates.py`,
+  `test_dashboard_screen.py`, `test_role_management.py`.
+
+#### Members who only ask for bookings (UI/UX owner, 3 Dec 2026)
+
+Replaces the Planning and My Requests links of people who only request
+(below) with a menu about their own requests.
+
+- **Who:** people holding nothing beyond a church member's permissions, at
+  a church with Bookings on. Judged by permissions, never a role name; no
+  System Role's menu changes, and no permission changes.
+- **Menu:** Dashboard, Requests (a main link with their pending count),
+  Announcements, Settings, Sign Out. Upcoming services and View calendar
+  stay on the dashboard.
+- **Requests** shows their requests at every church, each with the church's
+  name, its status and View Church (hidden while that page is private).
+- **The church panel** names and opens the church of their latest request,
+  else the Current Church. A member of two churches keeps the Church Menu
+  for switching; its "View <church>" follows the latest request.
+- **Request a booking** stays, and books at the Current Church; its button
+  names that church when the panel names another.
+- No model change or migration. Tests: `test_applicant_menu.py`,
+  `test_app_shell.py`.
+
 #### Bookings as one page (the owner, 1 Dec 2026)
 
 The owner wanted New Booking and Booking Requests inside All Bookings, not
@@ -1161,7 +1224,7 @@ the form at a time.
   is the current page on every Bookings page (list, a booking, Edit, the
   requests, deciding one, My requests). People who don't see the church's
   bookings (`occasions.view_occasion`; a Church Member by default) only
-  ask, so their one link is **My Requests**. The waiting-requests count
+  ask, so their one link was **My Requests** (Requests since 3 Dec, above). The waiting-requests count
   moved from Booking Requests to that link.
 - **Tabs:** the Bookings page's segmented filter holds **Upcoming**,
   **Past**, **Requests** (people who approve, with the waiting count) and
@@ -1964,7 +2027,7 @@ on branch `system-roles-and-tags`, pushed as `system-roles-tags-update`.
      services they are assigned to; on the team.
 - **Fixed:** churches can't add, rename or delete a level or change its
   permissions; `roles.sync_levels` resets each church's rows after every
-  migration. The Roles page ("System Roles" in the sidebar) is a ranked
+  migration. The Roles page ("System Roles" in Settings since 3 Dec 2026) is a ranked
   ladder of cards with each level's count and a card saying everyone is a
   church member; the permission matrix is read-only, with a Church member
   column. Administrators only.
@@ -2065,7 +2128,8 @@ The owner's choices:
   scheduled service on it. A Viewer opens only the services they are assigned
   to (Pending or Accepted), and only those are in their services list and
   dashboard. A default member opens none: the services list leads to the
-  Calendar, and the dashboard names services without links. A swap a Viewer can
+  Calendar, which they open from the dashboard while Bookings is on, and the
+  dashboard names services without links. A swap a Viewer can
   take is named on My schedule but opens only once taken.
 - **Schedule Viewer** is merged into Viewer (3 Dec 2026).
 

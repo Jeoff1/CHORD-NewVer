@@ -51,12 +51,31 @@
             <hr class="dropdown-divider">
             <a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:home' slug=church.slug %}?from=dashboard">{% include "includes/icons/pencil.html" with size=16 %}Edit church page</a>
             {% if perms.church.change_churchprofile %}<a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:register' %}">{% include "includes/icons/plus.html" with size=16 %}Add church</a>{% endif %}
+          {% elif applicant %}
+            {# Someone who only asks for bookings: the church of their latest request, by name (3 Dec 2026). #}
+            {% if applicant.church.show_in_directory %}
+            <hr class="dropdown-divider">
+            <a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:home' slug=applicant.church.slug %}?from=dashboard">{% include "includes/icons/arrow-up-right.html" with size=16 %}<span class="chord-sb__switch-name">View {{ applicant.church.name }}</span></a>
+            {% endif %}
           {% elif church.show_in_directory %}
             <hr class="dropdown-divider">
             <a class="dropdown-item chord-sb__switch-action" href="{% url 'churches:home' slug=church.slug %}?from=dashboard">{% include "includes/icons/arrow-up-right.html" with size=16 %}View church page</a>
           {% endif %}
         </div>
       </div>
+      {% elif applicant %}
+      {% comment %}Someone who only asks for bookings (UI/UX owner, 3 Dec 2026): the church of their latest request, else their current one; its name and its page always match, and a page that isn't public has no link.{% endcomment %}
+      {% with church=applicant.church %}
+      {% if church.show_in_directory %}
+      <a id="chord-sb-church" data-soft-sync class="chord-sb__church chord-sb__church--link" href="{% url 'churches:home' slug=church.slug %}?from=dashboard" title="Open {{ church.name }}'s public page">
+        {% include "includes/app_sidebar_church.html" with view_page=True %}
+      </a>
+      {% else %}
+      <div id="chord-sb-church" data-soft-sync class="chord-sb__church" title="{{ church.name }}">
+        {% include "includes/app_sidebar_church.html" %}
+      </div>
+      {% endif %}
+      {% endwith %}
       {% elif church.show_in_directory %}
       <a class="chord-sb__church chord-sb__church--link" href="{% url 'churches:home' slug=church.slug %}?from=dashboard" title="Open {{ church.name }}'s public page">
         {% include "includes/app_sidebar_church.html" with view_page=True %}
@@ -70,6 +89,7 @@
 
     <nav class="chord-sb__nav" id="chord-sb-nav" aria-label="Main">
       {% include "includes/app_sidebar_link.html" with link=nav.dashboard %}
+      {% if nav.requests %}{% include "includes/app_sidebar_link.html" with link=nav.requests count_id="chord-sb-requests" count=applicant.pending %}{% endif %}
       {% for category in nav.categories %}
         <div class="chord-sb__cat{% if category.active %} has-active{% endif %}">
           <button type="button" class="chord-sb__link chord-sb__cat-btn" data-bs-toggle="collapse" data-bs-target="#chord-sb-{{ category.key }}" aria-expanded="{% if category.open %}true{% else %}false{% endif %}" aria-controls="chord-sb-{{ category.key }}">
@@ -97,7 +117,7 @@
                   <div class="collapse{% if group.open %} show{% endif %}" id="chord-sb-{{ category.key }}-{{ group.key }}" data-chord-remember="{{ category.key }}-{{ group.key }}">
                     <ul class="chord-sb__sub chord-sb__sub--deep">
                       {% for link in group.links %}
-                        <li><a class="chord-sb__sublink{% if link.active %} is-active{% endif %}" href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}{% if link.key == "occasions:list" or link.key == "occasions:requests" %}{% if pending_occasions %} <span class="chord-sb__badge" aria-label="{{ pending_occasions }} pending">{{ pending_occasions }}</span>{% endif %}{% endif %}</a></li>
+                        <li><a class="chord-sb__sublink{% if link.active %} is-active{% endif %}" href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}{% if link.key == "occasions:list" or link.key == "occasions:requests" %}{% if pending_occasions %} <span class="chord-sb__badge" aria-label="{{ pending_occasions }} pending">{{ pending_occasions }}</span>{% endif %}{% endif %}{% if link.key == "public_requests:my_requests" %}<span id="chord-sb-requests" data-soft-sync>{% if own_requests.pending %} <span class="chord-sb__badge" aria-label="{{ own_requests.pending }} pending of your own">{{ own_requests.pending }}</span>{% endif %}</span>{% endif %}</a></li>
                       {% endfor %}
                     </ul>
                   </div>

@@ -48,6 +48,25 @@ class DashboardScreenTests(TestCase):
             page.content.decode(), r"Good (morning|afternoon|evening), Pat"
         )
 
+    def test_the_welcome_banner_follows_what_the_person_may_do(self):
+        for person, words in (
+            (make_user(role="administrator"), "happening in your church today"),
+            (self.leader, "Ready to plan the next worship service?"),
+            (make_user(role="scheduler"), "Ready to plan the next worship service?"),
+            (self.member, "See where you are serving next."),
+            (self.church_member, "Follow your requests"),
+        ):
+            with self.subTest(words):
+                page = self.page(person)
+                self.assertContains(page, words)
+                self.assertContains(page, "images/dashboard/welcome.svg")
+                self.assertContains(page, 'class="chord-dash__lead"', count=1)
+        # With Bookings off there is nothing to follow.
+        complete_setup(disabled_modules=["occasions"])
+        self.assertContains(
+            self.page(self.church_member), "See what is coming up at your church."
+        )
+
     def test_a_draft_lineup_is_for_people_who_may_confirm_it(self):
         service = make_service(name="Sunday gathering")
         make_theme(service)

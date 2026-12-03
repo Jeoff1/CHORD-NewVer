@@ -335,6 +335,7 @@
             needsRefresh = false;
             close();
             if (window.chordShowMessages && msgs) window.chordShowMessages(msgs);
+            if (window.chordCarryToasts) window.chordCarryToasts(doc); // the church page's own toasts
             window.chordSoftRefresh();
             return;
           }

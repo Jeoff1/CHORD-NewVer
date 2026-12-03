@@ -4,7 +4,8 @@ Church Setup is core and never imports a Module, so each Module registers a
 **section** here in its ``AppConfig.ready()``: ``section(church, request)``
 returns a ``Section`` or None. A section shows only what the church chose
 to publish, and never lyrics, chord sheets, songs, lineups, members or
-teams. A Module that is switched off adds nothing: each section checks it.
+teams (Church Officials are names the church types for this page, not its
+members: ``officials.py``). A Module that is switched off adds nothing: each section checks it.
 """
 
 from dataclasses import dataclass, field

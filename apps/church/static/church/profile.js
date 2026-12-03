@@ -51,8 +51,46 @@
         select(tabs[(index + step + tabs.length) % tabs.length], true);
       });
     });
-    select(tabs[0]);
+    // A link to something inside a section (#pf-calendar) opens that section.
+    var wanted = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    var at = wanted && tabs.filter(function (tab) { return document.getElementById(tab.getAttribute("aria-controls")).contains(wanted); })[0];
+    select(at || tabs[0]);
   }
+})();
+
+/* The calendar (UI/UX v6): choosing a marked day shows only that day's services and opens them; "Show the whole
+ * month" brings the rest back. Delegated, so it works after the month changes in place. */
+(function () {
+  "use strict";
+  function show(box, date) {
+    var label = "";
+    box.querySelectorAll("[data-cal-date]").forEach(function (item) {
+      var on = !date || item.getAttribute("data-cal-date") === date;
+      item.hidden = !on;
+      var details = item.querySelector("details");
+      if (details) details.open = !!date && on;
+      if (date && on) label = item.getAttribute("data-cal-label");
+    });
+    box.querySelectorAll("[data-cal-day]").forEach(function (day) {
+      if (day.getAttribute("data-cal-day") === date) day.setAttribute("aria-current", "date"); else day.removeAttribute("aria-current");
+    });
+    var heading = box.querySelector("[data-cal-heading]"), all = box.querySelector("[data-cal-all]");
+    if (heading) heading.textContent = label || heading.getAttribute("data-month");
+    if (all) all.hidden = !date;
+  }
+  document.addEventListener("click", function (event) {
+    var day = event.target.closest && event.target.closest("[data-cal-day]");
+    var all = event.target.closest && event.target.closest("[data-cal-all]");
+    if (!day && !all) return;
+    var box = (day || all).closest("#pf-calendar");
+    if (!box) return;
+    event.preventDefault();
+    show(box, day ? day.getAttribute("data-cal-day") : null);
+    if (day) {
+      var first = box.querySelector("[data-cal-date]:not([hidden]) summary");
+      if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ block: "nearest" }); }
+    }
+  });
 })();
 
 /* The page's messages as toasts (28 Nov 2026): each leaves after five seconds or when dismissed.

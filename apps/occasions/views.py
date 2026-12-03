@@ -73,6 +73,25 @@ def booking_tabs(user, current):
     ]
 
 
+def request_popup(request):
+    """Request a booking as a pop-up, while the person may ask and the church
+    has a type to request; otherwise None."""
+    user, church = request.user, request.church
+    if not (user.has_perm(rules.REQUEST) and rules.requestable_types(church).exists()):
+        return None
+    form = OccasionRequestForm(church=church, auto_id="popup_%s")
+    return {
+        "kind": "request",
+        "title": "Request a booking",
+        "submit_label": "Send request",
+        "url": reverse("occasions:request"),
+        "steps": form_steps(form),
+        "has_types": True,
+        "hint": "It stays Pending until someone approves or declines it; "
+        "you get a notification either way.",
+    }
+
+
 def booking_popup(request):
     """The pop-up the Bookings page's button opens: New booking for people
     who may book, otherwise Request a booking while the church has a type
@@ -90,19 +109,7 @@ def booking_popup(request):
             "steps": form_steps(form),
             "has_types": form.fields["occasion_type"].queryset.exists(),
         }
-    if user.has_perm(rules.REQUEST) and rules.requestable_types(church).exists():
-        form = OccasionRequestForm(church=church, auto_id="popup_%s")
-        return {
-            "kind": "request",
-            "title": "Request a booking",
-            "submit_label": "Send request",
-            "url": reverse("occasions:request"),
-            "steps": form_steps(form),
-            "has_types": True,
-            "hint": "It stays Pending until someone approves or declines it; "
-            "you get a notification either way.",
-        }
-    return None
+    return request_popup(request)
 
 
 class BookingsPageMixin:

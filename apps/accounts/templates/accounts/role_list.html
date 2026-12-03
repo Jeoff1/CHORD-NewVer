@@ -4,8 +4,8 @@
 {% block title %}System Roles{% endblock %}
 
 {% block content %}
-  {# System Roles (decisions 0016 and 0019): fixed jobs, with no ranking between Scheduler and Editor. Nothing here is editable. #}
-  {% page_header "System Roles" subtitle="What each person's job in CHORD is. Many people can hold the same role. A person holds one role or none; give it on their user page. Where they serve, such as Pastor or Guitar, is in their Ministries." %}
+  {# System Roles (decisions 0016 and 0019): fixed jobs, with no ranking between Scheduler and Editor. Nothing here is editable. A Settings page since 3 Dec 2026 (apps/accounts/apps.py). #}
+  {% page_header "System Roles" subtitle="What each person's job in CHORD is. Many people can hold the same role. A person holds one role or none; give it on their user page. Where they serve, such as Pastor or Guitar, is in their Ministries." level=2 %}
     <a href="{% url 'accounts:permission_matrix' %}" class="btn btn-outline-primary">Permission matrix</a>
     {% if perms.accounts.view_tag %}<a href="{% url 'accounts:tags_list' %}" class="btn btn-outline-secondary">Ministries</a>{% endif %}
   {% endpage_header %}
@@ -14,11 +14,11 @@
     {% for level in levels %}
       <li class="card shadow-sm">
         <div class="card-body d-flex align-items-start gap-3">
-          <div class="flex-grow-1">
-            <h2 class="h5 mb-1">{{ level.title }}{% if level.is_administrator %} <span class="chord-pill chord-pill--accent fw-normal">Full access</span>{% endif %}</h2>
+          <div class="flex-grow-1" style="min-width: 0">
+            <h3 class="h5 mb-1">{{ level.title }}{% if level.is_administrator %} <span class="chord-pill chord-pill--accent fw-normal">Full access</span>{% endif %}</h3>
             <p class="mb-0 text-body-secondary">{{ level.description }}</p>
           </div>
-          <span class="chord-chip flex-shrink-0">{{ level.user_count }} user{{ level.user_count|pluralize }}</span>
+          <span class="chord-chip flex-shrink-0 text-nowrap">{{ level.user_count }} user{{ level.user_count|pluralize }}</span>
         </div>
       </li>
     {% endfor %}
@@ -26,19 +26,19 @@
 
   <div class="card shadow-sm">
     <div class="card-body d-flex align-items-start gap-3">
-      <div class="flex-grow-1">
-        <h2 class="h5 mb-1">Church member</h2>
+      <div class="flex-grow-1" style="min-width: 0">
+        <h3 class="h5 mb-1">Church member</h3>
         <p class="mb-0 text-body-secondary">Everyone in this church is a church member, with or without a role: they see the calendar of services, announcements and their own account, and can request bookings. They don't see lineups, song pages or chord sheets. Nobody assigns it.</p>
       </div>
-      <span class="chord-chip flex-shrink-0">{{ member_count }} without a role</span>
+      <span class="chord-chip flex-shrink-0 text-nowrap">{{ member_count }} without a role</span>
     </div>
   </div>
 
   {# Temporary Admin Access (decision 0020): not a role; turned on and off on the person's page in Users. #}
   <div class="card shadow-sm mt-3">
     <div class="card-body d-flex align-items-start gap-3">
-      <div class="flex-grow-1">
-        <h2 class="h5 mb-1">Temporary Admin access</h2>
+      <div class="flex-grow-1" style="min-width: 0">
+        <h3 class="h5 mb-1">Temporary Admin access</h3>
         <p class="mb-0 text-body-secondary">When an Administrator can't be active, they can give one Editor, or Scheduler and Editor, Admin access until they turn it off. It leaves out users and roles, and the church's settings and Modules. Turn it on or off on that person's page in Users.</p>
       </div>
       <span class="chord-chip flex-shrink-0">{% if admin_access_holder %}On: {{ admin_access_holder|person_name }}{% else %}Off{% endif %}</span>

@@ -298,6 +298,9 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+/* The pending count of a main link (Requests). */
+.chord-sb__count { display: flex; flex: none; }
+.chord-sb__count .chord-sb__badge { float: none; }
 .chord-sb__sublink.is-active {
   background: rgba(229, 198, 144, .10);
   color: #E5C690;
@@ -353,6 +356,8 @@
   .chord-sb-icons .chord-sb__cat > .collapse { display: none; }
   .chord-sb-icons .chord-sb__fly { display: block; }
   .chord-sb-icons .chord-sb__link { justify-content: center; padding: 11px 0; }
+  .chord-sb-icons .chord-sb__count { position: absolute; top: 2px; right: 6px; }
+  .chord-sb-icons .chord-sb__count .chord-sb__badge { min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
 }
 
 /* --- Header ------------------------------------------------------------- */

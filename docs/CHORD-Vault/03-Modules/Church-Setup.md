@@ -202,7 +202,9 @@ of the core and can't be switched off. App: `apps/church`.
   titles; it opens the Church Menu, above, or else the church's public
   page), and the menu: Dashboard, Management (Bookings, the on-screen
   name of the Occasions Module), Planning, Songs, Members,
-  Announcements, Settings, Sign Out. A link shows only when its Module is
+  Announcements, Settings, Sign Out (people who only ask for bookings:
+  Dashboard, Requests and Announcements; administrators also have My
+  Requests beside All Bookings, [[Occasions]]). A link shows only when its Module is
   switched on and the person may open its page. The sidebar
   remembers its mode, open categories and scroll between pages (cookies
   read by `navigation.py`; session storage).
@@ -226,10 +228,23 @@ of the core and can't be switched off. App: `apps/church`.
   switched-off Module. The figures, the bar and the quick actions reach
   the template through the `dashboard_overview` tag
   (`templatetags/church.py`).
+- **Welcome banner** (3 Dec 2026): the dashboard opens with the greeting,
+  one line for what the person may do (by permission) and an illustration
+  of CHORD's own (`static/images/dashboard/welcome.svg`); the figures sit
+  under an Overview heading.
+- **Church Officials** (3 Dec 2026; `apps/church/officials.py`,
+  `ChurchOfficial`, [[0022-church-officials-are-display-only]]): a tab of the
+  church page with each official's name, position and initials. People
+  with `church.change_church_page` add and edit them in pop-ups, and
+  move, hide, show or remove them in place (`church:official_*`); all of it
+  is audited. Hidden ones never reach visitors. Tests:
+  `apps/church/tests/test_officials.py`.
 - **Settings hub:** Settings at the foot of the sidebar (it replaced the
   navbar's gear, which had replaced the Administration menu). The Church
   Profile's sections (Church details, Labels, Modules, Public homepage)
   are its General category.
+  Administrators also find System Roles there, under Members (3 Dec 2026,
+  [[Accounts]]).
   ([[Design-System]], "The app sidebar and dashboard".)
 - Tests: `apps/church/tests/test_app_shell.py`,
   `apps/church/tests/test_church_menu.py` (the Church Menu),

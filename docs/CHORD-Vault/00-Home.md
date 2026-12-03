@@ -34,6 +34,17 @@ church page and users are the Administrator's alone
 ([[0019-scheduler-and-editor-jobs]]; [[Accounts]], [[Design-Decisions]],
 "Scheduler and Editor").
 
+**SE consultation, second round (3 Dec 2026), branch `joy-ui-ux-v6`, merged
+the same day:** administrators' My Requests, Church
+Officials (migration `church 0007`), a public calendar on the church page,
+the dashboard's welcome banner, premade service templates and Duplicate
+([[Occasions]], [[Church-Setup]], [[Worship]], [[Design-Decisions]]).
+
+**Members who only ask for bookings (3 Dec 2026), branch `joy-ui-ux-v6`, merged
+the same day:** their menu is Dashboard, Requests
+(with their pending count) and Announcements; Requests lists every church
+with View Church ([[Occasions]], [[Design-Decisions]]).
+
 **Songs not on Spotify (2 Dec 2026), branch `songs-not-on-spotify`:** people
 who add songs may type one in, from the Song Pool or straight into a lineup,
 with an MP3 of the church's own or a YouTube link. The MP3 is private and

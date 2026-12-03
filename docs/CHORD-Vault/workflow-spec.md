@@ -331,12 +331,15 @@ ANNOUNCEMENTS (Announcements module)
 OCCASIONS (Occasions module; Phase 9A, built 2026-11-24; [[0013-occasions-module]])
 - Weddings, baptisms, funerals and the like are not worship services: they
   have their own module, form and list, and no theme, lineup or team.
+- An administrator's own requests are under My Requests, apart from the
+  church's bookings they decide (3 Dec 2026).
 - On screen they are bookings (the owner, 29 Nov 2026): the Bookings group
   under Management, booking types and booking requests. "Service" means
   only a worship service, except the church page's "Available services"
   heading.
 - One Bookings page (the owner, 1 Dec 2026): the sidebar's only link is All
-  Bookings (My Requests for people who only request); Upcoming, Past,
+  Bookings (people who only request have Requests: their own, at every
+  church, with View Church and the pending count); Upcoming, Past,
   Requests and My requests are its tabs, each for the people who may open
   it. New booking opens as a pop-up in four steps (The service, When,
   Where and who, Notes) and Request a booking in three (The service, When,
@@ -442,3 +445,11 @@ Some are stored as fields rather than tables of their own, or not stored:
   record headcounts; it doesn't exist until a headcount has been recorded.
 
 To review the code against this spec, use [[Review-Prompt]].
+
+## The church page and templates (3 Dec 2026)
+
+- A church's public page may show its Church Officials (name and position,
+  no access) and, while it shows upcoming services, a calendar of them:
+  date, time and kind only.
+- A service can be planned from a premade template, which becomes the
+  church's own; any template can be duplicated and changed on its own.
